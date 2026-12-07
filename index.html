@@ -68,11 +68,12 @@
   .ov .thumb{height:64px;display:flex;align-items:center;justify-content:center;position:relative;
     background:linear-gradient(160deg,#33475e,#1c2733)}
   .ov .thumb canvas{width:36px;height:64px;display:block;border-radius:4px}
+  .ov .thumb img{width:36px;height:64px;object-fit:cover;border-radius:4px;display:block}
   .ov span{display:block;background:#fff;color:var(--ink);font-weight:800;font-size:12px;padding:5px 2px;text-align:center}
   .ov.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,200,111,.35)}
   .ov.sel span{background:var(--green);color:#fff}
-  .seg{display:flex;background:#eef2f7;border-radius:12px;padding:3px;gap:3px}
-  .seg button{flex:1;padding:9px 4px;border-radius:9px;background:transparent;font-size:15px;font-weight:800;color:var(--muted);min-width:0;white-space:nowrap}
+  .seg{display:flex;flex-wrap:wrap;background:#eef2f7;border-radius:12px;padding:3px;gap:3px}
+  .seg button{flex:1;padding:9px 4px;border-radius:9px;background:transparent;font-size:15px;font-weight:800;color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .seg button.sel{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;box-shadow:0 4px 12px rgba(123,92,255,.4)}
   .seg button.sel.green{background:linear-gradient(135deg,var(--green),var(--teal));box-shadow:0 4px 12px rgba(0,200,111,.4)}
   .seg button:disabled{opacity:.4}
@@ -91,6 +92,13 @@
   .btnrow .bigbtn{margin-top:0}
   .foot{margin-top:auto;padding-top:10px;text-align:center;color:#8fa6bb;font-size:12px;line-height:1.6;flex:0 0 auto}
   .foot b{color:#c7d6e4}
+  /* ---- Custom overlays & music library (v1.3) ---- */
+  .libthumb{width:40px;height:71px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#1c2733}
+  .libthumb.audio{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#eef2f7}
+  .warnline{font-size:12px;color:#8a6100;background:#fff4d6;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.45}
+  .warnline.bad{color:#a11;background:#fdecec}
+  #ovPreviewStage{width:180px;height:320px;border-radius:14px;background:#1c2733;display:block;margin:0 auto}
+  .rowline .grow{flex:1;min-width:0}
   /* ---- Home / events list ---- */
   .modebadge{display:inline-block;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:13px;
     padding:6px 12px;border-radius:999px}
@@ -341,6 +349,8 @@
     <div class="tabs">
       <button class="sel" data-tab="events">Events</button>
       <button data-tab="jobs">Jobs &amp; Backup</button>
+      <button data-tab="overlays">Overlays</button>
+      <button data-tab="music">Music</button>
       <button data-tab="settings">Settings</button>
     </div>
 
@@ -362,7 +372,7 @@
           </div>
           <label for="evCustomer">Customer name</label>
           <input type="text" id="evCustomer" placeholder="e.g. Maria Efiong" autocomplete="off">
-          <label>Overlay — pick one (flowers, Bilz logo on all)</label>
+          <label>Overlay — pick one (built-in flowers, or your uploaded designs)</label>
           <div class="ovpick" id="ovpick">
             <button class="ov sel" data-ov="bloom">
               <span class="thumb"><canvas class="ovthumb" data-design="bloom" width="54" height="96"></canvas></span>
@@ -432,6 +442,48 @@
       </div>
     </div>
 
+    <!-- Admin: Custom Overlays (v1.3) -->
+    <div class="adminpanel" id="tab-overlays">
+      <div class="adminscroll">
+        <div class="notebar">🖼️ <b>Custom overlays are stored on this device only until backup is on.</b> Upload a transparent PNG you designed elsewhere (Canva, Photoshop…) at <b>720×1280 (9:16)</b>. It is drawn onto the recorded video exactly as designed — include the event name in your design if you want it in the video.</div>
+        <div class="card">
+          <h2>Upload overlay</h2>
+          <p class="sub">Transparent PNG, recommended 720×1280 (9:16). A different size still works — it is stretched to fit the 720×1280 stage — but it may look squashed.</p>
+          <label for="ovNewName">Overlay name</label>
+          <input type="text" id="ovNewName" placeholder="e.g. Wedding Gold" autocomplete="off">
+          <div class="btnrow">
+            <button class="bigbtn" id="btn-ov-pick">⬆ Choose PNG file</button>
+          </div>
+          <p class="musicnote" id="ovUploadNote"></p>
+        </div>
+        <div class="card">
+          <h2>Preview on stage</h2>
+          <p class="sub">Tap 👁 Preview on an overlay below to see how it sits on the 720×1280 frame.</p>
+          <canvas id="ovPreviewStage" width="180" height="320"></canvas>
+          <p class="musicnote" id="ovPreviewName" style="text-align:center">No overlay picked yet.</p>
+        </div>
+        <div id="ov-list"></div>
+      </div>
+    </div>
+
+    <!-- Admin: Custom Music (v1.3) -->
+    <div class="adminpanel" id="tab-music">
+      <div class="adminscroll">
+        <div class="notebar">♪ <b>Custom tracks are stored on this device only until backup is on.</b> Upload an MP3 — about 30 seconds is ideal (clip lengths are 15 / 25 / 30 sec). A longer track plays from the start; a shorter one loops if the clip is longer.</div>
+        <div class="card">
+          <h2>Upload music</h2>
+          <p class="sub">MP3 or other audio file. It is mixed into the recorded video's audio, same as the built-in loops. Guests never see a music picker.</p>
+          <label for="trkNewName">Track name</label>
+          <input type="text" id="trkNewName" placeholder="e.g. Afro Party Mix" autocomplete="off">
+          <div class="btnrow">
+            <button class="bigbtn" id="btn-trk-pick">⬆ Choose audio file</button>
+          </div>
+          <p class="musicnote" id="trkUploadNote"></p>
+        </div>
+        <div id="trk-list"></div>
+      </div>
+    </div>
+
     <!-- Admin: Settings -->
     <div class="adminpanel" id="tab-settings">
       <div class="adminscroll">
@@ -454,7 +506,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.2 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.3 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -616,10 +668,12 @@
 </section>
 
 <input type="file" id="musicFile" accept="audio/*" class="hidden">
+<input type="file" id="overlayFile" accept="image/png" class="hidden">
+<input type="file" id="trackFile" accept="audio/*" class="hidden">
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.2 — Admin events, backup, token galleries ================= */
+/* ================= Bilz Booth v1.3 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -735,7 +789,7 @@ var DB = {
   db: null,
   open: function () {
     return new Promise(function (res, rej) {
-      var rq = indexedDB.open('bilz-booth', 2);
+      var rq = indexedDB.open('bilz-booth', 3);
       rq.onupgradeneeded = function () {
         var d = rq.result;
         if (!d.objectStoreNames.contains('videos')) {
@@ -744,6 +798,8 @@ var DB = {
         }
         if (!d.objectStoreNames.contains('events')) d.createObjectStore('events', { keyPath: 'id' });
         if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+        if (!d.objectStoreNames.contains('overlays')) d.createObjectStore('overlays', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('music')) d.createObjectStore('music', { keyPath: 'id' });
       };
       rq.onsuccess = function () { DB.db = rq.result; res(); };
       rq.onerror = function () { rej(rq.error); };
@@ -854,6 +910,258 @@ async function deleteEventCompletely(ev) {
 }
 async function countVideos(eventId) {
   try { return (await DB.listVideos(eventId)).length; } catch (e) { return 0; }
+}
+
+/* ---------- labels for built-in + custom overlays/music ---------- */
+function overlayLabel(id) {
+  if (!id) return 'Bloom 🌸';
+  if (OVERLAYS[id]) return OVERLAYS[id];
+  if (id.indexOf('custom:') === 0) {
+    var o = CustomOverlays.cache[id.slice(7)];
+    return o ? '🖼️ ' + o.name : '🖼️ Custom overlay';
+  }
+  return 'Bloom 🌸';
+}
+function musicLabel(music, fileName) {
+  if (!music || music === 'none') return 'None';
+  if (music === 'file') return fileName || 'Your song';
+  if (music.indexOf('track:') === 0) {
+    var t = CustomMusic.cache[music.slice(6)];
+    return t ? '♪ ' + t.name : '♪ Custom track';
+  }
+  return music.charAt(0).toUpperCase() + music.slice(1);
+}
+function fmtDur(sec) {
+  sec = Math.round(sec || 0);
+  return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+}
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
+}
+function readImageSize(file) {
+  return new Promise(function (res, rej) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () { var r = { w: img.naturalWidth, h: img.naturalHeight }; URL.revokeObjectURL(url); res(r); };
+    img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
+}
+
+/* ================= CUSTOM OVERLAYS (v1.3) — transparent PNGs, 720×1280 =================
+   Designed elsewhere (Canva, Photoshop…), uploaded here, stored in IndexedDB
+   on this device. Drawn onto the recorded video exactly as designed — the
+   event name is NOT added on top, so include it in your design if you want
+   it in the video. A file that is not 720×1280 is stretched to fit the stage. */
+var CustomOverlays = {
+  cache: {}, // id -> {id, name, width, height, size, blob, img, url}
+  loadAll: async function () {
+    var rows = [];
+    try { rows = await DB.all('overlays'); } catch (e) {}
+    for (var i = 0; i < rows.length; i++) await this._cacheRow(rows[i]);
+  },
+  _cacheRow: function (row) {
+    var self = this;
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(row.blob);
+      var img = new Image();
+      img.onload = function () {
+        self.cache[row.id] = { id: row.id, name: row.name, width: row.width, height: row.height, size: row.size, blob: row.blob, img: img, url: url };
+        res();
+      };
+      img.onerror = function () {
+        self.cache[row.id] = { id: row.id, name: row.name, width: row.width, height: row.height, size: row.size, blob: row.blob, img: null, url: url };
+        res();
+      };
+      img.src = url;
+    });
+  }
+};
+async function deleteOverlay(id) {
+  var o = CustomOverlays.cache[id];
+  if (!o) return;
+  if (!confirm('Delete overlay "' + o.name + '"? Events using it will switch back to Bloom.')) return;
+  await DB.del('overlays', id);
+  try { URL.revokeObjectURL(o.url); } catch (e) {}
+  delete CustomOverlays.cache[id];
+  if (state.overlay === 'custom:' + id) state.overlay = 'bloom';
+  var changed = [];
+  state.events.forEach(function (ev) { if (ev.overlay === 'custom:' + id) { ev.overlay = 'bloom'; changed.push(ev); } });
+  for (var i = 0; i < changed.length; i++) { try { await saveEvent(changed[i]); } catch (e) {} }
+  renderOverlayList(); renderOverlayPicker(); renderAdminEvents(); renderHome();
+  previewOverlay(null);
+  toast('Overlay deleted');
+}
+function renderOverlayPicker() {
+  var grid = $('#ovpick'); if (!grid) return;
+  $$('#ovpick .ov[data-ov^="custom:"]').forEach(function (b) { b.remove(); });
+  Object.keys(CustomOverlays.cache).forEach(function (id) {
+    var o = CustomOverlays.cache[id];
+    var b = document.createElement('button');
+    b.className = 'ov' + (state.overlay === 'custom:' + id ? ' sel' : '');
+    b.dataset.ov = 'custom:' + id;
+    b.innerHTML = '<span class="thumb"><img src="' + o.url + '" alt=""></span><span>' + esc(o.name) + '</span>';
+    grid.appendChild(b);
+  });
+}
+function renderOverlayList() {
+  var box = $('#ov-list'); if (!box) return;
+  box.innerHTML = '';
+  var ids = Object.keys(CustomOverlays.cache);
+  var h = document.createElement('div');
+  h.className = 'card';
+  h.innerHTML = '<h2>Your overlays (' + ids.length + ')</h2><p class="sub">Tap Preview to see one on the stage above. Pick it for an event in Admin → Events → Overlay — it records into the video like the built-in ones.</p>';
+  box.appendChild(h);
+  if (!ids.length) {
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = '<b>No custom overlays yet</b>Upload a transparent PNG above.';
+    box.appendChild(e);
+    return;
+  }
+  ids.forEach(function (id) {
+    var o = CustomOverlays.cache[id];
+    var okSize = o.width === 720 && o.height === 1280;
+    var row = document.createElement('div');
+    row.className = 'rowline';
+    row.innerHTML =
+      '<img class="libthumb" src="' + o.url + '" alt="">' +
+      '<div class="grow"><b>' + esc(o.name) + '</b><small>' + o.width + '×' + o.height + (okSize ? ' ✓ exact size' : ' ⚠ stretched to fit 720×1280') + ' • ' + fmtSize(o.size) + '</small></div>' +
+      '<button class="mini go" data-a="prev">👁 Preview</button>' +
+      '<button class="mini danger" data-a="del">Delete</button>';
+    row.querySelector('[data-a="prev"]').addEventListener('click', function () { previewOverlay(id); });
+    row.querySelector('[data-a="del"]').addEventListener('click', function () { deleteOverlay(id); });
+    box.appendChild(row);
+  });
+}
+function previewOverlay(id) {
+  var cv = $('#ovPreviewStage'); if (!cv) return;
+  var ctx = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#123a5e'); g.addColorStop(1, '#0b2239');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c8a06a';
+  ctx.beginPath(); ctx.arc(W / 2, H * 0.42, 24, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W / 2 - 50, H); ctx.quadraticCurveTo(W / 2, H * 0.55, W / 2 + 50, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('SAMPLE VIDEO', W / 2, H * 0.72);
+  var o = id ? CustomOverlays.cache[id] : null;
+  var note = $('#ovPreviewName');
+  if (o && o.img) {
+    ctx.drawImage(o.img, 0, 0, W, H);
+    if (note) note.textContent = o.name + ' — ' + o.width + '×' + o.height + (o.width === 720 && o.height === 1280 ? ' ✓ exact size' : ' (stretched to fit 720×1280)');
+  } else if (note) {
+    note.textContent = 'Pick an overlay below to preview it here.';
+  }
+}
+
+/* ================= CUSTOM MUSIC (v1.3) — MP3 library, stored on device =================
+   Upload an MP3 once and it stays in IndexedDB, ready to pick for any event.
+   Mixed into the recorded video's audio through the same path as the built-in
+   loops. A track longer than the clip plays from the start; a shorter one loops. */
+var CustomMusic = {
+  cache: {}, // id -> {id, name, duration, size, blob}
+  buffers: {}, // id -> AudioBuffer
+  _pv: null, _pvId: null,
+  loadAll: async function () {
+    var rows = [];
+    try { rows = await DB.all('music'); } catch (e) {}
+    for (var i = 0; i < rows.length; i++) this.cache[rows[i].id] = rows[i];
+  },
+  loadBuffer: async function (id) {
+    if (this.buffers[id]) return this.buffers[id];
+    var row = this.cache[id];
+    if (!row) throw new Error('no track');
+    var ac = Music.ac();
+    if (!ac) throw new Error('no audio');
+    var ab = await row.blob.arrayBuffer();
+    var buf = await ac.decodeAudioData(ab);
+    this.buffers[id] = buf;
+    return buf;
+  },
+  stopPreview: function () {
+    if (this._pv) { try { this._pv.stop(); } catch (e) {} this._pv = null; }
+    this._pvId = null;
+  },
+  playPreview: async function (id) {
+    if (this._pvId === id) { this.stopPreview(); renderMusicList(); return; }
+    this.stopPreview();
+    var buf = await this.loadBuffer(id);
+    var ac = Music.ac();
+    if (!ac) throw new Error('no audio');
+    var src = ac.createBufferSource();
+    src.buffer = buf;
+    var g = ac.createGain(); g.gain.value = 0.8;
+    src.connect(g); g.connect(ac.destination);
+    src.start();
+    this._pv = src; this._pvId = id;
+    var self = this;
+    src.onended = function () { if (self._pvId === id) { self._pv = null; self._pvId = null; renderMusicList(); } };
+    renderMusicList();
+  }
+};
+async function deleteTrack(id) {
+  var t = CustomMusic.cache[id];
+  if (!t) return;
+  if (!confirm('Delete track "' + t.name + '"? Events using it will switch back to no music.')) return;
+  CustomMusic.stopPreview();
+  await DB.del('music', id);
+  delete CustomMusic.cache[id];
+  delete CustomMusic.buffers[id];
+  if (state.music === 'track:' + id) { state.music = 'none'; updateMusicNote(); }
+  var changed = [];
+  state.events.forEach(function (ev) { if (ev.music === 'track:' + id) { ev.music = 'none'; ev.musicFileName = ''; changed.push(ev); } });
+  for (var i = 0; i < changed.length; i++) { try { await saveEvent(changed[i]); } catch (e) {} }
+  renderMusicList(); renderMusicSeg(); renderAdminEvents(); renderHome();
+  toast('Track deleted');
+}
+function renderMusicSeg() {
+  var seg = $('#seg-music'); if (!seg) return;
+  $$('#seg-music button[data-music^="track:"]').forEach(function (b) { b.remove(); });
+  Object.keys(CustomMusic.cache).forEach(function (id) {
+    var t = CustomMusic.cache[id];
+    var b = document.createElement('button');
+    b.dataset.music = 'track:' + id;
+    if (state.music === 'track:' + id) b.classList.add('sel');
+    b.textContent = '♪ ' + t.name;
+    b.title = t.name + ' (' + fmtDur(t.duration) + ')';
+    seg.insertBefore(b, $('#btn-music-upload'));
+  });
+}
+function renderMusicList() {
+  var box = $('#trk-list'); if (!box) return;
+  box.innerHTML = '';
+  var ids = Object.keys(CustomMusic.cache);
+  var h = document.createElement('div');
+  h.className = 'card';
+  h.innerHTML = '<h2>Your tracks (' + ids.length + ')</h2><p class="sub">Tap ▶ to hear one. Pick it for an event in Admin → Events → Music — it mixes into the video like the built-in loops.</p>';
+  box.appendChild(h);
+  if (!ids.length) {
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = '<b>No custom tracks yet</b>Upload an MP3 above.';
+    box.appendChild(e);
+    return;
+  }
+  ids.forEach(function (id) {
+    var t = CustomMusic.cache[id];
+    var playing = CustomMusic._pvId === id;
+    var row = document.createElement('div');
+    row.className = 'rowline';
+    row.innerHTML =
+      '<span class="libthumb audio">♪</span>' +
+      '<div class="grow"><b>' + esc(t.name) + '</b><small>' + fmtDur(t.duration) + ' • ' + fmtSize(t.size) + ' • loops if the clip is longer</small></div>' +
+      '<button class="mini go" data-a="play">' + (playing ? '⏸ Stop' : '▶ Play') + '</button>' +
+      '<button class="mini danger" data-a="del">Delete</button>';
+    row.querySelector('[data-a="play"]').addEventListener('click', function () {
+      CustomMusic.playPreview(id).catch(function () { toast('Could not play that track'); });
+    });
+    row.querySelector('[data-a="del"]').addEventListener('click', function () { deleteTrack(id); });
+    box.appendChild(row);
+  });
 }
 
 /* ================= OVERLAYS — 3 floral designs, transparent & lively =================
@@ -990,6 +1298,21 @@ function drawOverlayDesign(ctx, design, name, W, H) {
   }
   ctx.restore();
 }
+/* Draw an overlay (built-in design or uploaded PNG) onto the stage canvas. */
+function drawCustomOverlay(ctx, id, W, H) {
+  var o = CustomOverlays.cache[id];
+  if (!o || !o.img) return false;
+  ctx.drawImage(o.img, 0, 0, W, H); // auto-fit: stretched to the 720×1280 stage
+  return true;
+}
+function drawOverlay(ctx, overlayId, name, W, H) {
+  if (overlayId && overlayId.indexOf('custom:') === 0) {
+    if (drawCustomOverlay(ctx, overlayId.slice(7), W, H)) return;
+    drawOverlayDesign(ctx, 'bloom', name, W, H); // custom file missing — fall back to Bloom
+    return;
+  }
+  drawOverlayDesign(ctx, overlayId || 'bloom', name, W, H);
+}
 function renderThumbs() {
   var name = ($('#evName').value || '').trim() || 'Your Event';
   $$('.ovthumb').forEach(function (cv) {
@@ -1089,6 +1412,7 @@ function buildAudioTrack() {
     }
     var buf = null;
     if (music === 'file') buf = Music.fileBuffer;
+    else if (music && music.indexOf('track:') === 0) buf = CustomMusic.buffers[music.slice(6)];
     else if (music !== 'none') buf = Music.buffers[music];
     if (buf) {
       var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
@@ -1220,7 +1544,7 @@ async function renderHome() {
     card.innerHTML =
       '<div class="t"><div><b>' + esc(ev.name) + '</b>' +
       '<div class="meta">' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') +
-      '<br>' + (OVERLAYS[ev.overlay] || 'Bloom') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
+      '<br>' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
       (ev.slowmo ? ' • 🐢 Slow-mo' : '') + ' • ' + n + ' video(s)</div></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span></div>' +
       '<div class="acts">' +
@@ -1239,6 +1563,7 @@ async function renderHome() {
 }
 function startEvent(ev) {
   state.activeEvent = ev;
+  if (ev.music && ev.music.indexOf('track:') === 0) CustomMusic.loadBuffer(ev.music.slice(6)).catch(function () {});
   if (ev.status !== 'done') { ev.status = 'active'; saveEvent(ev).catch(function () {}); }
   $('#cap-event-name').textContent = ev.name;
   $('#cap-event-date').textContent = fmtDate(ev.date);
@@ -1289,6 +1614,10 @@ function openAdmin(tab, editId) {
   if (editId) loadEventIntoForm(editId);
   renderAdminEvents();
   renderAdminJobs();
+  renderOverlayPicker();
+  renderMusicSeg();
+  renderOverlayList();
+  renderMusicList();
   $('#setWorkerUrl').value = state.workerUrl;
   $('#setAdminKey').value = state.adminKey;
 }
@@ -1297,6 +1626,8 @@ function switchAdminTab(tab) {
   $$('#scr-admin .adminpanel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + tab); });
   if (tab === 'jobs') { renderAdminJobs(); updateBackupUI(); }
   if (tab === 'events') renderAdminEvents();
+  if (tab === 'overlays') { renderOverlayList(); previewOverlay(null); }
+  if (tab === 'music') renderMusicList();
 }
 $$('#scr-admin .tabs button').forEach(function (b) {
   b.addEventListener('click', function () { switchAdminTab(b.dataset.tab); });
@@ -1328,15 +1659,18 @@ segWire('#seg-clip', 'clip', function () {
 });
 segWire('#seg-len', 'length', function (b) { state.length = parseInt(b.dataset.len, 10); });
 segWire('#seg-music', 'music', function () {
-  if (state.music !== 'none' && state.music !== 'file') Music.loadLoop(state.music).catch(function () {});
+  if (state.music === 'party' || state.music === 'afro' || state.music === 'chill') Music.loadLoop(state.music).catch(function () {});
+  else if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
   updateMusicNote();
 });
 function updateMusicNote() {
-  $('#musicNote').innerHTML = state.music === 'none'
-    ? 'Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.'
-    : state.music === 'file'
-      ? '♪ <b>' + esc(Music.fileName || 'Your song') + '</b> will play in the video.'
-      : '♪ Built-in <b>' + esc(state.music) + '</b> loop will play in the video.';
+  var el = $('#musicNote');
+  if (state.music === 'none') el.innerHTML = 'Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.';
+  else if (state.music === 'file') el.innerHTML = '♪ <b>' + esc(Music.fileName || 'Your song') + '</b> will play in the video. (One event only — save it in Admin → Music to keep it.)';
+  else if (state.music.indexOf('track:') === 0) {
+    var t = CustomMusic.cache[state.music.slice(6)];
+    el.innerHTML = t ? '♪ <b>' + esc(t.name) + '</b> (' + fmtDur(t.duration) + ') will play in the video.' : '♪ Custom track will play in the video.';
+  } else el.innerHTML = '♪ Built-in <b>' + esc(state.music) + '</b> loop will play in the video.';
 }
 $('#btn-music-upload').addEventListener('click', function () { $('#musicFile').click(); });
 $('#musicFile').addEventListener('change', function () {
@@ -1355,6 +1689,51 @@ $('#musicFile').addEventListener('change', function () {
   };
   rd.readAsArrayBuffer(f);
 });
+/* ---------- Custom overlay upload (Admin → Overlays) ---------- */
+$('#btn-ov-pick').addEventListener('click', function () { $('#overlayFile').click(); });
+$('#overlayFile').addEventListener('change', async function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  this.value = '';
+  var name = ($('#ovNewName').value || '').trim() || f.name.replace(/\.png$/i, '');
+  if (f.type && f.type !== 'image/png') { toast('Please upload a transparent PNG'); return; }
+  if (f.size > 5 * 1024 * 1024) toast('⚠ Large file (' + fmtSize(f.size) + ') — over the 5 MB guide. It still works, but may be slow.');
+  try {
+    var dims = await readImageSize(f);
+    var id = uid();
+    await DB.put('overlays', { id: id, name: name, blob: f, width: dims.w, height: dims.h, size: f.size, createdAt: Date.now() });
+    await CustomOverlays._cacheRow({ id: id, name: name, blob: f, width: dims.w, height: dims.h, size: f.size });
+    $('#ovNewName').value = '';
+    var okSize = dims.w === 720 && dims.h === 1280;
+    $('#ovUploadNote').innerHTML = okSize
+      ? '✓ <b>' + esc(name) + '</b> saved — 720×1280, exact size.'
+      : '⚠ <b>' + esc(name) + '</b> saved, but it is ' + dims.w + '×' + dims.h + ' — it will be stretched to fit the 720×1280 stage.';
+    renderOverlayList(); renderOverlayPicker();
+    previewOverlay(id);
+    toast('Overlay saved ✓');
+  } catch (e) { toast('Could not read that PNG'); }
+});
+/* ---------- Custom track upload (Admin → Music) ---------- */
+$('#btn-trk-pick').addEventListener('click', function () { $('#trackFile').click(); });
+$('#trackFile').addEventListener('change', async function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  this.value = '';
+  var name = ($('#trkNewName').value || '').trim() || f.name.replace(/\.[^.]+$/, '');
+  if (f.size > 10 * 1024 * 1024) toast('⚠ Large file (' + fmtSize(f.size) + ') — over the 10 MB guide. It still works, but may be slow.');
+  var ac = Music.ac();
+  if (!ac) { toast('Audio is not supported on this browser'); return; }
+  try {
+    var ab = await f.arrayBuffer();
+    var buf = await ac.decodeAudioData(ab);
+    var id = uid();
+    await DB.put('music', { id: id, name: name, blob: f, duration: buf.duration, size: f.size, createdAt: Date.now() });
+    CustomMusic.cache[id] = { id: id, name: name, blob: f, duration: buf.duration, size: f.size };
+    CustomMusic.buffers[id] = buf;
+    $('#trkNewName').value = '';
+    $('#trkUploadNote').innerHTML = '✓ <b>' + esc(name) + '</b> saved — ' + fmtDur(buf.duration) + '. It plays from the start and loops if the clip is longer.';
+    renderMusicList(); renderMusicSeg();
+    toast('Track saved ✓');
+  } catch (e) { toast('Could not read that audio file'); }
+});
 $('#sw-slowmo').addEventListener('click', function () {
   state.slowmo = !state.slowmo;
   this.classList.toggle('on', state.slowmo);
@@ -1368,10 +1747,12 @@ function loadEventIntoForm(id) {
   $('#evDate').value = ev.date || todayISO();
   $('#evCustomer').value = ev.customer || '';
   state.overlay = ev.overlay || 'bloom';
+  if (state.overlay.indexOf('custom:') === 0 && !CustomOverlays.cache[state.overlay.slice(7)]) state.overlay = 'bloom';
   state.clip = ev.clip || 'video';
   state.length = ev.length || 15;
   state.slowmo = !!ev.slowmo;
   state.music = (ev.music === 'file') ? 'none' : (ev.music || 'none');
+  if (state.music.indexOf('track:') === 0 && !CustomMusic.cache[state.music.slice(6)]) state.music = 'none';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
@@ -1402,9 +1783,14 @@ $('#btn-ev-save').addEventListener('click', async function () {
   var name = $('#evName').value.trim();
   if (!name) { toast('Give the event a name first'); return; }
   var music = state.music;
-  if (music !== 'none' && music !== 'file' && !Music.buffers[music]) {
-    toast('Preparing music…');
-    try { await Music.loadLoop(music); } catch (e) { toast('Music was not ready — saving without it'); music = 'none'; }
+  if (music !== 'none' && music !== 'file') {
+    if (music.indexOf('track:') === 0) {
+      toast('Preparing music…');
+      try { await CustomMusic.loadBuffer(music.slice(6)); } catch (e) { toast('That track could not be loaded — saving without music'); music = 'none'; }
+    } else if (!Music.buffers[music]) {
+      toast('Preparing music…');
+      try { await Music.loadLoop(music); } catch (e) { toast('Music was not ready — saving without it'); music = 'none'; }
+    }
   }
   var ev;
   if (state.editEventId) {
@@ -1413,13 +1799,13 @@ $('#btn-ev-save').addEventListener('click', async function () {
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = $('#evCustomer').value.trim();
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
     ev.slowmo = state.slowmo; ev.music = music;
-    ev.musicFileName = music === 'file' ? Music.fileName : '';
+    ev.musicFileName = music === 'file' ? Music.fileName : (music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '');
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: $('#evCustomer').value.trim(), overlay: state.overlay, clip: state.clip,
       length: state.length, slowmo: state.slowmo, music: music,
-      musicFileName: music === 'file' ? Music.fileName : '',
+      musicFileName: music === 'file' ? Music.fileName : (music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : ''),
       status: 'upcoming', createdAt: Date.now()
     };
   }
@@ -1441,7 +1827,7 @@ function renderAdminEvents() {
     var row = document.createElement('div');
     row.className = 'rowline';
     var st = eventStatus(ev);
-    row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + (OVERLAYS[ev.overlay] || 'Bloom') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') + (ev.slowmo ? ' • 🐢' : '') + '</small></div>' +
+    row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') + (ev.slowmo ? ' • 🐢' : '') + '</small></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span>' +
       '<button class="mini">Edit</button>';
     row.querySelector('.mini').addEventListener('click', function () { loadEventIntoForm(ev.id); window.scrollTo(0, 0); });
@@ -1551,7 +1937,7 @@ function drawStage(now) {
     stageCtx.fillStyle = '#000'; stageCtx.fillRect(0, 0, 720, 1280);
   }
   stageCtx.restore();
-  drawOverlayDesign(stageCtx, ev ? ev.overlay : 'bloom', ev ? ev.name : '', 720, 1280);
+  drawOverlay(stageCtx, ev ? ev.overlay : 'bloom', ev ? ev.name : '', 720, 1280);
   if (state.recording && ev && ev.clip === 'video') {
     var left = clipSeconds() - (now - state.recStart) / 1000;
     if (left <= 2) drawEndCard();
@@ -1593,9 +1979,9 @@ function drawLoop() {
 async function startCaptureScreen() {
   var ev = state.activeEvent;
   if (!ev) { show('#scr-home'); return; }
-  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + (OVERLAYS[ev.overlay] || 'Bloom') + ' • ' +
+  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + overlayLabel(ev.overlay) + ' • ' +
     (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (ev.slowmo ? ' • 🐢 Slow-mo' : '') +
-    (ev.music && ev.music !== 'none' ? ' • ♪ ' + (ev.music === 'file' ? (ev.musicFileName || 'Song') : ev.music) : '');
+    (ev.music && ev.music !== 'none' ? ' • ♪ ' + musicLabel(ev.music, ev.musicFileName) : '');
   $('#camErr').classList.remove('show');
   $('#attract').classList.add('show');
   $('#attractTitle').textContent = ev.name;
@@ -1910,7 +2296,7 @@ async function renderGallery() {
     var card = document.createElement('div');
     card.className = 'vcard';
     var url = v.remoteUrl || URL.createObjectURL(v.blob);
-    var ovName = OVERLAYS[v.overlay] || 'Bloom';
+    var ovName = overlayLabel(v.overlay);
     card.innerHTML =
       '<video src="' + url + '" playsinline muted loop preload="metadata"></video>' +
       '<div class="meta"><b>' + (v.mode === 'loop' ? '🔁 Loop' : '📹 Video') + (v.speed === 'slow' ? ' 🐢' : '') + ' • ' + fmtTime(v.createdAt) + '</b>' +
@@ -2108,6 +2494,8 @@ DB.open().then(async function () {
   } catch (e) {}
   await ensurePin();
   await loadEvents();
+  await CustomOverlays.loadAll();
+  await CustomMusic.loadAll();
   // Migrate a v1.1 event (kept in localStorage) into the events store.
   if (!state.events.length) {
     try {
@@ -2128,6 +2516,8 @@ DB.open().then(async function () {
   try { localStorage.removeItem('bilzbooth_event'); } catch (e) {}
   $('#evDate').value = todayISO();
   renderThumbs();
+  renderOverlayPicker();
+  renderMusicSeg();
   if (logoImg.complete) renderThumbs();
   logoImg.onload = renderThumbs;
   var deep = await handleDeepLink();

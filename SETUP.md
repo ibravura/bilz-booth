@@ -70,6 +70,11 @@ reads a month, with **free egress**. A 30-second booth video is ~30 MB, so
 10 GB holds roughly 300 videos. If you ever outgrow it, Cloudflare charges
 about $0.015/GB/month for extra storage — nothing to do now.
 
+> **Note (v1.3):** custom overlays (Admin → Overlays) and custom music
+> (Admin → Music) are stored on the booth device only — this backup does not
+> copy them to R2. If you use a second booth device, upload the overlays and
+> tracks on that device too.
+
 ## If something goes wrong
 
 - `/api/health` does not return `{"ok":true}` → the Worker did not deploy, or

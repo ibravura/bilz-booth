@@ -1,8 +1,8 @@
-# Bilz Booth — 360 Photo Booth app (v1.2)
+# Bilz Booth — 360 Photo Booth app (v1.3)
 
 A LumaBooth-style capture/share web app for **Bilz Entertainments** (360 photo
 booth, $100/hr, 2-hr minimum, info@bilzentertainments.com,
-@bilz_entertainments). v1.2 is the **sellable, professional** version: Admin
+@bilz_entertainments). v1.3 is the **sellable, professional** version: Admin
 sets up events in advance, guests just tap Start, every job gets a shareable
 customer gallery, and every video is backed up to Cloudflare R2.
 
@@ -12,10 +12,13 @@ customer gallery, and every video is backed up to Cloudflare R2.
    for. The home screen shows Local mode vs Backup on, and how many videos are
    still waiting to upload.
 2. **Admin (PIN 1234, changeable)** — set up events in advance: event name,
-   date, customer, **overlay (1 of 3)**, **video length (15 / 25 / 30 sec)**,
-   **slow-mo on/off**, **song** (built-in loop or upload your own). Saved
-   events list. Jobs & Backup: gallery links, regenerate links, delete jobs,
-   sync status, export. Settings: Worker connection, change PIN.
+   date, customer, **overlay (1 of 3 built-ins, or your uploaded design)**,
+   **video length (15 / 25 / 30 sec)**, **slow-mo on/off**, **song** (built-in
+   loop, your saved track, or upload your own). **Overlays tab** — upload
+   transparent PNGs designed elsewhere (720×1280). **Music tab** — upload MP3s
+   (~30 sec) and preview them. Saved events list. Jobs & Backup: gallery
+   links, regenerate links, delete jobs, sync status, export. Settings: Worker
+   connection, change PIN.
 3. **Capture (locked)** — guests see only the event name and a giant START
    button. Countdown → records at 720p for the chosen length → overlay + event
    name baked in, music mixed in, slow-mo made automatically if the event has
@@ -50,6 +53,20 @@ appears in the video automatically, and every one carries the Bilz logo. The
 middle of the frame is always clear video — flowers and bands sit only on the
 edges, so the overlay is transparent where it matters.
 
+## Custom overlays — upload your own PNG (v1.3)
+
+- **Admin → Overlays → Upload overlay**: pick a transparent PNG you designed
+  elsewhere (Canva, Photoshop…). **Recommended size 720×1280 (9:16)** — the
+  live canvas size. A different size is accepted with a warning and stretched
+  to fit the 720×1280 stage.
+- Name it, preview it on the mini stage, and it appears in the event form's
+  Overlay picker next to Bloom/Garden/Tropical. Pick it per event — it is
+  drawn onto the recorded video (baked into the file) exactly as designed.
+- **The event name is NOT added on top of a custom overlay** — include it in
+  your design if you want it in the video (the built-ins add it themselves).
+- Stored in IndexedDB on this device. Files over ~5 MB get a warning.
+- Deleting an overlay switches any events using it back to Bloom.
+
 ## Music — Admin only
 
 Guests never see a music option. The song is chosen per event in Admin:
@@ -61,6 +78,21 @@ with the microphone into the recorded video.
 - **There is no song library in the app.** It cannot bundle or fetch
   copyrighted songs — no Spotify/Apple Music tracks. The app says this plainly
   in Admin: "Upload your own song or use a built-in loop."
+
+## Custom music — your MP3 library (v1.3)
+
+- **Admin → Music → Upload music**: pick an MP3 (about 30 seconds is ideal —
+  clip lengths are 15 / 25 / 30 sec). It shows the duration, and you can
+  preview-play it right there in Admin.
+- Saved tracks appear in the event form's Music picker next to None / Party /
+  Afro / Chill. Pick one per event — it is mixed into the recorded video's
+  audio through the same path as the built-in loops.
+- A track longer than the clip plays from the start; a shorter one loops.
+  Files over ~10 MB get a warning.
+- Stored in IndexedDB on this device. Deleting a track switches any events
+  using it back to no music.
+- The old one-off "Upload" button in the event form still works (loads a song
+  for that event only, not saved); use Admin → Music to keep a track.
 
 ## Slow-mo — Admin setting, per event
 
@@ -167,6 +199,12 @@ not the guest flow.
 10. After the Worker is set up (SETUP.md): record a video, check Jobs &
     Backup shows it backed up, and open the gallery link on your phone — the
     videos should play and download from anywhere.
+11. **Custom overlay test:** Admin → Overlays → upload a transparent PNG
+    (720×1280) → preview it on the mini stage → create an event with it →
+    record a clip and check the design is baked into the saved video.
+12. **Custom music test:** Admin → Music → upload an MP3 (~30 sec) → tap ▶
+    to hear it → create an event with it → record a clip and check the track
+    is in the saved video (with sound on).
 
 ## Honest limits
 
@@ -184,6 +222,11 @@ not the guest flow.
   preview-only.
 - **Videos are on-device until the Worker backend is deployed.** The hosted
   gallery and automatic backup need Billy to follow SETUP.md.
+- **Custom overlays and custom music are stored on this device only** — the
+  backup Worker has no upload path for them, so they do not copy to R2 even
+  when backup is on. The app says this plainly in Admin ("stored on this
+  device only until backup is on"). If Billy uses a second booth device, the
+  overlays/tracks must be uploaded on that device too.
 - Overlay PNGs are 720×1280 masters for the app; 1080×1920 versions are the
   print masters in `~/workspace/bilz-entertainments/` and are not used here.
 
