@@ -93,6 +93,12 @@
   .foot{margin-top:auto;padding-top:10px;text-align:center;color:#8fa6bb;font-size:12px;line-height:1.6;flex:0 0 auto}
   .foot b{color:#c7d6e4}
   /* ---- Custom overlays & music library (v1.3) ---- */
+  /* ---- "More options" expander (v1.4) — keeps the event form to one screen ---- */
+  details.more{margin-top:10px}
+  details.more summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:15px;padding:10px 2px;list-style:none}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary:before{content:"＋ "}
+  details.more[open] summary:before{content:"− "}
   .libthumb{width:40px;height:71px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#1c2733}
   .libthumb.audio{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:20px;background:#eef2f7}
   .warnline{font-size:12px;color:#8a6100;background:#fff4d6;border-radius:8px;padding:6px 8px;margin-top:6px;line-height:1.45}
@@ -313,7 +319,6 @@
     <div class="empty hidden" id="home-empty">
       <b>No events yet</b>Tap Admin (PIN 1234) to set up your first event.
     </div>
-    <button class="bigbtn navy" id="btn-home-new" style="margin-top:10px">＋ New event (Admin)</button>
     <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth • $100/hr, 2-hr minimum<br>
       info@bilzentertainments.com • @bilz_entertainments</div>
   </div>
@@ -349,8 +354,6 @@
     <div class="tabs">
       <button class="sel" data-tab="events">Events</button>
       <button data-tab="jobs">Jobs &amp; Backup</button>
-      <button data-tab="overlays">Overlays</button>
-      <button data-tab="music">Music</button>
       <button data-tab="settings">Settings</button>
     </div>
 
@@ -370,8 +373,6 @@
               <input type="date" id="evDate">
             </div>
           </div>
-          <label for="evCustomer">Customer name</label>
-          <input type="text" id="evCustomer" placeholder="e.g. Maria Efiong" autocomplete="off">
           <label>Overlay — pick one (built-in flowers, or your uploaded designs)</label>
           <div class="ovpick" id="ovpick">
             <button class="ov sel" data-ov="bloom">
@@ -387,11 +388,10 @@
               <span>Tropical 🌺</span>
             </button>
           </div>
-          <label>Clip</label>
-          <div class="seg" id="seg-clip">
-            <button class="sel green" data-clip="video">📹 Video</button>
-            <button data-clip="loop">🔁 3 sec loop</button>
+          <div class="btnrow">
+            <button class="bigbtn ghost" id="btn-ov-pick">⬆ Upload your own PNG</button>
           </div>
+          <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. Your uploads stay on this device.</p>
           <div id="lenRow">
             <label>Video length</label>
             <div class="seg" id="seg-len">
@@ -400,25 +400,44 @@
               <button data-len="30">30 sec</button>
             </div>
           </div>
-          <label>Slow-mo</label>
-          <div class="rowline" style="margin-top:0">
-            <div><b>Save videos in slow motion</b><small>Half-speed version is saved (video only, no sound). Takes about as long as the clip to make.</small></div>
-            <button class="switch" id="sw-slowmo" aria-label="Slow-mo on or off"></button>
-          </div>
-          <label>Music (plays in the video)</label>
-          <div class="seg" id="seg-music">
-            <button class="sel green" data-music="none">🔇 None</button>
-            <button data-music="party">🎉 Party</button>
-            <button data-music="afro">🥁 Afro</button>
-            <button data-music="chill">🌙 Chill</button>
-            <button id="btn-music-upload">⬆ Upload</button>
-          </div>
-          <p class="musicnote" id="musicNote">Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.</p>
+          <details class="more" id="moreOpts">
+            <summary>More options</summary>
+            <label for="evCustomer">Customer name</label>
+            <input type="text" id="evCustomer" placeholder="e.g. Maria Efiong" autocomplete="off">
+            <label>Clip</label>
+            <div class="seg" id="seg-clip">
+              <button class="sel green" data-clip="video">📹 Video</button>
+              <button data-clip="loop">🔁 3 sec loop</button>
+            </div>
+            <label>Slow-mo</label>
+            <div class="rowline" style="margin-top:0">
+              <div><b>Save videos in slow motion</b><small>Half-speed version is saved (video only, no sound). Takes about as long as the clip to make.</small></div>
+              <button class="switch" id="sw-slowmo" aria-label="Slow-mo on or off"></button>
+            </div>
+            <label>Music (plays in the video)</label>
+            <div class="seg" id="seg-music">
+              <button class="sel green" data-music="none">🔇 None</button>
+              <button data-music="party">🎉 Party</button>
+              <button data-music="afro">🥁 Afro</button>
+              <button data-music="chill">🌙 Chill</button>
+              <button id="btn-music-upload">⬆ Upload MP3</button>
+            </div>
+            <p class="musicnote" id="musicNote">Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.</p>
+            <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. Saved tracks stay on this device.</p>
+            <div id="trk-list"></div>
+          </details>
           <div class="btnrow">
             <button class="bigbtn ghost" id="btn-ev-clear">Clear</button>
             <button class="bigbtn" id="btn-ev-save">✓ Save event</button>
           </div>
         </div>
+        <div class="card">
+          <h2>Preview on stage</h2>
+          <p class="sub">Tap 👁 Preview on an overlay below to see how it sits on the 720×1280 frame.</p>
+          <canvas id="ovPreviewStage" width="180" height="320"></canvas>
+          <p class="musicnote" id="ovPreviewName" style="text-align:center">No overlay picked yet.</p>
+        </div>
+        <div id="ov-list"></div>
         <div id="admin-evlist"></div>
       </div>
     </div>
@@ -439,48 +458,6 @@
           </div>
         </div>
         <div id="admin-jobslist"></div>
-      </div>
-    </div>
-
-    <!-- Admin: Custom Overlays (v1.3) -->
-    <div class="adminpanel" id="tab-overlays">
-      <div class="adminscroll">
-        <div class="notebar">🖼️ <b>Custom overlays are stored on this device only until backup is on.</b> Upload a transparent PNG you designed elsewhere (Canva, Photoshop…) at <b>720×1280 (9:16)</b>. It is drawn onto the recorded video exactly as designed — include the event name in your design if you want it in the video.</div>
-        <div class="card">
-          <h2>Upload overlay</h2>
-          <p class="sub">Transparent PNG, recommended 720×1280 (9:16). A different size still works — it is stretched to fit the 720×1280 stage — but it may look squashed.</p>
-          <label for="ovNewName">Overlay name</label>
-          <input type="text" id="ovNewName" placeholder="e.g. Wedding Gold" autocomplete="off">
-          <div class="btnrow">
-            <button class="bigbtn" id="btn-ov-pick">⬆ Choose PNG file</button>
-          </div>
-          <p class="musicnote" id="ovUploadNote"></p>
-        </div>
-        <div class="card">
-          <h2>Preview on stage</h2>
-          <p class="sub">Tap 👁 Preview on an overlay below to see how it sits on the 720×1280 frame.</p>
-          <canvas id="ovPreviewStage" width="180" height="320"></canvas>
-          <p class="musicnote" id="ovPreviewName" style="text-align:center">No overlay picked yet.</p>
-        </div>
-        <div id="ov-list"></div>
-      </div>
-    </div>
-
-    <!-- Admin: Custom Music (v1.3) -->
-    <div class="adminpanel" id="tab-music">
-      <div class="adminscroll">
-        <div class="notebar">♪ <b>Custom tracks are stored on this device only until backup is on.</b> Upload an MP3 — about 30 seconds is ideal (clip lengths are 15 / 25 / 30 sec). A longer track plays from the start; a shorter one loops if the clip is longer.</div>
-        <div class="card">
-          <h2>Upload music</h2>
-          <p class="sub">MP3 or other audio file. It is mixed into the recorded video's audio, same as the built-in loops. Guests never see a music picker.</p>
-          <label for="trkNewName">Track name</label>
-          <input type="text" id="trkNewName" placeholder="e.g. Afro Party Mix" autocomplete="off">
-          <div class="btnrow">
-            <button class="bigbtn" id="btn-trk-pick">⬆ Choose audio file</button>
-          </div>
-          <p class="musicnote" id="trkUploadNote"></p>
-        </div>
-        <div id="trk-list"></div>
       </div>
     </div>
 
@@ -506,7 +483,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.3 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.4 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -518,7 +495,7 @@
 <section class="screen" id="scr-capture">
   <div class="wrap">
     <div class="topbar">
-      <button class="linkbtn light" id="btn-cap-back">← Events</button>
+      <button class="linkbtn light" id="btn-cap-back">🔒 Exit</button>
       <span class="modebadge" id="cap-mode-badge">15 sec video</span>
       <button class="linkbtn light" id="btn-cap-gallery">Gallery</button>
     </div>
@@ -543,7 +520,6 @@
       <button class="bigbtn" id="btn-cam-retry" style="margin-top:0">Try camera again</button>
     </div>
     <div class="startwrap" id="startWrap">
-      <button class="startbtn" id="btn-start-rec">START</button>
       <div class="capmeta"><b id="cap-event-name">Event</b> • <span id="cap-event-date"></span></div>
       <div class="locknote" id="cap-lock-note">🔒 Settings locked by Admin — just tap Start</div>
       <button class="linkbtn light" id="btn-end-event-top" style="color:#ffb3c1;padding:2px 6px">End event</button>
@@ -555,7 +531,7 @@
 <section class="screen" id="scr-preview">
   <div class="wrap">
     <div class="topbar">
-      <button class="linkbtn light" id="btn-prev-back">← Back</button>
+      <span></span>
       <span class="modebadge">Preview</span>
       <span></span>
     </div>
@@ -571,13 +547,14 @@
 </section>
 
 <!-- ============ SHARE ============ -->
-<section class="screen" id="scr-share">
+<section class="screen scroll" id="scr-share">
   <div class="wrap">
     <div class="saved">
       <div class="tick">🎉</div>
       <h2>Saved!</h2>
       <p>Your 360 video is ready to share.</p>
     </div>
+    <button class="bigbtn party" id="btn-next-guest">🎥 Next guest — New video</button>
     <div class="qrbox">
       <canvas id="qrCanvas" width="232" height="232"></canvas>
       <p>Scan to open the event gallery</p>
@@ -587,14 +564,6 @@
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
       <span>Share<small>AirDrop • Messages • WhatsApp • Mail</small></span>
     </button>
-    <button class="sharebtn wa" id="btn-share-wa">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-2-1.2 7.6 7.6 0 0 1-1.4-1.7c-.1-.3 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.5 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.5-.3z"/></svg>
-      <span>WhatsApp<small>Send the gallery link to a guest</small></span>
-    </button>
-    <button class="sharebtn mail" id="btn-share-mail">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
-      <span>Email<small>Send the gallery link by email</small></span>
-    </button>
     <button class="sharebtn dl" id="btn-share-dl">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0b2239" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>Download<small>Save the video file</small></span>
@@ -603,7 +572,6 @@
       <img src="qr-book.png" alt="QR to book Bilz">
       <div><b>Book Bilz for your next party</b><span>bilzentertainments.com • @bilz_entertainments</span></div>
     </div>
-    <button class="bigbtn party" id="btn-next-guest">Next guest →</button>
   </div>
 </section>
 
@@ -623,7 +591,7 @@
       <div class="stat s2"><b id="stat-shares">0</b><span>Shares</span></div>
       <div class="stat s3"><b id="stat-backed">0</b><span>Backed up</span></div>
     </div>
-    <div id="gal-empty" class="empty"><b>No videos yet</b>Tap START on the camera screen to record the first one.</div>
+    <div id="gal-empty" class="empty"><b>No videos yet</b>Tap the big start button on the camera screen to record the first one.</div>
     <div class="grid" id="gal-grid"></div>
     <button class="bigbtn" id="btn-gal-copylink" style="background:linear-gradient(135deg,var(--green),var(--teal))">🔗 Copy gallery link</button>
     <button class="bigbtn" id="btn-slideshow" style="background:linear-gradient(135deg,var(--purple),var(--pink))">▶ Play slideshow</button>
@@ -667,13 +635,12 @@
   </div>
 </section>
 
-<input type="file" id="musicFile" accept="audio/*" class="hidden">
 <input type="file" id="overlayFile" accept="image/png" class="hidden">
 <input type="file" id="trackFile" accept="audio/*" class="hidden">
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.3 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v1.4 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -682,9 +649,10 @@ var OVERLAYS = { bloom: 'Bloom 🌸', garden: 'Garden 🌼', tropical: 'Tropical
 var LENGTHS = [15, 25, 30];
 var state = {
   adminUnlocked: false, pinTarget: 'admin', pinBuf: '',
+  pinAfter: null, pinReturn: '#scr-home',
   events: [], activeEvent: null,
   overlay: 'bloom', clip: 'video', length: 15, slowmo: false, music: 'none',
-  editEventId: null, musicFileBuf: null,
+  editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
   facing: 'environment', mirror: false,
   recording: false, recStart: 0, recTimer: null,
@@ -1011,7 +979,7 @@ function renderOverlayList() {
   var ids = Object.keys(CustomOverlays.cache);
   var h = document.createElement('div');
   h.className = 'card';
-  h.innerHTML = '<h2>Your overlays (' + ids.length + ')</h2><p class="sub">Tap Preview to see one on the stage above. Pick it for an event in Admin → Events → Overlay — it records into the video like the built-in ones.</p>';
+  h.innerHTML = '<h2>Your overlays (' + ids.length + ')</h2><p class="sub">Tap Preview to see it on the stage. Pick it in the overlay row above — it records into the video like the built-in ones.</p>';
   box.appendChild(h);
   if (!ids.length) {
     var e = document.createElement('div');
@@ -1137,7 +1105,7 @@ function renderMusicList() {
   var ids = Object.keys(CustomMusic.cache);
   var h = document.createElement('div');
   h.className = 'card';
-  h.innerHTML = '<h2>Your tracks (' + ids.length + ')</h2><p class="sub">Tap ▶ to hear one. Pick it for an event in Admin → Events → Music — it mixes into the video like the built-in loops.</p>';
+  h.innerHTML = '<h2>Your tracks (' + ids.length + ')</h2><p class="sub">Tap ▶ to hear one. Pick it in the music row above — it mixes into the video like the built-in loops.</p>';
   box.appendChild(h);
   if (!ids.length) {
     var e = document.createElement('div');
@@ -1573,15 +1541,22 @@ function startEvent(ev) {
 }
 
 /* ---------- PIN ---------- */
-function pinShow() {
+/* pinShow(after, ret): show the PIN screen. On a correct PIN, run `after`
+   (operator-lock exit) or open Admin (default). ✕ goes to `ret` (default home). */
+function pinShow(after, ret) {
+  state.pinAfter = (typeof after === 'function') ? after : null;
+  state.pinReturn = ret || '#scr-home';
   state.pinBuf = '';
   $$('#pinDots i').forEach(function (d) { d.classList.remove('f'); });
   show('#scr-pin');
 }
+/* Operator lock: ask for the Admin PIN, then run `afterFn`.
+   `returnScreen` is where ✕ goes if the operator backs out. */
+function pinGate(afterFn, returnScreen) { pinShow(afterFn, returnScreen || '#scr-capture'); }
 $('#pinPad').addEventListener('click', async function (e) {
   var b = e.target.closest('button'); if (!b) return;
   var k = b.dataset.k;
-  if (k === 'X') { show('#scr-home'); return; }
+  if (k === 'X') { show(state.pinReturn || '#scr-home'); return; }
   if (k === 'C') { state.pinBuf = state.pinBuf.slice(0, -1); }
   else if (state.pinBuf.length < 4) { state.pinBuf += k; }
   $$('#pinDots i').forEach(function (d, i) { d.classList.toggle('f', i < state.pinBuf.length); });
@@ -1590,15 +1565,15 @@ $('#pinPad').addEventListener('click', async function (e) {
     state.pinBuf = '';
     $$('#pinDots i').forEach(function (d) { d.classList.remove('f'); });
     if (ok) {
-      state.adminUnlocked = true;
-      openAdmin('events');
+      var after = state.pinAfter; state.pinAfter = null;
+      if (after) { after(); }
+      else { state.adminUnlocked = true; openAdmin('events'); }
     } else {
       toast('Wrong PIN — try again');
     }
   }
 });
 $('#btn-home-admin').addEventListener('click', pinShow);
-$('#btn-home-new').addEventListener('click', pinShow);
 $('#btn-admin-lock').addEventListener('click', function () {
   state.adminUnlocked = false;
   renderHome(); show('#scr-home');
@@ -1626,8 +1601,6 @@ function switchAdminTab(tab) {
   $$('#scr-admin .adminpanel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + tab); });
   if (tab === 'jobs') { renderAdminJobs(); updateBackupUI(); }
   if (tab === 'events') renderAdminEvents();
-  if (tab === 'overlays') { renderOverlayList(); previewOverlay(null); }
-  if (tab === 'music') renderMusicList();
 }
 $$('#scr-admin .tabs button').forEach(function (b) {
   b.addEventListener('click', function () { switchAdminTab(b.dataset.tab); });
@@ -1666,35 +1639,20 @@ segWire('#seg-music', 'music', function () {
 function updateMusicNote() {
   var el = $('#musicNote');
   if (state.music === 'none') el.innerHTML = 'Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.';
-  else if (state.music === 'file') el.innerHTML = '♪ <b>' + esc(Music.fileName || 'Your song') + '</b> will play in the video. (One event only — save it in Admin → Music to keep it.)';
   else if (state.music.indexOf('track:') === 0) {
     var t = CustomMusic.cache[state.music.slice(6)];
     el.innerHTML = t ? '♪ <b>' + esc(t.name) + '</b> (' + fmtDur(t.duration) + ') will play in the video.' : '♪ Custom track will play in the video.';
   } else el.innerHTML = '♪ Built-in <b>' + esc(state.music) + '</b> loop will play in the video.';
 }
-$('#btn-music-upload').addEventListener('click', function () { $('#musicFile').click(); });
-$('#musicFile').addEventListener('change', function () {
-  var f = this.files && this.files[0]; if (!f) return;
-  var ac = Music.ac();
-  if (!ac) { toast('Audio is not supported on this browser'); return; }
-  var rd = new FileReader();
-  rd.onload = function () {
-    ac.decodeAudioData(rd.result).then(function (buf) {
-      Music.fileBuffer = buf; Music.fileName = f.name; state.music = 'file';
-      $$('#seg-music button').forEach(function (x) { x.classList.remove('sel'); });
-      $('#btn-music-upload').classList.add('sel');
-      updateMusicNote();
-      toast('Song loaded: ' + f.name);
-    }).catch(function () { toast('Could not read that audio file'); });
-  };
-  rd.readAsArrayBuffer(f);
-});
-/* ---------- Custom overlay upload (Admin → Overlays) ---------- */
+/* Upload an MP3 to the on-device track library (Admin → Events → More options).
+   The track is saved in IndexedDB and appears in the music row for any event. */
+$('#btn-music-upload').addEventListener('click', function () { $('#trackFile').click(); });
+/* ---------- Custom overlay upload (Admin → Events) ---------- */
 $('#btn-ov-pick').addEventListener('click', function () { $('#overlayFile').click(); });
 $('#overlayFile').addEventListener('change', async function () {
   var f = this.files && this.files[0]; if (!f) return;
   this.value = '';
-  var name = ($('#ovNewName').value || '').trim() || f.name.replace(/\.png$/i, '');
+  var name = f.name.replace(/\.png$/i, '');
   if (f.type && f.type !== 'image/png') { toast('Please upload a transparent PNG'); return; }
   if (f.size > 5 * 1024 * 1024) toast('⚠ Large file (' + fmtSize(f.size) + ') — over the 5 MB guide. It still works, but may be slow.');
   try {
@@ -1702,7 +1660,6 @@ $('#overlayFile').addEventListener('change', async function () {
     var id = uid();
     await DB.put('overlays', { id: id, name: name, blob: f, width: dims.w, height: dims.h, size: f.size, createdAt: Date.now() });
     await CustomOverlays._cacheRow({ id: id, name: name, blob: f, width: dims.w, height: dims.h, size: f.size });
-    $('#ovNewName').value = '';
     var okSize = dims.w === 720 && dims.h === 1280;
     $('#ovUploadNote').innerHTML = okSize
       ? '✓ <b>' + esc(name) + '</b> saved — 720×1280, exact size.'
@@ -1712,12 +1669,11 @@ $('#overlayFile').addEventListener('change', async function () {
     toast('Overlay saved ✓');
   } catch (e) { toast('Could not read that PNG'); }
 });
-/* ---------- Custom track upload (Admin → Music) ---------- */
-$('#btn-trk-pick').addEventListener('click', function () { $('#trackFile').click(); });
+/* ---------- Custom track upload (Admin → Events → More options) ---------- */
 $('#trackFile').addEventListener('change', async function () {
   var f = this.files && this.files[0]; if (!f) return;
   this.value = '';
-  var name = ($('#trkNewName').value || '').trim() || f.name.replace(/\.[^.]+$/, '');
+  var name = f.name.replace(/\.[^.]+$/, '');
   if (f.size > 10 * 1024 * 1024) toast('⚠ Large file (' + fmtSize(f.size) + ') — over the 10 MB guide. It still works, but may be slow.');
   var ac = Music.ac();
   if (!ac) { toast('Audio is not supported on this browser'); return; }
@@ -1728,7 +1684,6 @@ $('#trackFile').addEventListener('change', async function () {
     await DB.put('music', { id: id, name: name, blob: f, duration: buf.duration, size: f.size, createdAt: Date.now() });
     CustomMusic.cache[id] = { id: id, name: name, blob: f, duration: buf.duration, size: f.size };
     CustomMusic.buffers[id] = buf;
-    $('#trkNewName').value = '';
     $('#trkUploadNote').innerHTML = '✓ <b>' + esc(name) + '</b> saved — ' + fmtDur(buf.duration) + '. It plays from the start and loops if the clip is longer.';
     renderMusicList(); renderMusicSeg();
     toast('Track saved ✓');
@@ -1757,6 +1712,8 @@ function loadEventIntoForm(id) {
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === state.music); });
+  var more = $('#moreOpts');
+  if (more) more.open = !!(ev.customer || (ev.clip && ev.clip !== 'video') || ev.slowmo || (state.music && state.music !== 'none'));
   $('#sw-slowmo').classList.toggle('on', state.slowmo);
   $('#lenRow').classList.toggle('hidden', state.clip === 'loop');
   updateMusicNote();
@@ -1774,6 +1731,8 @@ function clearEventForm() {
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', x.dataset.len === '15'); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === 'none'); });
   $('#sw-slowmo').classList.remove('on');
+  var more = $('#moreOpts');
+  if (more) more.open = false;
   $('#lenRow').classList.remove('hidden');
   updateMusicNote();
   renderThumbs();
@@ -1799,13 +1758,13 @@ $('#btn-ev-save').addEventListener('click', async function () {
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = $('#evCustomer').value.trim();
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
     ev.slowmo = state.slowmo; ev.music = music;
-    ev.musicFileName = music === 'file' ? Music.fileName : (music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '');
+    ev.musicFileName = music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '';
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: $('#evCustomer').value.trim(), overlay: state.overlay, clip: state.clip,
       length: state.length, slowmo: state.slowmo, music: music,
-      musicFileName: music === 'file' ? Music.fileName : (music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : ''),
+      musicFileName: music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '',
       status: 'upcoming', createdAt: Date.now()
     };
   }
@@ -2027,13 +1986,10 @@ $('#btn-tap-start').addEventListener('click', function () {
   $('#attract').classList.remove('show');
   startCountdown();
 });
-$('#btn-start-rec').addEventListener('click', function () {
-  $('#attract').classList.remove('show');
-  startCountdown();
-});
-$('#btn-cap-back').addEventListener('click', function () { stopCamera(); renderHome(); show('#scr-home'); });
+/* Operator lock: leaving a running event needs the Admin PIN. */
+$('#btn-cap-back').addEventListener('click', function () { pinGate(function () { stopCamera(); renderHome(); show('#scr-home'); }, '#scr-capture'); });
 $('#btn-cap-gallery').addEventListener('click', function () { renderGallery(); show('#scr-gallery'); });
-$('#btn-end-event-top').addEventListener('click', endEvent);
+$('#btn-end-event-top').addEventListener('click', function () { pinGate(function () { endEvent(); }, '#scr-capture'); });
 
 function pickMime() {
   var cands = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4',
@@ -2078,9 +2034,6 @@ function startRecording() {
   state.recording = true; state.recStart = Date.now();
   $('#recBadge').classList.add('show');
   $('#timeLeft').classList.add('show');
-  $('#btn-start-rec').disabled = true;
-  $('#btn-start-rec').textContent = '●';
-  $('#btn-start-rec').classList.add('rec');
   var t0 = Date.now();
   state.recTimer = setInterval(function () {
     var el = Date.now() - t0, left = Math.max(0, dur - el);
@@ -2098,8 +2051,6 @@ async function finishRecording(blob) {
   $('#recBadge').classList.remove('show');
   $('#timeLeft').classList.remove('show');
   $('#progBar').style.width = '0%';
-  var b = $('#btn-start-rec');
-  b.disabled = false; b.textContent = 'START'; b.classList.remove('rec');
   state.lastMime = blob.type || 'video/mp4';
   var ev = state.activeEvent;
   // Slow-mo is an Admin per-event setting — guests never choose it.
@@ -2177,12 +2128,13 @@ function makeSlowMo(srcBlob) {
     v.onerror = function () { finish(false); };
   });
 }
+/* Back to the capture screen: re-run startCaptureScreen so the camera draw
+   loop restarts — the loop stops while the capture screen is hidden, and
+   without it the stage (and the next recording) would freeze on one frame. */
 $('#btn-retake').addEventListener('click', function () {
   state.lastBlob = null; state.lastVideo = null;
-  show('#scr-capture');
-  $('#attract').classList.add('show');
+  startCaptureScreen();
 });
-$('#btn-prev-back').addEventListener('click', function () { show('#scr-capture'); $('#attract').classList.add('show'); });
 $('#btn-use-it').addEventListener('click', async function () {
   if (!state.lastBlob || !state.activeEvent) return;
   var ev = state.activeEvent;
@@ -2231,28 +2183,6 @@ $('#btn-share-native').addEventListener('click', async function () {
     catch (e) { if (e && e.name !== 'AbortError') toast('Share was cancelled'); }
   } else { toast('Sharing is not available here — use Download'); }
 });
-$('#btn-share-wa').addEventListener('click', async function () {
-  var v = state.lastVideo; if (!v) return;
-  var file = blobToFile(state.activeEvent, v);
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], text: shareText(v) }); bumpStat(v.eventId, 'shares'); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  window.open('https://wa.me/?text=' + encodeURIComponent(shareText(v)), '_blank');
-  bumpStat(v.eventId, 'shares');
-});
-$('#btn-share-mail').addEventListener('click', function () {
-  var v = state.lastVideo; if (!v) return;
-  var ev = state.activeEvent;
-  var subject = encodeURIComponent('Your 360 video — ' + v.eventName + ' (Bilz Entertainments)');
-  var body = encodeURIComponent(
-    'Hi!\n\nHere is your 360 video gallery from ' + v.eventName + ':\n' + (ev ? galleryLink(ev) : videoLink(v)) +
-    '\n\nOpen the link to view and download your video.' +
-    (state.workerUrl ? '' : '\n\nNote: the gallery lives on the booth device — the operator can also send you the video file directly by AirDrop or WhatsApp.') +
-    '\n\n— Bilz Entertainments • bilzentertainments.com • @bilz_entertainments');
-  location.href = 'mailto:?subject=' + subject + '&body=' + body;
-  bumpStat(v.eventId, 'shares');
-});
 $('#btn-share-dl').addEventListener('click', function () {
   var v = state.lastVideo; if (!v) return;
   downloadVideo(state.activeEvent, v); bumpStat(v.eventId, 'shares');
@@ -2268,10 +2198,11 @@ function downloadVideo(a, b) {
   setTimeout(function () { if (!v.remoteUrl) URL.revokeObjectURL(url); link.remove(); }, 4000);
   toast('Downloading video…');
 }
+/* Next guest: back to the SAME running event, camera loop restarted (see note
+   on #btn-retake) so the stage is live and ready to record again. */
 $('#btn-next-guest').addEventListener('click', function () {
   state.lastBlob = null; state.lastVideo = null;
-  show('#scr-capture');
-  $('#attract').classList.add('show');
+  startCaptureScreen();
 });
 
 /* ---------- operator gallery ---------- */
@@ -2320,13 +2251,13 @@ async function renderGallery() {
     grid.appendChild(card);
   });
 }
-$('#btn-gal-back').addEventListener('click', function () { show('#scr-capture'); });
+$('#btn-gal-back').addEventListener('click', function () { startCaptureScreen(); });
 $('#btn-gal-copylink').addEventListener('click', function () {
   if (!state.activeEvent) return;
   copyText(galleryLink(state.activeEvent), 'Gallery link copied — send it to the customer');
 });
 $('#btn-slideshow').addEventListener('click', startSlideshow);
-$('#btn-end-event').addEventListener('click', endEvent);
+$('#btn-end-event').addEventListener('click', function () { pinGate(function () { endEvent(); }, '#scr-gallery'); });
 async function endEvent() {
   var ev = state.activeEvent;
   if (!ev) { show('#scr-home'); return; }

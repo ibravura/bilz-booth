@@ -1,10 +1,10 @@
-# Bilz Booth — 360 Photo Booth app (v1.3)
+# Bilz Booth — 360 Photo Booth app (v1.4)
 
 A LumaBooth-style capture/share web app for **Bilz Entertainments** (360 photo
 booth, $100/hr, 2-hr minimum, info@bilzentertainments.com,
-@bilz_entertainments). v1.3 is the **sellable, professional** version: Admin
-sets up events in advance, guests just tap Start, every job gets a shareable
-customer gallery, and every video is backed up to Cloudflare R2.
+@bilz_entertainments). v1.4 is the **simpler** version: Admin
+sets up events in advance with just name, date, overlay and length, guests just tap Start, every job gets a shareable
+customer gallery, and every video is backed up to Cloudflare R2. Custom overlays and music upload right in the event form, and the Saved screen has a big Next guest button so the event keeps flowing.
 
 ## The flow
 
@@ -53,7 +53,7 @@ appears in the video automatically, and every one carries the Bilz logo. The
 middle of the frame is always clear video — flowers and bands sit only on the
 edges, so the overlay is transparent where it matters.
 
-## Custom overlays — upload your own PNG (v1.3)
+## Custom overlays — upload your own PNG (v1.4)
 
 - **Admin → Overlays → Upload overlay**: pick a transparent PNG you designed
   elsewhere (Canva, Photoshop…). **Recommended size 720×1280 (9:16)** — the
@@ -79,7 +79,7 @@ with the microphone into the recorded video.
   copyrighted songs — no Spotify/Apple Music tracks. The app says this plainly
   in Admin: "Upload your own song or use a built-in loop."
 
-## Custom music — your MP3 library (v1.3)
+## Custom music — your MP3 library (v1.4)
 
 - **Admin → Music → Upload music**: pick an MP3 (about 30 seconds is ideal —
   clip lengths are 15 / 25 / 30 sec). It shows the duration, and you can
