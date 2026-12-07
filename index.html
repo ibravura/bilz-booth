@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2239">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bilz Booth — 360 Photo Booth</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --navy:#0b2239; --navy2:#123a5e; --green:#00c86f; --green2:#00e67f;
+    --gold:#d4af37; --pink:#ff4d8d; --purple:#7b5cff; --orange:#ff8a3d;
+    --yellow:#ffd23f; --teal:#00c2cb; --ink:#10233a; --card:#ffffff;
+    --muted:#5b6b7d; --line:#e6ebf2; --danger:#e5484d;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--navy);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  body{min-height:100dvh;}
+  button{font-family:inherit;cursor:pointer;border:0}
+  input{font-family:inherit}
+  .screen{display:none;min-height:100dvh;padding:18px 18px calc(18px + env(safe-area-inset-bottom));}
+  .screen.active{display:flex;flex-direction:column}
+  .wrap{width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;flex:1}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .topbar .logo{height:44px}
+  .topbar .logo img{height:44px;width:auto;display:block}
+  .linkbtn{background:none;color:#9fb4c8;font-size:15px;font-weight:700;padding:10px 6px}
+  .linkbtn.light{color:#fff}
+  .hero{background:linear-gradient(135deg,#0b2239 0%,#123a5e 45%,#7b5cff 78%,#ff4d8d 100%);
+    border-radius:24px;padding:26px 22px 22px;color:#fff;text-align:center;position:relative;overflow:hidden}
+  .hero:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background:radial-gradient(circle at 15% 20%,rgba(255,210,63,.55) 0 8px,transparent 9px),
+      radial-gradient(circle at 85% 30%,rgba(0,230,127,.5) 0 7px,transparent 8px),
+      radial-gradient(circle at 70% 85%,rgba(255,77,141,.5) 0 9px,transparent 10px),
+      radial-gradient(circle at 25% 80%,rgba(0,194,203,.5) 0 6px,transparent 7px)}
+  .hero h1{margin:0;font-size:34px;letter-spacing:.5px}
+  .hero p{margin:8px 0 0;font-size:17px;opacity:.95}
+  .steps{display:flex;justify-content:space-between;margin:18px 4px 4px}
+  .step{flex:1;text-align:center;font-size:12px;font-weight:800;color:#8fa6bb}
+  .step .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:16px;font-weight:900;background:#22384f}
+  .step.on{color:#fff}
+  .step.on:nth-child(1) .dot{background:var(--green)}
+  .step.on:nth-child(2) .dot{background:var(--pink)}
+  .step.on:nth-child(3) .dot{background:var(--purple)}
+  .step.on:nth-child(4) .dot{background:var(--orange)}
+  .card{background:var(--card);border-radius:20px;padding:20px;margin-top:16px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .card h2{margin:0 0 4px;font-size:20px}
+  .card .sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+  label{display:block;font-size:13px;font-weight:800;color:var(--muted);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.6px}
+  label:first-child{margin-top:0}
+  input[type=text],input[type=date]{width:100%;font-size:20px;padding:14px 16px;border:2px solid var(--line);
+    border-radius:14px;background:#f7f9fc;color:var(--ink)}
+  input[type=text]:focus,input[type=date]:focus{outline:none;border-color:var(--green)}
+  .ovpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .ov{border:3px solid var(--line);border-radius:16px;overflow:hidden;background:#1c2733;padding:0;position:relative}
+  .ov .thumb{height:118px;display:flex;align-items:center;justify-content:center;position:relative;
+    background:linear-gradient(160deg,#33475e,#1c2733)}
+  .ov .thumb img{height:112px;width:auto;max-width:94%}
+  .ov .thumb .none{font-size:30px;color:#8fa6bb}
+  .ov span{display:block;background:#fff;color:var(--ink);font-weight:800;font-size:14px;padding:9px 4px;text-align:center}
+  .ov.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,200,111,.35)}
+  .ov.sel span{background:var(--green);color:#fff}
+  .seg{display:flex;background:#eef2f7;border-radius:14px;padding:4px;gap:4px}
+  .seg button{flex:1;padding:13px 6px;border-radius:11px;background:transparent;font-size:16px;font-weight:800;color:var(--muted)}
+  .seg button.sel{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;box-shadow:0 4px 12px rgba(123,92,255,.4)}
+  .seg button.sel.green{background:linear-gradient(135deg,var(--green),var(--teal));box-shadow:0 4px 12px rgba(0,200,111,.4)}
+  .bigbtn{display:block;width:100%;padding:20px;border-radius:18px;font-size:22px;font-weight:900;color:#fff;
+    background:linear-gradient(135deg,var(--green),var(--teal));box-shadow:0 8px 22px rgba(0,200,111,.45);margin-top:20px}
+  .bigbtn:active{transform:scale(.98)}
+  .bigbtn.party{background:linear-gradient(135deg,var(--pink),var(--orange) 55%,var(--yellow));color:#fff;
+    box-shadow:0 8px 22px rgba(255,77,141,.45)}
+  .bigbtn.ghost{background:#fff;color:var(--navy);box-shadow:none;border:3px solid var(--line)}
+  .bigbtn.warn{background:linear-gradient(135deg,#ff5f6d,#ff8a3d)}
+  .bigbtn:disabled{opacity:.5}
+  .btnrow{display:flex;gap:12px;margin-top:16px}
+  .btnrow .bigbtn{margin-top:0}
+  .foot{margin-top:auto;padding-top:22px;text-align:center;color:#8fa6bb;font-size:13px;line-height:1.7}
+  .foot b{color:#c7d6e4}
+  #scr-capture{background:linear-gradient(165deg,#0b2239 0%,#123a5e 40%,#4b2e83 75%,#7b2d5e 100%)}
+  .stage{position:relative;width:100%;max-width:420px;margin:6px auto 0;aspect-ratio:9/16;border-radius:22px;
+    overflow:hidden;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .stage .ovimg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .stage .count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    font-size:150px;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+  .stage .count.show{display:flex}
+  .stage .rec{position:absolute;top:14px;left:14px;display:none;align-items:center;gap:8px;background:rgba(0,0,0,.55);
+    color:#fff;font-weight:800;font-size:15px;padding:8px 12px;border-radius:999px}
+  .stage .rec.show{display:flex}
+  .stage .rec .dot{width:12px;height:12px;border-radius:50%;background:#ff3b30;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .stage .timeleft{position:absolute;top:14px;right:14px;display:none;background:rgba(0,0,0,.55);color:#fff;
+    font-weight:900;font-size:20px;padding:8px 14px;border-radius:999px}
+  .stage .timeleft.show{display:block}
+  .stage .prog{position:absolute;left:0;right:0;bottom:0;height:10px;background:rgba(255,255,255,.25)}
+  .stage .prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--yellow),var(--pink))}
+  .attract{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:linear-gradient(160deg,rgba(11,34,57,.88),rgba(123,92,255,.82));color:#fff;text-align:center;padding:20px}
+  .attract.show{display:flex}
+  .attract h2{margin:0;font-size:38px;line-height:1.15}
+  .attract p{margin:0;font-size:18px;opacity:.95}
+  .tapbtn{width:220px;height:220px;border-radius:50%;border:0;color:#fff;font-size:26px;font-weight:900;
+    background:linear-gradient(135deg,var(--pink),var(--orange) 55%,var(--yellow));
+    box-shadow:0 0 0 12px rgba(255,255,255,.18),0 18px 40px rgba(0,0,0,.45);animation:pulse 1.6s infinite}
+  @keyframes pulse{50%{transform:scale(1.05)}}
+  .startwrap{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:18px}
+  .startbtn{width:150px;height:150px;border-radius:50%;border:6px solid rgba(255,255,255,.85);color:#fff;
+    font-size:24px;font-weight:900;background:linear-gradient(135deg,var(--green),var(--teal));
+    box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .startbtn:disabled{opacity:.55}
+  .startbtn.rec{background:linear-gradient(135deg,#ff3b30,#ff8a3d)}
+  .capmeta{text-align:center;color:#dbe7f2;font-size:15px;font-weight:700}
+  .capmeta b{color:#fff}
+  .modebadge{display:inline-block;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:13px;
+    padding:6px 12px;border-radius:999px}
+  .camerr{display:none;background:#fff;border-radius:16px;padding:18px;margin-top:14px;text-align:center}
+  .camerr.show{display:block}
+  .camerr p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.5}
+  #scr-share{background:linear-gradient(165deg,#123a5e 0%,#7b5cff 55%,#ff4d8d 100%)}
+  .saved{text-align:center;color:#fff;margin-top:6px}
+  .saved .tick{font-size:64px;line-height:1}
+  .saved h2{margin:6px 0 0;font-size:30px}
+  .saved p{margin:6px 0 0;font-size:16px;opacity:.95}
+  .qrbox{background:#fff;border-radius:20px;padding:18px;margin-top:16px;text-align:center}
+  .qrbox canvas{width:200px;height:200px}
+  .qrbox p{margin:10px 0 0;font-weight:800;font-size:16px}
+  .qrbox small{color:var(--muted);font-size:13px}
+  .sharebtn{display:flex;align-items:center;gap:14px;width:100%;padding:18px 20px;border-radius:18px;margin-top:12px;
+    font-size:20px;font-weight:900;color:#fff;text-align:left}
+  .sharebtn svg{flex:0 0 30px}
+  .sharebtn small{display:block;font-size:13px;font-weight:700;opacity:.9}
+  .sharebtn.native{background:linear-gradient(135deg,var(--green),var(--teal))}
+  .sharebtn.wa{background:#25d366}
+  .sharebtn.mail{background:linear-gradient(135deg,var(--purple),#5b8cff)}
+  .sharebtn.dl{background:#fff;color:var(--navy);border:3px solid var(--line)}
+  .bookrow{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.14);border-radius:16px;
+    padding:12px 14px;margin-top:16px;color:#fff}
+  .bookrow img{width:64px;height:64px;border-radius:10px;background:#fff}
+  .bookrow b{font-size:16px}
+  .bookrow span{font-size:13px;opacity:.9;display:block;margin-top:2px}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
+  .stats{display:flex;gap:10px;margin-top:14px}
+  .stat{flex:1;border-radius:16px;padding:14px 8px;text-align:center;color:#fff}
+  .stat b{display:block;font-size:28px}
+  .stat span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;opacity:.9}
+  .stat.s1{background:linear-gradient(135deg,var(--green),var(--teal))}
+  .stat.s2{background:linear-gradient(135deg,var(--pink),var(--orange))}
+  .stat.s3{background:linear-gradient(135deg,var(--purple),#5b8cff)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .vcard{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+  .vcard video{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  .vcard .meta{padding:10px 12px}
+  .vcard .meta b{font-size:14px}
+  .vcard .meta small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .vcard .acts{display:flex;gap:6px;padding:0 12px 12px}
+  .vcard .acts button{flex:1;padding:9px 0;border-radius:10px;font-weight:800;font-size:13px}
+  .vcard .acts .sh{background:var(--green);color:#fff}
+  .vcard .acts .dl2{background:#eef2f7;color:var(--navy)}
+  .vcard .acts .del{background:#fdecec;color:var(--danger);flex:0 0 38px}
+  .empty{background:#fff;border-radius:16px;padding:34px 20px;text-align:center;color:var(--muted);margin-top:14px}
+  .empty b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+  #scr-slideshow{background:#000;padding:0}
+  #scr-slideshow .wrap{max-width:none}
+  .slidevideo{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+  .slideui{position:fixed;left:0;right:0;bottom:0;padding:18px;display:flex;gap:12px;align-items:center;
+    background:linear-gradient(transparent,rgba(0,0,0,.75))}
+  .slideui .count{color:#fff;font-weight:800;font-size:16px}
+  .slideui button{padding:13px 18px;border-radius:999px;font-weight:800;font-size:15px}
+  .slideui .exit{background:rgba(255,255,255,.2);color:#fff}
+  .slideui .cast{background:#fff;color:var(--navy)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#10233a;color:#fff;
+    padding:13px 20px;border-radius:999px;font-weight:700;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<canvas id="confetti"></canvas>
+<div class="toast" id="toast"></div>
+
+<!-- ============ 1. SETUP ============ -->
+<section class="screen active" id="scr-setup">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="logo"><img src="logo.png" alt="Bilz Entertainments"></div>
+      <button class="linkbtn" id="btn-setup-gallery">Gallery</button>
+    </div>
+    <div class="hero">
+      <h1>🎉 Bilz Booth</h1>
+      <p>360 photo booth — point, tap, share.</p>
+    </div>
+    <div class="steps">
+      <div class="step on"><div class="dot">1</div>Event</div>
+      <div class="step"><div class="dot">2</div>Record</div>
+      <div class="step"><div class="dot">3</div>Share</div>
+      <div class="step"><div class="dot">4</div>Gallery</div>
+    </div>
+    <div class="card">
+      <label for="eventName">Event name</label>
+      <input type="text" id="eventName" placeholder="e.g. Maria's 60th Birthday" autocomplete="off">
+      <label for="eventDate">Date</label>
+      <input type="date" id="eventDate">
+      <label>Overlay — pick one</label>
+      <div class="ovpick" id="ovpick">
+        <button class="ov sel" data-ov="overlay-bilz.png">
+          <span class="thumb"><img src="overlay-bilz.png" alt="Bilz medallion overlay"></span>
+          <span>Bilz</span>
+        </button>
+        <button class="ov" data-ov="overlay-gold.png">
+          <span class="thumb"><img src="overlay-gold.png" alt="Gold frame overlay"></span>
+          <span>Gold</span>
+        </button>
+        <button class="ov" data-ov="none">
+          <span class="thumb"><span class="none">✕</span></span>
+          <span>None</span>
+        </button>
+      </div>
+      <label>Clip</label>
+      <div class="seg" id="seg-clip">
+        <button class="sel green" data-clip="video">📹 15 sec video</button>
+        <button data-clip="loop">🔁 3 sec loop</button>
+      </div>
+      <label>Run as</label>
+      <div class="seg" id="seg-run">
+        <button class="sel" data-run="operator">🎛️ Operator</button>
+        <button data-run="guest">👋 Guest self-service</button>
+      </div>
+      <button class="bigbtn party" id="btn-start-event">START EVENT →</button>
+    </div>
+    <div class="foot">
+      <b>Bilz Entertainments</b> • 360 Photo Booth • $100/hr, 2-hr minimum<br>
+      info@bilzentertainments.com • @bilz_entertainments
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. CAPTURE ============ -->
+<section class="screen" id="scr-capture">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="linkbtn light" id="btn-cap-back">← Event</button>
+      <span class="modebadge" id="cap-mode-badge">15 sec video</span>
+      <button class="linkbtn light" id="btn-cap-gallery">Gallery</button>
+    </div>
+    <div class="stage" id="stage">
+      <video id="camVideo" playsinline muted autoplay></video>
+      <canvas id="stageCanvas" width="720" height="1280"></canvas>
+      <img class="ovimg" id="stageOverlay" src="overlay-bilz.png" alt="">
+      <div class="count" id="countdown">3</div>
+      <div class="rec" id="recBadge"><span class="dot"></span>REC</div>
+      <div class="timeleft" id="timeLeft">15</div>
+      <div class="prog"><i id="progBar"></i></div>
+      <div class="attract" id="attract">
+        <h2 id="attractTitle">Tap to start!</h2>
+        <p id="attractSub">Step on the booth, strike a pose 🎉</p>
+        <button class="tapbtn" id="btn-tap-start">TAP TO<br>START</button>
+        <p style="font-size:14px;opacity:.85">Bilz Entertainments • 360 Photo Booth</p>
+      </div>
+    </div>
+    <div class="camerr" id="camErr">
+      <p><b>Camera is off.</b><br>Allow camera access in your browser settings, then try again. The app needs the camera to record.</p>
+      <button class="bigbtn" id="btn-cam-retry" style="margin-top:0">Try camera again</button>
+    </div>
+    <div class="startwrap" id="startWrap">
+      <button class="startbtn" id="btn-start-rec">START</button>
+      <div class="capmeta"><b id="cap-event-name">Event</b> • <span id="cap-event-date"></span></div>
+    </div>
+    <div class="foot" style="color:#8fa6bb">
+      <button class="linkbtn light" id="btn-end-event-top" style="color:#ffb3c1">End event</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. PREVIEW ============ -->
+<section class="screen" id="scr-preview">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="linkbtn light" id="btn-prev-back">← Back</button>
+      <span class="modebadge">Preview</span>
+      <span></span>
+    </div>
+    <div class="stage">
+      <video id="previewVideo" playsinline muted loop autoplay></video>
+      <img class="ovimg" id="previewOverlay" src="overlay-bilz.png" alt="">
+    </div>
+    <div class="btnrow">
+      <button class="bigbtn ghost" id="btn-retake">↺ Retake</button>
+      <button class="bigbtn" id="btn-use-it">✓ Use it</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. SHARE ============ -->
+<section class="screen" id="scr-share">
+  <div class="wrap">
+    <div class="saved">
+      <div class="tick">🎉</div>
+      <h2>Saved!</h2>
+      <p>Your 360 video is ready to share.</p>
+    </div>
+    <div class="qrbox">
+      <canvas id="qrCanvas" width="232" height="232"></canvas>
+      <p>Scan to get your video</p>
+      <small>Opens your video link • Works on the booth device</small>
+    </div>
+    <button class="sharebtn native" id="btn-share-native">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <span>Share<small>AirDrop • Messages • WhatsApp • Mail</small></span>
+    </button>
+    <button class="sharebtn wa" id="btn-share-wa">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.2-.6.8-.8 1-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-2-1.2 7.6 7.6 0 0 1-1.4-1.7c-.1-.3 0-.4.1-.5l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.5 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.5-.3z"/></svg>
+      <span>WhatsApp<small>Send the video to a guest</small></span>
+    </button>
+    <button class="sharebtn mail" id="btn-share-mail">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+      <span>Email<small>Send the video link by email</small></span>
+    </button>
+    <button class="sharebtn dl" id="btn-share-dl">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0b2239" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Download<small>Save the video file</small></span>
+    </button>
+    <div class="bookrow">
+      <img src="qr-book.png" alt="QR to book Bilz">
+      <div><b>Book Bilz for your next party</b><span>bilzentertainments.com • @bilz_entertainments</span></div>
+    </div>
+    <button class="bigbtn party" id="btn-next-guest">Next guest →</button>
+  </div>
+</section>
+
+<!-- ============ 5. GALLERY ============ -->
+<section class="screen" id="scr-gallery">
+  <div class="wrap">
+    <div class="topbar">
+      <button class="linkbtn light" id="btn-gal-back">← Camera</button>
+      <span class="modebadge" id="gal-event-name">Gallery</span>
+      <span></span>
+    </div>
+    <div class="hero" style="padding:18px">
+      <h1 style="font-size:26px" id="gal-title">Tonight's videos</h1>
+    </div>
+    <div class="stats">
+      <div class="stat s1"><b id="stat-videos">0</b><span>Videos</span></div>
+      <div class="stat s2"><b id="stat-shares">0</b><span>Shares</span></div>
+      <div class="stat s3"><b id="stat-guests">0</b><span>Guests</span></div>
+    </div>
+    <div id="gal-empty" class="empty"><b>No videos yet</b>Tap START on the camera screen to record the first one.</div>
+    <div class="grid" id="gal-grid"></div>
+    <button class="bigbtn" id="btn-slideshow" style="background:linear-gradient(135deg,var(--purple),var(--pink))">▶ Play slideshow</button>
+    <button class="bigbtn warn" id="btn-end-event">End event — clear all</button>
+  </div>
+</section>
+
+<!-- ============ 6. SLIDESHOW ============ -->
+<section class="screen" id="scr-slideshow">
+  <div class="wrap">
+    <video class="slidevideo" id="slideVideo" playsinline muted autoplay></video>
+    <div class="slideui">
+      <span class="count" id="slideCount">1 / 1</span>
+      <button class="cast hidden" id="btn-cast">📺 Cast</button>
+      <button class="exit" id="btn-slide-exit" style="margin-left:auto">✕ Exit</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. GUEST VIEW (?v=) ============ -->
+<section class="screen" id="scr-guest">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="logo"><img src="logo.png" alt="Bilz Entertainments"></div>
+    </div>
+    <div class="hero">
+      <h1>🎉 Your 360 video</h1>
+      <p id="guest-sub">Bilz Entertainments</p>
+    </div>
+    <div class="card" id="guest-found" style="text-align:center">
+      <video id="guestVideo" playsinline controls loop style="width:100%;border-radius:14px;background:#000"></video>
+      <button class="bigbtn" id="btn-guest-dl" style="margin-top:14px">⬇ Download video</button>
+      <button class="bigbtn party" id="btn-guest-share" style="margin-top:10px">Share</button>
+    </div>
+    <div class="card hidden" id="guest-missing" style="text-align:center">
+      <p style="font-size:17px;line-height:1.6;margin:0 0 14px">
+        This video lives on the booth iPad.<br>Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.
+      </p>
+      <img src="qr-book.png" alt="Book Bilz" style="width:150px;height:150px">
+      <p style="margin:14px 0 0;font-weight:800">Book Bilz for your next party</p>
+      <p style="margin:4px 0 0;color:var(--muted)">bilzentertainments.com • @bilz_entertainments</p>
+    </div>
+    <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth • $100/hr, 2-hr minimum</div>
+  </div>
+</section>
+
+<script src="qr.js"></script>
+<script>
+'use strict';
+/* ================= Bilz Booth v1 — lean first test ================= */
+var $ = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+var OVERLAYS = { 'overlay-bilz.png': 'Bilz', 'overlay-gold.png': 'Gold', 'none': 'None' };
+var CLIP_LEN = { video: 15, loop: 3 };
+var COUNTDOWN = 3;
+var state = {
+  event: null,
+  overlayFile: 'overlay-bilz.png',
+  clip: 'video', run: 'operator',
+  camStream: null, camOn: false, overlayBaked: true,
+  recording: false, recStart: 0, recTimer: null,
+  lastBlob: null, lastMime: '', lastVideo: null,
+  slideIdx: 0, slideList: []
+};
+var stageCanvas = $('#stageCanvas'), stageCtx = stageCanvas.getContext('2d');
+var camVideo = $('#camVideo');
+var overlayImg = new Image(); overlayImg.src = 'overlay-bilz.png';
+var logoImg = new Image(); logoImg.src = 'logo.png';
+var drawRaf = null;
+
+/* ---------- helpers ---------- */
+function toast(msg) {
+  var t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(function () { t.classList.remove('show'); }, 2600);
+}
+function show(id) {
+  $$('.screen').forEach(function (s) { s.classList.remove('active'); });
+  $(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function todayISO() { var d = new Date(); return d.toISOString().slice(0, 10); }
+function fmtDate(iso) {
+  if (!iso) return '';
+  var p = iso.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+function fileExt(mime) { return mime.indexOf('mp4') !== -1 ? 'mp4' : 'webm'; }
+function videoFileName(v) {
+  var base = (state.event ? state.event.name : 'bilz').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  return 'bilz-' + base + '-' + v.id + '.' + fileExt(v.mime || state.lastMime || 'video/mp4');
+}
+function videoLink(v) {
+  return location.origin + location.pathname + '?v=' + encodeURIComponent(v.id);
+}
+function beep(freq, dur) {
+  try {
+    var ac = beep._ac || (beep._ac = new (window.AudioContext || window.webkitAudioContext)());
+    var o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = freq; o.type = 'sine';
+    g.gain.setValueAtTime(0.18, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + dur);
+  } catch (e) { /* sound is a nice-to-have */ }
+}
+
+/* ---------- confetti (tiny, no library) ---------- */
+function confetti() {
+  var c = $('#confetti'), ctx = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight; c.style.display = 'block';
+  var colors = ['#00c86f', '#ff4d8d', '#ffd23f', '#7b5cff', '#ff8a3d', '#00c2cb', '#ffffff'];
+  var ps = [];
+  for (var i = 0; i < 140; i++) ps.push({
+    x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.3,
+    w: 6 + Math.random() * 8, h: 8 + Math.random() * 10,
+    vy: 2 + Math.random() * 3.5, vx: -1.5 + Math.random() * 3,
+    rot: Math.random() * Math.PI, vr: -0.1 + Math.random() * 0.2,
+    col: colors[i % colors.length]
+  });
+  var t0 = Date.now();
+  (function frame() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    var alive = false;
+    ps.forEach(function (p) {
+      p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+      if (p.y < c.height + 30) alive = true;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (alive && Date.now() - t0 < 4500) requestAnimationFrame(frame);
+    else { ctx.clearRect(0, 0, c.width, c.height); c.style.display = 'none'; }
+  })();
+}
+
+/* ---------- IndexedDB ---------- */
+var DB = {
+  db: null,
+  open: function () {
+    return new Promise(function (res, rej) {
+      var rq = indexedDB.open('bilz-booth', 1);
+      rq.onupgradeneeded = function () {
+        var d = rq.result;
+        if (!d.objectStoreNames.contains('videos')) {
+          var s = d.createObjectStore('videos', { keyPath: 'id' });
+          s.createIndex('eventId', 'eventId', { unique: false });
+        }
+      };
+      rq.onsuccess = function () { DB.db = rq.result; res(); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  },
+  tx: function (mode, fn) {
+    return new Promise(function (res, rej) {
+      var t = DB.db.transaction('videos', mode), s = t.objectStore('videos');
+      var out = fn(s);
+      t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); };
+      t.onerror = function () { rej(t.error); };
+    });
+  },
+  add: function (v) { return DB.tx('readwrite', function (s) { s.put(v); }); },
+  get: function (id) {
+    return new Promise(function (res, rej) {
+      var rq = DB.db.transaction('videos').objectStore('videos').get(id);
+      rq.onsuccess = function () { res(rq.result || null); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  },
+  list: function (eventId) {
+    return new Promise(function (res, rej) {
+      var out = [];
+      var rq = DB.db.transaction('videos').objectStore('videos').index('eventId').openCursor(IDBKeyRange.only(eventId));
+      rq.onsuccess = function () { var c = rq.result; if (c) { out.push(c.value); c.continue(); } else res(out); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  },
+  del: function (id) { return DB.tx('readwrite', function (s) { s.delete(id); }); },
+  clearEvent: function (eventId) {
+    return DB.list(eventId).then(function (vs) {
+      return Promise.all(vs.map(function (v) { return DB.del(v.id); }));
+    });
+  }
+};
+
+/* ---------- stats (per event, localStorage) ---------- */
+function statsKey() { return 'bilzbooth_stats_' + (state.event ? state.event.id : 'none'); }
+function getStats() { try { return JSON.parse(localStorage.getItem(statsKey())) || { videos: 0, shares: 0 }; } catch (e) { return { videos: 0, shares: 0 }; } }
+function setStats(s) { try { localStorage.setItem(statsKey(), JSON.stringify(s)); } catch (e) {} }
+function bumpStat(k) { var s = getStats(); s[k]++; setStats(s); return s; }
+
+/* ---------- setup screen ---------- */
+$('#eventDate').value = todayISO();
+$('#ovpick').addEventListener('click', function (e) {
+  var b = e.target.closest('.ov'); if (!b) return;
+  $$('#ovpick .ov').forEach(function (x) { x.classList.remove('sel'); });
+  b.classList.add('sel');
+  state.overlayFile = b.dataset.ov;
+});
+function segWire(id, key) {
+  $(id).addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    $$(id + ' button').forEach(function (x) { x.classList.remove('sel'); });
+    b.classList.add('sel');
+    state[key] = b.dataset[Object.keys(b.dataset)[0]];
+    if (key === 'clip') $('#cap-mode-badge').textContent = state.clip === 'video' ? '15 sec video' : '3 sec loop';
+  });
+}
+segWire('#seg-clip', 'clip');
+segWire('#seg-run', 'run');
+
+$('#btn-start-event').addEventListener('click', function () {
+  var name = $('#eventName').value.trim() || 'Bilz Party';
+  state.event = {
+    id: uid(), name: name, date: $('#eventDate').value || todayISO(),
+    overlay: state.overlayFile, clip: state.clip, run: state.run
+  };
+  try { localStorage.setItem('bilzbooth_event', JSON.stringify(state.event)); } catch (e) {}
+  $('#cap-event-name').textContent = state.event.name;
+  $('#cap-event-date').textContent = fmtDate(state.event.date);
+  $('#cap-mode-badge').textContent = state.clip === 'video' ? '15 sec video' : '3 sec loop';
+  $('#stageOverlay').src = state.overlayFile === 'none' ? 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' : state.overlayFile;
+  $('#previewOverlay').src = $('#stageOverlay').src;
+  show('#scr-capture');
+  startCaptureScreen();
+});
+$('#btn-setup-gallery').addEventListener('click', function () {
+  if (!state.event) { toast('Start an event first'); return; }
+  renderGallery(); show('#scr-gallery');
+});
+
+/* ---------- capture ---------- */
+function drawStage(now) {
+  var vw = camVideo.videoWidth, vh = camVideo.videoHeight;
+  if (vw && vh) {
+    var s = Math.max(720 / vw, 1280 / vh), dw = vw * s, dh = vh * s;
+    stageCtx.drawImage(camVideo, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
+  } else {
+    stageCtx.fillStyle = '#000'; stageCtx.fillRect(0, 0, 720, 1280);
+  }
+  if (state.overlayFile !== 'none' && overlayImg.complete && overlayImg.naturalWidth) {
+    stageCtx.drawImage(overlayImg, 0, 0, 720, 1280);
+  }
+  if (state.recording && state.clip === 'video') {
+    var left = CLIP_LEN.video - (now - state.recStart) / 1000;
+    if (left <= 2) drawEndCard();
+  }
+}
+function drawEndCard() {
+  var ctx = stageCtx;
+  ctx.fillStyle = '#0b2239'; ctx.fillRect(0, 0, 720, 1280);
+  ctx.fillStyle = '#00c86f';
+  ctx.beginPath(); ctx.arc(360, 470, 150, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(360, 470, 150, 0, Math.PI * 2); ctx.stroke();
+  try { ctx.drawImage(logoImg, 0, 0, 329, 458, 290, 380, 140, 195); } catch (e) {}
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+  ctx.font = '900 74px -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('Bilz', 360, 700);
+  ctx.font = '700 34px -apple-system, Segoe UI, sans-serif';
+  ctx.fillStyle = '#ffd23f';
+  ctx.fillText('Book Bilz for your next event', 360, 800);
+  ctx.fillStyle = '#fff'; ctx.font = '400 32px -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('bilzentertainments.com', 360, 870);
+  ctx.fillText('@bilz_entertainments', 360, 920);
+}
+function drawLoop() {
+  if (!$('#scr-capture').classList.contains('active')) return;
+  drawStage(Date.now());
+  drawRaf = requestAnimationFrame(drawLoop);
+}
+async function startCaptureScreen() {
+  $('#camErr').classList.remove('show');
+  $('#attract').classList.toggle('show', state.run === 'guest');
+  $('#startWrap').style.visibility = state.run === 'guest' ? 'hidden' : 'visible';
+  if (state.run === 'guest') {
+    $('#attractTitle').textContent = state.event.name;
+    $('#attractSub').textContent = 'Step on the booth, strike a pose 🎉';
+  }
+  if (state.camOn) { drawLoop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('#camErr').classList.add('show'); return;
+  }
+  try {
+    state.camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: true
+    });
+    camVideo.srcObject = state.camStream;
+    await camVideo.play().catch(function () {});
+    state.camOn = true;
+    state.overlayBaked = !!(stageCanvas.captureStream);
+    drawLoop();
+  } catch (e) {
+    $('#camErr').classList.add('show');
+  }
+}
+function stopCamera() {
+  if (drawRaf) cancelAnimationFrame(drawRaf);
+  if (state.camStream) { state.camStream.getTracks().forEach(function (t) { t.stop(); }); }
+  state.camStream = null; state.camOn = false;
+}
+$('#btn-cam-retry').addEventListener('click', startCaptureScreen);
+$('#btn-tap-start').addEventListener('click', function () {
+  $('#attract').classList.remove('show');
+  startCountdown();
+});
+$('#btn-start-rec').addEventListener('click', startCountdown);
+$('#btn-cap-back').addEventListener('click', function () { stopCamera(); show('#scr-setup'); });
+$('#btn-cap-gallery').addEventListener('click', function () { renderGallery(); show('#scr-gallery'); });
+$('#btn-end-event-top').addEventListener('click', endEvent);
+
+function pickMime() {
+  var cands = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4',
+    'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (var i = 0; i < cands.length; i++) {
+    try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(cands[i])) return cands[i]; } catch (e) {}
+  }
+  return '';
+}
+function startCountdown() {
+  if (state.recording || !state.camOn) { if (!state.camOn) toast('Camera is not ready yet'); return; }
+  var cd = $('#countdown'), n = COUNTDOWN;
+  cd.textContent = n; cd.classList.add('show'); beep(660, 0.15);
+  var iv = setInterval(function () {
+    n--;
+    if (n <= 0) {
+      clearInterval(iv); cd.classList.remove('show'); beep(990, 0.25);
+      startRecording();
+    } else { cd.textContent = n; beep(660, 0.15); }
+  }, 1000);
+}
+function startRecording() {
+  var dur = CLIP_LEN[state.clip] * 1000;
+  var stream;
+  if (state.overlayBaked) {
+    stream = stageCanvas.captureStream(30);
+    var at = state.camStream.getAudioTracks()[0];
+    if (at) stream.addTrack(at);
+  } else {
+    stream = state.camStream;
+  }
+  var mime = pickMime();
+  var rec;
+  try {
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 });
+  } catch (e) { toast('Recording is not supported on this device'); return; }
+  var chunks = [];
+  rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = function () { finishRecording(new Blob(chunks, { type: rec.mimeType || 'video/mp4' })); };
+  state.recording = true; state.recStart = Date.now();
+  $('#recBadge').classList.add('show');
+  $('#timeLeft').classList.add('show');
+  $('#btn-start-rec').disabled = true;
+  $('#btn-start-rec').textContent = '●';
+  $('#btn-start-rec').classList.add('rec');
+  var t0 = Date.now();
+  state.recTimer = setInterval(function () {
+    var el = Date.now() - t0, left = Math.max(0, dur - el);
+    $('#timeLeft').textContent = Math.ceil(left / 1000);
+    $('#progBar').style.width = Math.min(100, el / dur * 100) + '%';
+    if (left <= 0) { clearInterval(state.recTimer); try { rec.stop(); } catch (e) {} }
+  }, 100);
+  try { rec.start(250); } catch (e) { state.recording = false; toast('Could not start recording'); }
+  state._rec = rec;
+}
+function finishRecording(blob) {
+  state.recording = false;
+  clearInterval(state.recTimer);
+  $('#recBadge').classList.remove('show');
+  $('#timeLeft').classList.remove('show');
+  $('#progBar').style.width = '0%';
+  var b = $('#btn-start-rec');
+  b.disabled = false; b.textContent = 'START'; b.classList.remove('rec');
+  state.lastBlob = blob;
+  state.lastMime = blob.type || 'video/mp4';
+  var pv = $('#previewVideo');
+  pv.src = URL.createObjectURL(blob);
+  pv.play().catch(function () {});
+  show('#scr-preview');
+}
+$('#btn-retake').addEventListener('click', function () {
+  state.lastBlob = null;
+  show('#scr-capture');
+  if (state.run === 'guest') { $('#attract').classList.add('show'); $('#startWrap').style.visibility = 'hidden'; }
+});
+$('#btn-prev-back').addEventListener('click', function () { show('#scr-capture'); });
+$('#btn-use-it').addEventListener('click', async function () {
+  if (!state.lastBlob) return;
+  var v = {
+    id: uid(), eventId: state.event.id, eventName: state.event.name,
+    createdAt: Date.now(), overlay: state.overlayFile, mode: state.clip,
+    mime: state.lastMime, blob: state.lastBlob
+  };
+  try { await DB.add(v); } catch (e) { toast('Could not save the video'); return; }
+  state.lastVideo = v;
+  bumpStat('videos');
+  confetti();
+  drawVideoQR();
+  show('#scr-share');
+});
+
+/* ---------- share ---------- */
+function blobToFile(v) {
+  return new File([v.blob], videoFileName(v), { type: v.mime || 'video/mp4' });
+}
+function shareText(v) {
+  return 'My 360 video from ' + v.eventName + ' 🎉 — Bilz Entertainments (bilzentertainments.com • @bilz_entertainments)';
+}
+function drawVideoQR() {
+  var c = $('#qrCanvas');
+  try { BilzQR.drawQR(c, videoLink(state.lastVideo), '#0b2239', '#ffffff'); }
+  catch (e) { var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+}
+$('#btn-share-native').addEventListener('click', async function () {
+  var v = state.lastVideo; if (!v) return;
+  var file = blobToFile(v);
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'My 360 video — ' + v.eventName, text: shareText(v) }); bumpStat('shares'); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('Share was cancelled'); }
+  } else { toast('Sharing is not available here — use Download'); }
+});
+$('#btn-share-wa').addEventListener('click', async function () {
+  var v = state.lastVideo; if (!v) return;
+  var file = blobToFile(v);
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text: shareText(v) }); bumpStat('shares'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(shareText(v) + ' ' + videoLink(v)), '_blank');
+  bumpStat('shares');
+});
+$('#btn-share-mail').addEventListener('click', function () {
+  var v = state.lastVideo; if (!v) return;
+  var subject = encodeURIComponent('Your 360 video — ' + v.eventName + ' (Bilz Entertainments)');
+  var body = encodeURIComponent(
+    'Hi!\n\nHere is your 360 video from ' + v.eventName + ':\n' + videoLink(v) +
+    '\n\nYour video is saved on the booth device — the operator can also send you the file directly by AirDrop or WhatsApp.' +
+    '\n\n— Bilz Entertainments • bilzentertainments.com • @bilz_entertainments');
+  location.href = 'mailto:?subject=' + subject + '&body=' + body;
+  bumpStat('shares');
+});
+$('#btn-share-dl').addEventListener('click', function () {
+  var v = state.lastVideo; if (!v) return;
+  downloadVideo(v); bumpStat('shares');
+});
+function downloadVideo(v) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(v.blob);
+  a.download = videoFileName(v);
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  toast('Downloading video…');
+}
+$('#btn-next-guest').addEventListener('click', function () {
+  state.lastBlob = null; state.lastVideo = null;
+  show('#scr-capture');
+  if (state.run === 'guest') { $('#attract').classList.add('show'); $('#startWrap').style.visibility = 'hidden'; }
+});
+
+/* ---------- gallery ---------- */
+async function renderGallery() {
+  if (!state.event) return;
+  $('#gal-event-name').textContent = state.event.name;
+  $('#gal-title').textContent = state.event.name + ' — tonight\'s videos';
+  var vs = [];
+  try { vs = await DB.list(state.event.id); } catch (e) {}
+  vs.sort(function (a, b) { return b.createdAt - a.createdAt; });
+  var st = getStats();
+  $('#stat-videos').textContent = vs.length;
+  $('#stat-shares').textContent = st.shares;
+  $('#stat-guests').textContent = vs.length;
+  var grid = $('#gal-grid'); grid.innerHTML = '';
+  $('#gal-empty').style.display = vs.length ? 'none' : 'block';
+  $('#btn-slideshow').style.display = vs.length ? 'block' : 'none';
+  vs.forEach(function (v) {
+    var card = document.createElement('div');
+    card.className = 'vcard';
+    var url = URL.createObjectURL(v.blob);
+    card.innerHTML =
+      '<video src="' + url + '" playsinline muted loop preload="metadata"></video>' +
+      '<div class="meta"><b>' + (v.mode === 'loop' ? '🔁 Loop' : '📹 Video') + ' • ' + fmtTime(v.createdAt) + '</b>' +
+      '<small>' + (OVERLAYS[v.overlay] || 'Bilz') + ' overlay</small></div>' +
+      '<div class="acts"><button class="sh">Share</button><button class="dl2">Save</button><button class="del">✕</button></div>';
+    var vid = card.querySelector('video');
+    vid.addEventListener('click', function () { if (vid.paused) vid.play(); else vid.pause(); });
+    card.querySelector('.sh').addEventListener('click', async function () {
+      var file = blobToFile(v);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'My 360 video — ' + v.eventName }); bumpStat('shares'); renderGallery(); } catch (e) {}
+      } else { toast('Sharing is not available here — use Save'); }
+    });
+    card.querySelector('.dl2').addEventListener('click', function () { downloadVideo(v); bumpStat('shares'); renderGallery(); });
+    card.querySelector('.del').addEventListener('click', async function () {
+      if (!confirm('Delete this video?')) return;
+      await DB.del(v.id); URL.revokeObjectURL(url); renderGallery();
+    });
+    grid.appendChild(card);
+  });
+}
+$('#btn-gal-back').addEventListener('click', function () { show('#scr-capture'); });
+$('#btn-slideshow').addEventListener('click', startSlideshow);
+$('#btn-end-event').addEventListener('click', endEvent);
+async function endEvent() {
+  if (!state.event) { show('#scr-setup'); return; }
+  if (!confirm('End "' + state.event.name + '" and delete all its videos from this device?')) return;
+  try { await DB.clearEvent(state.event.id); } catch (e) {}
+  try { localStorage.removeItem(statsKey()); localStorage.removeItem('bilzbooth_event'); } catch (e) {}
+  stopCamera();
+  state.event = null;
+  $('#eventName').value = '';
+  show('#scr-setup');
+  toast('Event cleared. Ready for the next one!');
+}
+
+/* ---------- slideshow ---------- */
+function startSlideshow() {
+  DB.list(state.event.id).then(function (vs) {
+    vs.sort(function (a, b) { return b.createdAt - a.createdAt; });
+    if (!vs.length) { toast('No videos yet'); return; }
+    state.slideList = vs; state.slideIdx = 0;
+    var sv = $('#slideVideo');
+    var castBtn = $('#btn-cast');
+    var canCast = ('remote' in sv && sv.remote && sv.remote.watchAvailability) || sv.webkitShowPlaybackTargetPicker;
+    castBtn.classList.toggle('hidden', !canCast);
+    show('#scr-slideshow');
+    playSlide();
+  });
+}
+function playSlide() {
+  var v = state.slideList[state.slideIdx];
+  if (!v) { exitSlideshow(); return; }
+  var sv = $('#slideVideo');
+  sv.src = URL.createObjectURL(v.blob);
+  $('#slideCount').textContent = (state.slideIdx + 1) + ' / ' + state.slideList.length;
+  sv.play().catch(function () {});
+  sv.onended = function () {
+    state.slideIdx++;
+    if (state.slideIdx >= state.slideList.length) state.slideIdx = 0;
+    playSlide();
+  };
+}
+function exitSlideshow() {
+  var sv = $('#slideVideo');
+  sv.pause(); sv.removeAttribute('src'); sv.load();
+  show('#scr-gallery');
+}
+$('#btn-slide-exit').addEventListener('click', exitSlideshow);
+$('#btn-cast').addEventListener('click', function () {
+  var sv = $('#slideVideo');
+  try {
+    if (sv.remote && sv.remote.prompt) sv.remote.prompt().catch(function () {});
+    else if (sv.webkitShowPlaybackTargetPicker) sv.webkitShowPlaybackTargetPicker();
+  } catch (e) { toast('Casting is not available on this device'); }
+});
+
+/* ---------- guest view (?v=) ---------- */
+async function handleGuestLink() {
+  var m = new URLSearchParams(location.search).get('v');
+  if (!m) return false;
+  show('#scr-guest');
+  try {
+    var v = await DB.get(m);
+    if (v) {
+      $('#guest-sub').textContent = v.eventName + ' • Bilz Entertainments';
+      var gv = $('#guestVideo');
+      gv.src = URL.createObjectURL(v.blob);
+      $('#guest-found').classList.remove('hidden');
+      $('#guest-missing').classList.add('hidden');
+      $('#btn-guest-dl').onclick = function () { downloadVideo(v); };
+      $('#btn-guest-share').onclick = async function () {
+        var file = blobToFile(v);
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: 'My 360 video — ' + v.eventName }); } catch (e) {}
+        } else toast('Sharing is not available here — use Download');
+      };
+    } else {
+      $('#guest-found').classList.add('hidden');
+      $('#guest-missing').classList.remove('hidden');
+    }
+  } catch (e) {
+    $('#guest-found').classList.add('hidden');
+    $('#guest-missing').classList.remove('hidden');
+  }
+  return true;
+}
+
+/* ---------- boot ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+DB.open().then(function () {
+  try {
+    var ev = JSON.parse(localStorage.getItem('bilzbooth_event') || 'null');
+    if (ev && ev.name) {
+      state.event = ev;
+      $('#eventName').value = ev.name;
+      $('#eventDate').value = ev.date || todayISO();
+      state.overlayFile = ev.overlay || 'overlay-bilz.png';
+      state.clip = ev.clip || 'video';
+      state.run = ev.run || 'operator';
+      $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlayFile); });
+      $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
+      $$('#seg-run button').forEach(function (x) { x.classList.toggle('sel', x.dataset.run === state.run); });
+    }
+  } catch (e) {}
+  overlayImg.src = state.overlayFile === 'none'
+    ? 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+    : state.overlayFile;
+  handleGuestLink();
+}).catch(function () {
+  toast('Storage is not available on this browser');
+});
+</script>
+</body>
+</html>
