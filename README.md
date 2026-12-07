@@ -1,18 +1,22 @@
-# Bilz Booth — 360 Photo Booth app (v1, first test)
+# Bilz Booth — 360 Photo Booth app (v1.1, first test)
 
 A LumaBooth-style capture/share web app for **Bilz Entertainments** (360 photo booth,
 $100/hr, 2-hr minimum, info@bilzentertainments.com, @bilz_entertainments).
 Lean first version — simple and easy to use above all. 4 steps, one action per screen,
 huge buttons, almost no text.
 
-## What it does (v1)
+## What it does (v1.1)
 
-1. **Event setup** — event name + date, pick an overlay (Bilz medallion, Gold frame, or
-   None), pick the clip (15-sec video or 3-sec loop), pick the run mode (Operator or
-   Guest self-service).
-2. **Capture** — one giant START button → 3-second countdown → records 15 seconds
-   (or a 3-second loop) from the device camera at 720p, overlay composited on the
-   video → preview with just **Retake / Use it**.
+1. **Event setup** — event name + date, pick one of **5 overlays** (Bilz medallion,
+   Gold frame, Confetti, Neon, Elegant — every one carries the Bilz logo and the
+   event name, drawn live on canvas so the typed name appears in the video),
+   pick the clip (Video or 3-sec loop), pick the **video length (15 / 25 / 35 sec)**,
+   pick **music** (built-in Party / Afro / Chill loops, upload your own song, or
+   none), pick the run mode (Operator or Guest self-service).
+2. **Capture** — one giant START button → 3-second countdown → records at 720p
+   for the chosen length, overlay + event name composited on the video, music
+   mixed in → preview with **Normal / Slow-mo** toggle and just **Retake / Use it**.
+   Front/back camera switch (🔄) and mirror toggle (🪞) sit on the video itself.
 3. **Share** — after a video is kept, the app shows a big QR code plus 4 big buttons:
    **Share** (native Web Share API — AirDrop / Quick Share / Messages / Mail on the
    phone's share sheet), **WhatsApp**, **Email**, **Download**. A confetti burst plays
@@ -25,10 +29,22 @@ huge buttons, almost no text.
 Extras that made v1 (all behind the "Modes"/setup choices, not in the main path):
 - **Guest self-service mode** — unattended "Tap to start" attract screen so guests
   record themselves.
-- **GIF / Boomerang mode** — 3-second looping clip alongside the 15-second video.
-- **Branded end-card** — every 15-sec video ends with a Bilz card (logo, "Book Bilz
-  for your next event", bilzentertainments.com, @bilz_entertainments).
+- **GIF / Boomerang mode** — 3-second looping clip alongside the video.
+- **Slow-mo** — one tap on the preview screen makes a half-speed (0.5x) version of
+  the clip by re-recording it through a canvas. The normal-speed version is kept
+  too (toggle back any time).
+- **Branded end-card** — every video ends with a Bilz card (logo, event name,
+  "Book Bilz for your next event", bilzentertainments.com, @bilz_entertainments).
 - **Event stats** — videos taken and shares, per event, on the gallery screen.
+
+## Layout — fits on one screen
+
+Setup and Capture are built to fit an iPad screen (1024×768 and 1180×820) with
+**no scrolling** to reach the Start button or the edit controls: 100dvh layout,
+compact hero/steps/card, event name + date on one row, and a stage that sizes
+itself to the free space. Short-screen rules shrink things further below 780px
+and 660px height. The gallery grid scrolls internally if there are many videos —
+that is the only scrolling part.
 
 ## Files
 
@@ -39,10 +55,38 @@ Extras that made v1 (all behind the "Modes"/setup choices, not in the main path)
 | `manifest.json` | PWA manifest (standalone, portrait) |
 | `sw.js` | Offline-first service worker (app shell cached on first load) |
 | `logo.png` | Bilz logo (copied from bilz-logo-transparent.png) |
-| `overlay-bilz.png` | Default overlay, 720×1280 transparent (green medallion, gold ring, white fan + "Bilz") |
-| `overlay-gold.png` | Gold-frame overlay, 720×1280 transparent |
+| `overlay-bilz.png`, `overlay-gold.png` | v1 overlay masters, no longer used by the app (v1.1 draws overlays live on canvas); kept in the repo as design reference |
 | `qr-book.png` | QR linking to bilzentertainments.com ("Book Bilz") |
 | `icon-192.png`, `icon-512.png` | PWA icons (navy, green fan, white "Bilz") |
+
+## Music — how it works, and the honest limit
+
+- **Built-in loops (Party / Afro / Chill)** are simple drum-and-bass patterns
+  rendered in the browser with Web Audio (OfflineAudioContext) — no audio files,
+  no downloads, works offline. They are pleasant loops, not produced songs.
+- **Upload** lets the operator pick any audio file (mp3 etc.) from the device;
+  it is decoded in the browser and looped under the video.
+- The chosen music is mixed with the microphone into the recorded video via an
+  AudioContext + MediaStreamDestination. You will not hear it from the booth
+  device while recording — it is only in the saved video.
+- **There is no song library in the app.** It cannot bundle or fetch copyrighted
+  songs — no Spotify/Apple Music tracks. The app says this plainly on the music
+  row: "Upload your own song, or use a built-in loop".
+
+## Slow-mo — how it works, and the honest limit
+
+After recording, the preview screen offers **Normal / Slow-mo**. Slow-mo plays
+the recorded clip back at half speed (0.5x) through a canvas and re-records it,
+so the saved/shared file is genuinely slow motion, not just a playback setting.
+The normal-speed version is kept and you can switch back with one tap.
+
+- **The slow-mo version is video-only (no sound)** — audio is dropped in the
+  re-record. The normal version keeps its sound.
+- **Browsers cannot record true 120fps slow-mo** like a native camera app. This
+  slow-mo is made from the normal recording, so it is smooth but not as smooth
+  as native high-frame-rate slow-mo. The app does not claim otherwise.
+- Making a slow-mo takes about as long as the clip (a 35-sec video takes ~70 sec
+  to convert).
 
 ## How the QR / sharing really works (v1 — read this)
 
@@ -76,14 +120,23 @@ cross-device.
 ## Real-device test (Billy — iPad)
 
 1. Open the Pages URL, Add to Home Screen, open the app.
-2. Start an event, allow the camera, tap START — check the 3-second countdown,
-   the 15-second recording, the overlay on the preview, and Retake / Use it.
-3. On the share screen: tap **Share** and AirDrop the video to your phone.
+2. **Setup fits on one screen** — check nothing needs scrolling to reach START EVENT
+   on the iPad (landscape and portrait). Type an event name and watch the 5 overlay
+   thumbnails update to show it.
+3. Pick each overlay and record a short clip — check the overlay **and the event
+   name** are baked into the preview video.
+4. Try 25-sec and 35-sec lengths; check the on-screen countdown matches.
+5. Pick a built-in music loop (Party/Afro/Chill) and record — check the music is
+   in the saved video. Upload an mp3 and record again.
+6. On the preview screen, tap **Slow-mo** — check the half-speed version plays,
+   then switch back to Normal.
+7. Tap 🔄 (camera switch) and 🪞 (mirror) on the capture screen.
+8. On the share screen: tap **Share** and AirDrop the video to your phone.
    Check the QR scans and shows the guest screen on the booth iPad.
-4. Try Guest self-service mode (attract screen, "Tap to start").
-5. Gallery → Play slideshow on a second screen if you have one.
-6. Test offline: load once, switch the iPad to airplane mode, reload — the app
-   and saved videos should still work.
+9. Try Guest self-service mode (attract screen, "Tap to start").
+10. Gallery → Play slideshow on a second screen if you have one.
+11. Test offline: load once, switch the iPad to airplane mode, reload — the app
+    and saved videos should still work.
 
 ## Honest limits
 

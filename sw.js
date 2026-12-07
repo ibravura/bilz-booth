@@ -1,9 +1,8 @@
 /* Bilz Booth — offline-first service worker (cache-first for app shell) */
-var CACHE = 'bilz-booth-v1';
+var CACHE = 'bilz-booth-v2';
 var ASSETS = [
   './', 'index.html', 'manifest.json', 'qr.js', 'sw.js',
-  'logo.png', 'icon-192.png', 'icon-512.png',
-  'overlay-bilz.png', 'overlay-gold.png', 'qr-book.png'
+  'logo.png', 'icon-192.png', 'icon-512.png', 'qr-book.png'
 ];
 
 self.addEventListener('install', function (e) {
