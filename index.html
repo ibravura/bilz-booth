@@ -564,7 +564,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.0 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.1 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -719,7 +719,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.0 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.1 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1500,6 +1500,10 @@ async function uploadVideoRecord(v) {
   if (!state.workerUrl) return false;
   var ev = state.events.find(function (x) { return x.id === v.eventId; });
   if (!ev) return false;
+  /* v2.1: the Worker rejects uploads for an event it has never seen (403 'unknown event
+     token'). Events created before the backup was connected were never published, so
+     publish best-effort first — a failure here must not block the upload attempt. */
+  try { await publishEvent(ev); } catch (e) {}
   var fd = new FormData();
   fd.append('token', ev.token);
   fd.append('videoId', v.id);
@@ -2058,6 +2062,12 @@ $('#btn-save-conn').addEventListener('click', function () {
     localStorage.setItem('bilzbooth_admin_key', state.adminKey);
   } catch (e) {}
   updateBackupUI();
+  /* v2.1: publish every existing event, so events created before the backup was
+     connected become uploadable right away. Best-effort — failures are ignored
+     (flushQueue also publishes before each upload, so a miss here is not fatal). */
+  if (state.workerUrl) {
+    state.events.forEach(function (ev) { publishEvent(ev).catch(function () {}); });
+  }
   toast(state.workerUrl ? 'Backup connection saved ✓' : 'Local mode — no backup connection');
 });
 $('#btn-save-pin').addEventListener('click', async function () {
