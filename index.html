@@ -158,8 +158,13 @@
   .notebar.ok{background:#e8f5ee;color:#0a7a45}
   /* ---- Capture ---- */
   #scr-capture{background:linear-gradient(165deg,#0b2239 0%,#123a5e 40%,#4b2e83 75%,#7b2d5e 100%)}
-  .stage{position:relative;width:min(420px,calc((100dvh - 258px) * 0.5625),100%);aspect-ratio:9/16;border-radius:22px;
-    overflow:hidden;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.5);margin:6px auto 0;flex:0 0 auto}
+  /* v1.8: stage fills the screen — largest 9:16 box that fits between the
+     top bar and the bottom info (150px reserves topbar + event lines +
+     padding). No width cap, so iPad gets a much bigger preview too.
+     margin:auto centres it in the leftover space. */
+  #scr-capture .wrap{max-width:none}
+  .stage{position:relative;width:min(100%,calc((100dvh - 150px) * 0.5625));aspect-ratio:9/16;border-radius:22px;
+    overflow:hidden;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.5);margin:auto;flex:0 0 auto}
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .stage .count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     font-size:150px;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
@@ -552,7 +557,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.7 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.8 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -708,7 +713,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.7 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v1.8 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1857,7 +1862,7 @@ $('#sw-slowmo').addEventListener('click', function () {
   state.slowmo = !state.slowmo;
   this.classList.toggle('on', state.slowmo);
 });
-/* Fill the event form from an event object (edit and duplicate share this). */
+/* Fill the event form from an event object (edit). */
 function applyEventToForm(ev) {
   $('#evName').value = ev.name;
   $('#evDate').value = ev.date || todayISO();
@@ -1890,18 +1895,6 @@ function loadEventIntoForm(id) {
 function scrollAdminTop() {
   var sc = document.querySelector('#tab-events .adminscroll');
   if (sc) sc.scrollTop = 0;
-}
-/* v1.7: Duplicate — copy an event's settings into a fresh form (name +
-   " (copy)", today's date). Nothing is saved until Billy taps Save event;
-   the copy gets a new id/token and no videos are copied. */
-function duplicateEventIntoForm(id) {
-  var ev = state.events.find(function (x) { return x.id === id; });
-  if (!ev) return;
-  var copy = Object.assign({}, ev, { name: ev.name + ' (copy)', date: todayISO() });
-  state.editEventId = null;
-  $('#ev-form-title').textContent = 'Duplicate event';
-  applyEventToForm(copy);
-  toast('Edit the details, then Save — a new event will be created');
 }
 function clearEventForm() {
   state.editEventId = null;
@@ -1972,10 +1965,8 @@ function renderAdminEvents() {
     var st = eventStatus(ev);
     row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') + (ev.slowmo ? ' • 🐢' : '') + '</small></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span>' +
-      '<button class="mini" data-a="edit">Edit</button>' +
-      '<button class="mini" data-a="dup">⧉ Duplicate</button>';
+      '<button class="mini" data-a="edit">Edit</button>';
     row.querySelector('[data-a="edit"]').addEventListener('click', function () { loadEventIntoForm(ev.id); scrollAdminTop(); });
-    row.querySelector('[data-a="dup"]').addEventListener('click', function () { duplicateEventIntoForm(ev.id); scrollAdminTop(); });
     box.appendChild(row);
   });
 }
