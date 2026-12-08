@@ -1,10 +1,10 @@
-# Bilz Booth — 360 Photo Booth app (v1.4)
+# Bilz Booth — 360 Photo Booth app (v1.5)
 
 A LumaBooth-style capture/share web app for **Bilz Entertainments** (360 photo
 booth, $100/hr, 2-hr minimum, info@bilzentertainments.com,
-@bilz_entertainments). v1.4 is the **simpler** version: Admin
+@bilz_entertainments). v1.5 is the **simpler** version: Admin
 sets up events in advance with just name, date, overlay and length, guests just tap Start, every job gets a shareable
-customer gallery, and every video is backed up to Cloudflare R2. Custom overlays and music upload right in the event form, and the Saved screen has a big Next guest button so the event keeps flowing.
+customer gallery, and every video is backed up to Cloudflare R2. Custom overlays and music upload right in the event form, and the Saved screen has a big Next guest button so the event keeps flowing. Slow-mo is now a LumaBooth-style **speed ramp** (normal → fast → slow → fast → normal). Two buttons were removed in v1.5: the duplicate End event link on the capture screen (End event lives in the Gallery) and the separate Admin Lock button (← Home now locks Admin).
 
 ## The flow
 
@@ -94,17 +94,22 @@ with the microphone into the recorded video.
 - The old one-off "Upload" button in the event form still works (loads a song
   for that event only, not saved); use Admin → Music to keep a track.
 
-## Slow-mo — Admin setting, per event
+## Slow-mo — Admin setting, per event (speed ramp, v1.5)
 
-If slow-mo is on for the event, the saved video is the half-speed (0.5x)
+If slow-mo is on for the event, the saved video is the **speed-ramp**
 version, made automatically after recording by re-recording the clip through
-a canvas.
+a canvas: normal speed first, then a little fast, then slow in the middle,
+then fast, then back to normal. Segments (of the clip): 0–15% at 1.0x,
+15–30% at 1.5x, 30–62% at 0.4x, 62–78% at 1.5x, 78–100% at 1.0x.
+Output runs ~1.4x the clip length (a 15-sec clip becomes ~21 sec).
 
 - **The slow-mo version is video-only (no sound).**
 - **Browsers cannot record true 120fps slow-mo** like a native camera app.
   This slow-mo is made from the normal recording, so it is smooth but not as
   smooth as native high-frame-rate slow-mo.
-- Making one takes about as long as the clip (a 30-sec video takes ~60 sec).
+- Making one takes a little longer than the clip (a 30-sec video takes ~40 sec).
+- Some browsers clamp very slow playback rates (0.4x → 0.5x); the ramp shape
+  still holds, just slightly less slow in the middle.
 
 ## Jobs, gallery links & backup
 

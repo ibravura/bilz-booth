@@ -349,7 +349,7 @@
     <div class="topbar">
       <button class="linkbtn light" id="btn-admin-home">← Home</button>
       <span class="modebadge">🔒 Admin</span>
-      <button class="linkbtn light" id="btn-admin-lock">Lock</button>
+      <span></span>
     </div>
     <div class="tabs">
       <button class="sel" data-tab="events">Events</button>
@@ -411,7 +411,7 @@
             </div>
             <label>Slow-mo</label>
             <div class="rowline" style="margin-top:0">
-              <div><b>Save videos in slow motion</b><small>Half-speed version is saved (video only, no sound). Takes about as long as the clip to make.</small></div>
+              <div><b>Save videos in slow motion</b><small>Speed-ramp version is saved: normal, then a little fast, then slow in the middle, then fast, then back to normal (video only, no sound). Takes a little longer than the clip to make.</small></div>
               <button class="switch" id="sw-slowmo" aria-label="Slow-mo on or off"></button>
             </div>
             <label>Music (plays in the video)</label>
@@ -483,7 +483,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.4 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.5 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -522,7 +522,6 @@
     <div class="startwrap" id="startWrap">
       <div class="capmeta"><b id="cap-event-name">Event</b> • <span id="cap-event-date"></span></div>
       <div class="locknote" id="cap-lock-note">🔒 Settings locked by Admin — just tap Start</div>
-      <button class="linkbtn light" id="btn-end-event-top" style="color:#ffb3c1;padding:2px 6px">End event</button>
     </div>
   </div>
 </section>
@@ -640,7 +639,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.4 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v1.5 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1574,12 +1573,11 @@ $('#pinPad').addEventListener('click', async function (e) {
   }
 });
 $('#btn-home-admin').addEventListener('click', pinShow);
-$('#btn-admin-lock').addEventListener('click', function () {
+$('#btn-admin-home').addEventListener('click', function () {
   state.adminUnlocked = false;
   renderHome(); show('#scr-home');
   toast('Admin locked');
 });
-$('#btn-admin-home').addEventListener('click', function () { renderHome(); show('#scr-home'); });
 
 /* ---------- Admin ---------- */
 function openAdmin(tab, editId) {
@@ -1989,7 +1987,6 @@ $('#btn-tap-start').addEventListener('click', function () {
 /* Operator lock: leaving a running event needs the Admin PIN. */
 $('#btn-cap-back').addEventListener('click', function () { pinGate(function () { stopCamera(); renderHome(); show('#scr-home'); }, '#scr-capture'); });
 $('#btn-cap-gallery').addEventListener('click', function () { renderGallery(); show('#scr-gallery'); });
-$('#btn-end-event-top').addEventListener('click', function () { pinGate(function () { endEvent(); }, '#scr-capture'); });
 
 function pickMime() {
   var cands = ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"', 'video/mp4',
@@ -2055,7 +2052,7 @@ async function finishRecording(blob) {
   var ev = state.activeEvent;
   // Slow-mo is an Admin per-event setting — guests never choose it.
   if (ev && ev.slowmo && ev.clip === 'video') {
-    $('#speedNote').textContent = 'Making your slow-mo video… takes about as long as the clip.';
+    $('#speedNote').textContent = 'Making your slow-mo video… takes a little longer than the clip.';
     show('#scr-preview');
     var pv0 = $('#previewVideo');
     pv0.src = URL.createObjectURL(blob);
@@ -2067,7 +2064,7 @@ async function finishRecording(blob) {
       var pv = $('#previewVideo');
       pv.src = URL.createObjectURL(slow);
       pv.play().catch(function () {});
-      $('#speedNote').textContent = '🐢 Slow-mo ready — video only, no sound.';
+      $('#speedNote').textContent = '🐢 Speed-ramp slow-mo ready — video only, no sound.';
     } catch (e) {
       state.lastBlob = blob;
       $('#speedNote').textContent = 'Slow-mo was not available on this device — saved at normal speed.';
@@ -2082,7 +2079,34 @@ async function finishRecording(blob) {
   }
 }
 
-/* ---------- slow-mo (re-record at half speed, video only) ---------- */
+/* ---------- speed-ramp slow-mo ("LumaBooth style", v1.5) ----------
+   The saved clip plays back through a canvas recorder, but the playback
+   rate changes as the clip goes: normal → a little fast → slow in the
+   middle (the hero moment) → fast → back to normal. Same pipeline as the
+   old half-speed version (canvas + MediaRecorder, video only, no sound),
+   so it works offline on iPad. Output runs ~1.4x the clip length.
+   Note: some browsers clamp very slow rates (e.g. 0.4x → 0.5x) — the
+   ramp shape still holds, just slightly less slow in the middle. */
+var RAMP = [
+  { end: 0.15, rate: 1.0 },  /* normal — settle in */
+  { end: 0.30, rate: 1.5 },  /* a little fast */
+  { end: 0.62, rate: 0.4 },  /* slow — the hero moment */
+  { end: 0.78, rate: 1.5 },  /* fast again */
+  { end: 1.00, rate: 1.0 }   /* back to normal */
+];
+function rampRateAt(t, dur) {
+  var f = dur ? t / dur : 0;
+  for (var i = 0; i < RAMP.length; i++) if (f < RAMP[i].end) return RAMP[i].rate;
+  return 1.0;
+}
+function rampOutputSeconds(dur) {
+  var out = 0, prev = 0;
+  for (var i = 0; i < RAMP.length; i++) {
+    out += (RAMP[i].end - prev) * dur / RAMP[i].rate;
+    prev = RAMP[i].end;
+  }
+  return out;
+}
 function makeSlowMo(srcBlob) {
   return new Promise(function (res, rej) {
     var src = srcBlob || state.lastBlob;
@@ -2111,9 +2135,12 @@ function makeSlowMo(srcBlob) {
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () { finish(true, new Blob(chunks, { type: rec.mimeType || 'video/mp4' })); };
-      v.playbackRate = 0.5;
+      var curRate = 1.0;
       var draw = function () {
-        if (v.ended || (v.paused && v.currentTime >= dur)) { try { rec.stop(); } catch (e) {} return; }
+        if (v.ended || (v.paused && v.currentTime >= dur - 0.05)) { try { rec.stop(); } catch (e) {} return; }
+        /* Speed ramp: pick the rate for where the clip is right now. */
+        var r = rampRateAt(v.currentTime, dur);
+        if (r !== curRate) { try { v.playbackRate = r; } catch (e) {} curRate = r; }
         var vw = v.videoWidth, vh = v.videoHeight;
         if (vw && vh) {
           var s = Math.max(720 / vw, 1280 / vh), dw = vw * s, dh = vh * s;
@@ -2121,9 +2148,10 @@ function makeSlowMo(srcBlob) {
         }
         requestAnimationFrame(draw);
       };
+      v.playbackRate = 1.0;
       v.play().then(function () { try { rec.start(250); } catch (e) { finish(false); return; } draw(); })
         .catch(function () { finish(false); });
-      setTimeout(function () { try { rec.stop(); } catch (e) {} }, (dur * 2 + 6) * 1000);
+      setTimeout(function () { try { rec.stop(); } catch (e) {} }, (rampOutputSeconds(dur) + 8) * 1000);
     };
     v.onerror = function () { finish(false); };
   });
