@@ -1,5 +1,5 @@
 /* Bilz Booth — offline-first service worker (cache-first for app shell) */
-var CACHE = 'bilz-booth-v7';
+var CACHE = 'bilz-booth-v8';
 var ASSETS = [
   './', 'index.html', 'manifest.json', 'qr.js', 'sw.js',
   'logo.png', 'icon-192.png', 'icon-512.png', 'qr-book.png'
