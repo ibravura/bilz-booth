@@ -151,6 +151,10 @@
   .rowline .mini{flex:0 0 auto;padding:9px 14px;border-radius:10px;font-weight:800;font-size:14px;background:#eef2f7;color:var(--navy)}
   .rowline .mini.go{background:linear-gradient(135deg,var(--green),var(--teal));color:#fff}
   .rowline .mini.danger{background:#fdecec;color:var(--danger)}
+  /* v2.3: backup usage meter bar (Dashboard "Backup used (online)" row) */
+  .meter{height:8px;background:#e8edf3;border-radius:99px;overflow:hidden;margin-top:8px}
+  .meter>i{display:block;height:100%;width:0;background:linear-gradient(135deg,var(--green),var(--teal));border-radius:99px}
+  .meter>i.hot{background:linear-gradient(135deg,#ff5f6d,#ff8a3d)}
   .switch{position:relative;width:56px;height:32px;flex:0 0 auto;background:#d5dde6;border-radius:999px;border:0;padding:0}
   .switch:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
   .switch.on{background:var(--green)}
@@ -564,7 +568,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.2 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.3 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -719,7 +723,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.2 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.3 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1015,6 +1019,12 @@ function fmtDur(sec) {
 function fmtSize(bytes) {
   if (!bytes) return '';
   return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.round(bytes / 1024) + ' KB';
+}
+/* v2.3: backup meter display — GB with 2 decimals once past 1 GB, else MB. */
+function fmtBackupGB(bytes) {
+  if (!bytes) return '0 MB';
+  if (bytes >= 1073741824) return (bytes / 1073741824).toFixed(2) + ' GB';
+  return (bytes / 1048576).toFixed(0) + ' MB';
 }
 function readImageSize(file) {
   return new Promise(function (res, rej) {
@@ -1743,6 +1753,40 @@ async function renderDashboard() {
   } else {
     dashRow('Backup status', 'Local mode — videos live on this device only. Set up the Cloudflare backup in Admin → Settings.', 'Set up', function () {
       pinShow(function () { state.adminUnlocked = true; openAdmin('settings'); }, '#scr-dashboard');
+    });
+  }
+  /* v2.3: backup usage meter — R2 free tier is 10 GB, warn at 8 GB (80%).
+     Shown only when the backup is connected. One best-effort fetch per
+     dashboard render, never on a timer; the row is added immediately with
+     "Checking…" and updated in place, so a slow or failed request can never
+     block or break the dashboard. */
+  if (state.workerUrl) {
+    var LIMIT_BYTES = 10 * 1024 * 1024 * 1024;
+    var WARN_BYTES = 8 * 1024 * 1024 * 1024;
+    var meterRow = document.createElement('div');
+    meterRow.className = 'rowline';
+    meterRow.innerHTML = '<div style="flex:1;min-width:0"><b>Backup used (online)</b><small>Checking…</small><div class="meter"><i></i></div></div>';
+    meterRow.style.cursor = 'pointer';
+    meterRow.addEventListener('click', function () {
+      pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
+    });
+    rows.appendChild(meterRow);
+    workerFetch('/api/stats', { headers: { 'X-Admin-Key': state.adminKey } }).then(function (res) {
+      if (!res.ok) throw new Error('stats ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      var bytes = (data && data.ok) ? (data.bytes || 0) : 0;
+      var count = (data && data.ok) ? (data.videos || 0) : 0;
+      var pct = Math.min(100, bytes / LIMIT_BYTES * 100);
+      var warn = bytes >= WARN_BYTES;
+      var sub = fmtBackupGB(bytes) + ' of 10 GB — ' + count + ' video(s) backed up online.' +
+        (warn ? ' ⚠️ Getting close to the free limit — delete old jobs to free space.' : '');
+      meterRow.querySelector('small').textContent = sub;
+      var fill = meterRow.querySelector('.meter>i');
+      fill.style.width = pct.toFixed(1) + '%';
+      if (warn) fill.className = 'hot';
+    }).catch(function () {
+      meterRow.querySelector('small').textContent = "Couldn't check right now — open Jobs & Backup to retry.";
     });
   }
   if (navigator.storage && navigator.storage.estimate) {
