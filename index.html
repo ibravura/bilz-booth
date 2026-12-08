@@ -18,8 +18,9 @@
     --muted:#5b6b7d; --line:#e6ebf2; --danger:#e5484d;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:var(--navy);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  html,body{margin:0;padding:0;background:var(--navy);color:var(--ink);letter-spacing:-.1px;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    font-family:"Avenir Next",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;}
   html,body{height:100%;overflow:hidden}
   button{font-family:inherit;cursor:pointer;border:0}
   input,select,textarea{font-family:inherit}
@@ -35,13 +36,14 @@
   .linkbtn{background:none;color:#9fb4c8;font-size:15px;font-weight:700;padding:8px 6px}
   .linkbtn.light{color:#fff}
   .hero{background:linear-gradient(135deg,#0b2239 0%,#123a5e 55%,#0e7a4d 100%);
-    border-radius:20px;padding:10px 16px;color:#fff;text-align:center;position:relative;overflow:hidden;flex:0 0 auto}
+    border-radius:20px;padding:10px 16px;color:#fff;text-align:center;position:relative;overflow:hidden;flex:0 0 auto;
+    box-shadow:0 12px 30px rgba(0,0,0,.28);border-bottom:3px solid rgba(212,175,55,.65)}
   .hero:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.30;
     background:radial-gradient(circle at 15% 20%,rgba(255,210,63,.55) 0 8px,transparent 9px),
       radial-gradient(circle at 85% 30%,rgba(0,230,127,.5) 0 7px,transparent 8px),
       radial-gradient(circle at 70% 85%,rgba(255,77,141,.5) 0 9px,transparent 10px),
       radial-gradient(circle at 25% 80%,rgba(0,194,203,.5) 0 6px,transparent 7px)}
-  .hero h1{margin:0;font-size:23px;letter-spacing:.5px}
+  .hero h1{margin:0;font-size:24px;font-weight:900;letter-spacing:.4px}
   .hero p{margin:4px 0 0;font-size:15px;opacity:.95}
   .steps{display:flex;justify-content:space-between;margin:8px 4px 2px;flex:0 0 auto}
   .step{flex:1;text-align:center;font-size:11px;font-weight:800;color:#8fa6bb}
@@ -52,9 +54,9 @@
   .step.on:nth-child(2) .dot{background:var(--pink)}
   .step.on:nth-child(3) .dot{background:var(--purple)}
   .step.on:nth-child(4) .dot{background:var(--orange)}
-  .card{background:var(--card);border-radius:18px;padding:10px 14px;margin-top:8px;
-    box-shadow:0 10px 30px rgba(0,0,0,.25);flex:0 0 auto}
-  .card h2{margin:0 0 4px;font-size:20px}
+  .card{background:var(--card);border-radius:20px;padding:10px 14px;margin-top:8px;border:1px solid rgba(11,34,57,.05);
+    box-shadow:0 12px 32px rgba(11,34,57,.28);flex:0 0 auto}
+  .card h2{margin:0 0 4px;font-size:20px;font-weight:900;letter-spacing:-.3px}
   .card .sub{color:var(--muted);font-size:14px;margin:0 0 14px}
   label{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:8px 0 4px;text-transform:uppercase;letter-spacing:.6px}
   label:first-child{margin-top:0}
@@ -79,7 +81,7 @@
   .seg button:disabled{opacity:.4}
   .musicnote{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.45}
   .musicnote b{color:var(--ink)}
-  .bigbtn{display:block;width:100%;padding:13px;border-radius:16px;font-size:20px;font-weight:900;color:#fff;
+  .bigbtn{display:block;width:100%;padding:13px;border-radius:16px;font-size:20px;font-weight:900;letter-spacing:.3px;color:#fff;
     background:linear-gradient(135deg,var(--green),var(--teal));box-shadow:0 8px 22px rgba(0,200,111,.45);margin-top:12px}
   .bigbtn:active{transform:scale(.98)}
   .bigbtn.party{background:linear-gradient(135deg,var(--pink),var(--orange) 55%,var(--yellow));color:#fff;
@@ -90,7 +92,7 @@
   .bigbtn:disabled{opacity:.5}
   .btnrow{display:flex;gap:12px;margin-top:12px;flex:0 0 auto}
   .btnrow .bigbtn{margin-top:0}
-  .foot{margin-top:auto;padding-top:10px;text-align:center;color:#8fa6bb;font-size:12px;line-height:1.6;flex:0 0 auto}
+  .foot{margin-top:auto;padding-top:10px;text-align:center;color:#8fa6bb;font-size:12px;line-height:1.6;letter-spacing:.2px;flex:0 0 auto}
   .foot b{color:#c7d6e4}
   /* ---- Custom overlays & music library (v1.3) ---- */
   /* ---- "More options" expander (v1.4) — keeps the event form to one screen ---- */
@@ -113,7 +115,7 @@
   .evlist{display:flex;flex-direction:column;gap:10px;margin-top:12px;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 auto;padding-bottom:6px}
   .evcard{background:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
   .evcard .t{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
-  .evcard b{font-size:18px}
+  .evcard b{font-size:18px;letter-spacing:-.2px}
   .evcard .meta{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.5}
   .pill{display:inline-block;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
   .pill.upcoming{background:#eef2f7;color:var(--navy)}
@@ -143,7 +145,7 @@
   .adminpanel.active{display:flex}
   .adminscroll{overflow-y:auto;overflow-x:hidden;min-height:0;min-width:0;flex:1 1 auto;padding-bottom:8px}
   .rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:12px 14px;margin-top:8px;flex-wrap:wrap;min-width:0}
-  .rowline b{font-size:15px}
+  .rowline b{font-size:15px;letter-spacing:-.2px}
   .rowline small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.45}
   .rowline .mini{flex:0 0 auto;padding:9px 14px;border-radius:10px;font-weight:800;font-size:14px;background:#eef2f7;color:var(--navy)}
   .rowline .mini.go{background:linear-gradient(135deg,var(--green),var(--teal));color:#fff}
@@ -222,8 +224,8 @@
   .bookrow span{font-size:12px;opacity:.9;display:block;margin-top:2px}
   #confetti{position:fixed;inset:0;pointer-events:none;z-index:50;display:none}
   .stats{display:flex;gap:10px;margin-top:12px;flex:0 0 auto}
-  .stat{flex:1;border-radius:16px;padding:12px 8px;text-align:center;color:#fff}
-  .stat b{display:block;font-size:26px}
+  .stat{flex:1;min-width:0;border-radius:16px;padding:12px 8px;text-align:center;color:#fff}
+  .stat b{display:block;font-size:28px;letter-spacing:-.5px;overflow-wrap:break-word}
   .stat span{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;opacity:.9}
   .stat.s1{background:linear-gradient(135deg,var(--green),var(--teal))}
   .stat.s2{background:linear-gradient(135deg,var(--pink),var(--orange))}
@@ -337,6 +339,30 @@
     </div>
     <button class="bigbtn" id="btn-welcome-new" style="margin-top:22px">✨ Set up a new event</button>
     <button class="bigbtn ghost" id="btn-welcome-events">📅 View my events</button>
+    <button class="bigbtn ghost" id="btn-welcome-dash">📊 Dashboard</button>
+    <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth<br>
+      info@bilzentertainments.com • @bilz_entertainments</div>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD (v1.7) — real numbers only ============ -->
+<section class="screen scroll" id="scr-dashboard">
+  <div class="wrap wide">
+    <div class="topbar">
+      <button class="linkbtn light" id="btn-dash-home">← Home</button>
+      <div class="logo"><img src="logo.png" alt="Bilz Entertainments"></div>
+      <button class="linkbtn" id="btn-dash-admin">🔒 Admin</button>
+    </div>
+    <div class="hero" style="padding:16px">
+      <h1 style="font-size:26px">📊 Dashboard</h1>
+      <p>Your booth at a glance — real numbers from this device.</p>
+    </div>
+    <div class="stats">
+      <div class="stat s1"><b id="dash-events">0</b><span>Events</span></div>
+      <div class="stat s2"><b id="dash-videos">0</b><span>Videos</span></div>
+      <div class="stat s3"><b id="dash-backed">0</b><span>Backed up</span></div>
+    </div>
+    <div id="dash-rows"></div>
     <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth<br>
       info@bilzentertainments.com • @bilz_entertainments</div>
   </div>
@@ -360,7 +386,7 @@
     </div>
     <div class="evlist" id="home-evlist"></div>
     <div class="empty hidden" id="home-empty">
-      <b>No events yet</b>Tap Admin (PIN 1234) to set up your first event.
+      <b>No events yet</b>Tap Admin to set up your first event.
     </div>
     <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth<br>
       info@bilzentertainments.com • @bilz_entertainments</div>
@@ -382,7 +408,6 @@
       <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
       <button data-k="C">⌫</button><button data-k="0">0</button><button data-k="X">✕</button>
     </div>
-    <p style="text-align:center;color:#8fa6bb;font-size:13px;margin-top:18px">Default PIN is 1234 — change it in Admin → Settings.</p>
   </div>
 </section>
 
@@ -519,14 +544,15 @@
         </div>
         <div class="card">
           <h2>Change Admin PIN</h2>
-          <p class="sub">The PIN protects Admin, event setup and deleting jobs. Default is 1234.</p>
+          <p class="sub">The PIN protects Admin, event setup and deleting jobs.</p>
+          <p class="warnline hidden" id="pinDefaultWarn">⚠ Your PIN is still the default — change it for security.</p>
           <label for="setPinNew">New 4-digit PIN</label>
           <input type="password" id="setPinNew" placeholder="e.g. 4821" maxlength="4" inputmode="numeric" autocomplete="off">
           <button class="bigbtn" id="btn-save-pin">✓ Change PIN</button>
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.6 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.7 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -682,7 +708,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.6 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v1.7 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -889,6 +915,18 @@ async function setPin(pin) {
   var salt = uid() + uid();
   var hash = await sha256hex(salt + ':' + pin);
   await metaPut('adminPin', { salt: salt, hash: hash });
+}
+/* v1.7: is the PIN still the factory default? Used only to show a warning
+   in Settings — the default keeps working unless the operator changes it. */
+async function isDefaultPin() {
+  var rec = await ensurePin();
+  var hash = await sha256hex(rec.salt + ':1234');
+  return hash === rec.hash;
+}
+async function refreshPinWarning() {
+  var w = $('#pinDefaultWarn'); if (!w) return;
+  var dflt = await isDefaultPin().catch(function () { return false; });
+  w.classList.toggle('hidden', !dflt);
 }
 
 /* ---------- events ---------- */
@@ -1559,10 +1597,12 @@ async function renderHome() {
   var list = $('#home-evlist');
   list.innerHTML = '';
   $('#home-empty').classList.toggle('hidden', state.events.length > 0);
+  /* v1.7: count videos for all events in parallel instead of one query each. */
+  var counts = await Promise.all(state.events.map(function (x) { return countVideos(x.id); }));
   for (var i = 0; i < state.events.length; i++) {
     var ev = state.events[i];
     var st = eventStatus(ev);
-    var n = await countVideos(ev.id);
+    var n = counts[i];
     var card = document.createElement('div');
     card.className = 'evcard';
     card.innerHTML =
@@ -1643,6 +1683,66 @@ $('#btn-admin-home').addEventListener('click', function () {
   renderHome(); show('#scr-welcome');
   toast('Admin locked');
 });
+/* ---------- Dashboard (v1.7) — real numbers only, never invented ----------
+   Counts come from the events store + the videos store on this device.
+   Shares are NOT shown (not tracked reliably). Storage is shown only if
+   the browser can measure it — otherwise the row is omitted, never guessed. */
+async function renderDashboard() {
+  var evs = state.events || [];
+  var upcoming = evs.filter(function (e) { return !isPastEvent(e); });
+  var past = evs.filter(function (e) { return isPastEvent(e); });
+  var all = [];
+  try { all = await DB.all('videos'); } catch (e) { all = []; }
+  var backed = all.filter(function (v) { return v.uploaded; }).length;
+  var pending = all.length - backed;
+  $('#dash-events').textContent = evs.length;
+  $('#dash-videos').textContent = all.length;
+  $('#dash-backed').textContent = backed;
+  var rows = $('#dash-rows');
+  rows.innerHTML = '';
+  function dashRow(title, sub, btnLabel, onTap) {
+    var row = document.createElement('div');
+    row.className = 'rowline';
+    row.innerHTML = '<div><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></div>' +
+      (btnLabel ? '<button class="mini go">' + esc(btnLabel) + '</button>' : '');
+    if (onTap) { row.style.cursor = 'pointer'; row.addEventListener('click', onTap); }
+    rows.appendChild(row);
+  }
+  var next = upcoming.slice().sort(function (a, b) { return (a.date || '') < (b.date || '') ? -1 : 1; })[0];
+  if (next) {
+    dashRow('Next up: ' + next.name, fmtDate(next.date) + (next.customer ? ' • ' + next.customer : '') + ' • ' + overlayLabel(next.overlay), 'Edit', function () {
+      pinShow(function () { state.adminUnlocked = true; openAdmin('events', next.id); }, '#scr-dashboard');
+    });
+  } else {
+    dashRow('No upcoming events', 'Set one up from the welcome page.', 'New event', function () {
+      pinShow(function () { state.adminUnlocked = true; clearEventForm(); openAdmin('events'); }, '#scr-dashboard');
+    });
+  }
+  dashRow('Upcoming events', upcoming.length + ' event(s) coming up', 'View', function () { renderHome(); show('#scr-home'); });
+  dashRow('Past events', past.length + ' completed or past event(s)', 'View', function () { renderHome(); show('#scr-home'); });
+  if (state.workerUrl) {
+    dashRow('Backup status', pending > 0 ? 'Backup on — ' + backed + ' backed up, ' + pending + ' waiting to upload.' : 'Backup on — every video is backed up.', pending > 0 ? 'Sync now' : '', function () {
+      if (pending > 0) { pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard'); }
+    });
+  } else {
+    dashRow('Backup status', 'Local mode — videos live on this device only. Set up the Cloudflare backup in Admin → Settings.', 'Set up', function () {
+      pinShow(function () { state.adminUnlocked = true; openAdmin('settings'); }, '#scr-dashboard');
+    });
+  }
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      var est = await navigator.storage.estimate();
+      if (est && typeof est.usage === 'number') {
+        var used = est.usage ? fmtSize(est.usage) : '0 KB';
+        var quota = (est.quota && est.quota > 0) ? ' of ' + fmtSize(est.quota) + ' available' : '';
+        dashRow('Storage used (this device)', used + quota + ' — includes videos, overlays and music stored on this device.', '', null);
+      }
+    } catch (e) { /* omit the row if it cannot be measured */ }
+  }
+}
+$('#btn-welcome-dash').addEventListener('click', function () { renderDashboard(); show('#scr-dashboard'); });
+$('#btn-dash-home').addEventListener('click', function () { show('#scr-welcome'); });
+$('#btn-dash-admin').addEventListener('click', function () { pinShow(null, '#scr-dashboard'); });
 
 /* ---------- Admin ---------- */
 function openAdmin(tab, editId) {
@@ -1658,6 +1758,7 @@ function openAdmin(tab, editId) {
   renderMusicList();
   $('#setWorkerUrl').value = state.workerUrl;
   $('#setAdminKey').value = state.adminKey;
+  refreshPinWarning();
 }
 function switchAdminTab(tab) {
   $$('#scr-admin .tabs button').forEach(function (b) { b.classList.toggle('sel', b.dataset.tab === tab); });
@@ -1756,11 +1857,8 @@ $('#sw-slowmo').addEventListener('click', function () {
   state.slowmo = !state.slowmo;
   this.classList.toggle('on', state.slowmo);
 });
-function loadEventIntoForm(id) {
-  var ev = state.events.find(function (x) { return x.id === id; });
-  if (!ev) return;
-  state.editEventId = id;
-  $('#ev-form-title').textContent = 'Edit event';
+/* Fill the event form from an event object (edit and duplicate share this). */
+function applyEventToForm(ev) {
   $('#evName').value = ev.name;
   $('#evDate').value = ev.date || todayISO();
   $('#evCustomer').value = ev.customer || '';
@@ -1781,6 +1879,29 @@ function loadEventIntoForm(id) {
   $('#lenRow').classList.toggle('hidden', state.clip === 'loop');
   updateMusicNote();
   renderThumbs();
+}
+function loadEventIntoForm(id) {
+  var ev = state.events.find(function (x) { return x.id === id; });
+  if (!ev) return;
+  state.editEventId = id;
+  $('#ev-form-title').textContent = 'Edit event';
+  applyEventToForm(ev);
+}
+function scrollAdminTop() {
+  var sc = document.querySelector('#tab-events .adminscroll');
+  if (sc) sc.scrollTop = 0;
+}
+/* v1.7: Duplicate — copy an event's settings into a fresh form (name +
+   " (copy)", today's date). Nothing is saved until Billy taps Save event;
+   the copy gets a new id/token and no videos are copied. */
+function duplicateEventIntoForm(id) {
+  var ev = state.events.find(function (x) { return x.id === id; });
+  if (!ev) return;
+  var copy = Object.assign({}, ev, { name: ev.name + ' (copy)', date: todayISO() });
+  state.editEventId = null;
+  $('#ev-form-title').textContent = 'Duplicate event';
+  applyEventToForm(copy);
+  toast('Edit the details, then Save — a new event will be created');
 }
 function clearEventForm() {
   state.editEventId = null;
@@ -1851,8 +1972,10 @@ function renderAdminEvents() {
     var st = eventStatus(ev);
     row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') + (ev.slowmo ? ' • 🐢' : '') + '</small></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span>' +
-      '<button class="mini">Edit</button>';
-    row.querySelector('.mini').addEventListener('click', function () { loadEventIntoForm(ev.id); window.scrollTo(0, 0); });
+      '<button class="mini" data-a="edit">Edit</button>' +
+      '<button class="mini" data-a="dup">⧉ Duplicate</button>';
+    row.querySelector('[data-a="edit"]').addEventListener('click', function () { loadEventIntoForm(ev.id); scrollAdminTop(); });
+    row.querySelector('[data-a="dup"]').addEventListener('click', function () { duplicateEventIntoForm(ev.id); scrollAdminTop(); });
     box.appendChild(row);
   });
 }
@@ -1864,9 +1987,11 @@ async function renderAdminJobs() {
   h.className = 'card';
   h.innerHTML = '<h2>Jobs</h2><p class="sub">Every event is a job. Send the gallery link to the customer after the event — their guests can view and download their videos. Links use an unguessable token; regenerate it any time to revoke the old link.</p>';
   box.appendChild(h);
+  /* v1.7: fetch all job videos in parallel instead of one query per event. */
+  var allJobVideos = await Promise.all(state.events.map(function (x) { return DB.listVideos(x.id).catch(function () { return []; }); }));
   for (var i = 0; i < state.events.length; i++) {
     var ev = state.events[i];
-    var vs = await DB.listVideos(ev.id);
+    var vs = allJobVideos[i];
     var backed = vs.filter(function (v) { return v.uploaded; }).length;
     var row = document.createElement('div');
     row.className = 'rowline';
@@ -1943,6 +2068,7 @@ $('#btn-save-pin').addEventListener('click', async function () {
   if (!/^\d{4}$/.test(pin)) { toast('PIN must be exactly 4 digits'); return; }
   await setPin(pin);
   $('#setPinNew').value = '';
+  refreshPinWarning();
   toast('PIN changed ✓');
 });
 
