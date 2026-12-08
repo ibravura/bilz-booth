@@ -1,8 +1,15 @@
-/* Bilz Booth — offline-first service worker (cache-first for app shell) */
-var CACHE = 'bilz-booth-v11';
+/* Bilz Booth — offline-first service worker.
+   v2.0: the app shell (index.html) is NETWORK-FIRST. The old cache-first
+   shell is why a phone kept showing the previous version (old end card,
+   old dashboard) after a deploy — the cached page was served and the new
+   one never got picked up. Other assets stay cache-first for offline use.
+   If the network is down, the cached shell is still served, so the booth
+   keeps working offline at events. */
+var CACHE = 'bilz-booth-v12';
 var ASSETS = [
   './', 'index.html', 'manifest.json', 'qr.js', 'sw.js',
-  'logo.png', 'icon-192.png', 'icon-512.png', 'qr-book.png'
+  'logo.png', 'bilz-logo-hq.jpg', 'icon-192.png', 'icon-512.png',
+  'icon-512-maskable.png', 'apple-touch-icon.png', 'qr-book.png'
 ];
 
 self.addEventListener('install', function (e) {
@@ -22,8 +29,28 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+function isAppShell(request) {
+  if (request.mode === 'navigate') return true;
+  var path = new URL(request.url).pathname;
+  return path === '/' || path.endsWith('/index.html') || path.endsWith('/bilz-booth/');
+}
+
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  // App shell: network first, so a reload after a deploy picks up the new
+  // version; fall back to the cached shell when offline.
+  if (isAppShell(e.request)) {
+    e.respondWith(
+      fetch(e.request).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put('index.html', copy); });
+        }
+        return res;
+      }).catch(function () { return caches.match('index.html'); })
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;

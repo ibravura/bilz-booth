@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#0b2239">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bilz Booth">
 <title>Bilz Booth — 360 Photo Booth</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   :root{
     --navy:#0b2239; --navy2:#123a5e; --green:#00c86f; --green2:#00e67f;
@@ -311,6 +312,16 @@
   .card{min-width:0}
   .rowline>div{flex:1 1 0;min-width:0}
   .rowline .mini{white-space:nowrap}
+  /* v2.0: dashboard rows must wrap inside the card on a phone — the
+     "Storage used" line ran off the card edge. The dash rows get the same
+     shrink rules plus break-anywhere text. */
+  #dash-rows>*{min-width:0}
+  #dash-rows .rowline>div{max-width:100%}
+  #dash-rows .rowline small{overflow-wrap:anywhere;word-break:break-word}
+  /* v2.0: dashboard stat tiles are tappable (Events → events list,
+     Videos / Backed up → Jobs & Backup). */
+  .stat{cursor:pointer}
+  .stat:active{transform:scale(.97)}
   .ov{min-width:0}
   .vcard,.custcard{min-width:0}
   .evcard .t>div{min-width:0}
@@ -363,9 +374,9 @@
       <p>Your booth at a glance — real numbers from this device.</p>
     </div>
     <div class="stats">
-      <div class="stat s1"><b id="dash-events">0</b><span>Events</span></div>
-      <div class="stat s2"><b id="dash-videos">0</b><span>Videos</span></div>
-      <div class="stat s3"><b id="dash-backed">0</b><span>Backed up</span></div>
+      <div class="stat s1" id="tile-events"><b id="dash-events">0</b><span>Events</span></div>
+      <div class="stat s2" id="tile-videos"><b id="dash-videos">0</b><span>Videos</span></div>
+      <div class="stat s3" id="tile-backed"><b id="dash-backed">0</b><span>Backed up</span></div>
     </div>
     <div id="dash-rows"></div>
     <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth<br>
@@ -553,7 +564,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.10 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.0 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -576,8 +587,7 @@
       <div class="rec" id="recBadge"><span class="dot"></span>REC</div>
       <div class="timeleft" id="timeLeft">15</div>
       <div class="prog"><i id="progBar"></i></div>
-      <button class="stagebtn left" id="btn-cam-switch" title="Switch camera">🔄</button>
-      <button class="stagebtn right" id="btn-mirror" title="Mirror preview">🪞</button>
+      <button class="stagebtn left" id="btn-cam-switch" title="Switch camera">🤳</button>
       <div class="attract" id="attract">
         <h2 id="attractTitle">Tap to start!</h2>
         <p id="attractSub">Step on the booth, strike a pose 🎉</p>
@@ -605,7 +615,7 @@
       <span></span>
     </div>
     <div class="stage">
-      <video id="previewVideo" playsinline muted loop autoplay></video>
+      <video id="previewVideo" playsinline loop autoplay></video>
     </div>
     <div class="speednote" id="speedNote"></div>
     <div class="btnrow">
@@ -709,7 +719,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.10 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.0 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -723,7 +733,7 @@ var state = {
   overlay: 'bloom', clip: 'video', length: 15, slowmo: false, music: 'none',
   editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
-  facing: 'environment', mirror: false,
+  facing: 'user',
   recording: false, recStart: 0, recTimer: null,
   lastBlob: null, lastMime: '', lastVideo: null,
   slowBusy: false, slideIdx: 0, slideList: [],
@@ -731,7 +741,7 @@ var state = {
 };
 var stageCanvas = $('#stageCanvas'), stageCtx = stageCanvas.getContext('2d');
 var camVideo = $('#camVideo');
-var logoImg = new Image(); logoImg.src = 'logo.png';
+var logoImg = new Image(); logoImg.src = 'bilz-logo-hq.jpg';
 var drawRaf = null;
 
 /* ---------- helpers ---------- */
@@ -771,7 +781,11 @@ function modeBadgeText(ev) { return ev.clip === 'loop' ? '3 sec loop' : ev.lengt
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function beep(freq, dur) {
   try {
-    var ac = beep._ac || (beep._ac = new (window.AudioContext || window.webkitAudioContext)());
+    /* v2.0: beeps use the shared Music AudioContext, so they share the
+       warmed/resumed context that the recording also uses (iOS Safari
+       silences contexts created outside a user gesture). */
+    var ac = Music.ac();
+    if (!ac) return;
     var o = ac.createOscillator(), g = ac.createGain();
     o.frequency.value = freq; o.type = 'sine';
     g.gain.setValueAtTime(0.18, ac.currentTime);
@@ -1262,6 +1276,16 @@ function drawLogoIn(ctx, cx, cy, maxW, maxH) {
   var s = Math.min(maxW / iw, maxH / ih), w = iw * s, h = ih * s;
   ctx.drawImage(logoImg, cx - w / 2, cy - h / 2, w, h);
 }
+/* v2.0 — text that reads on a busy video background: a heavy dark outline
+   under the fill colour. Call after setting font + fillStyle. */
+function loudText(ctx, text, x, y) {
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 8;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
 function fitFont(ctx, text, maxW, basePx, weight, family) {
   var px = basePx;
   ctx.font = weight + ' ' + px + 'px ' + family;
@@ -1299,21 +1323,21 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     drawFlower(ctx, 70, 1000, 28, '#ff4d8d', '#ffd23f');
     drawFlower(ctx, 650, 1000, 28, '#00c86f', '#ffd23f');
     ctx.fillStyle = '#00c86f';
-    ctx.beginPath(); ctx.arc(360, 150, 118, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(360, 150, 140, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.arc(360, 150, 118, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(360, 150, 140, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(360, 150, 96, 0, Math.PI * 2); ctx.fill();
-    drawLogoIn(ctx, 360, 150, 150, 110);
+    ctx.beginPath(); ctx.arc(360, 150, 118, 0, Math.PI * 2); ctx.fill();
+    drawLogoIn(ctx, 360, 150, 200, 140);
     ctx.fillStyle = 'rgba(11,34,57,0.92)';
     ctx.fillRect(0, 1060, 720, 220);
     ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1060, 720, 6);
-    fitFont(ctx, evName, 640, 56, '900', "-apple-system, 'Segoe UI', sans-serif");
+    fitFont(ctx, evName, 640, 64, '900', "-apple-system, 'Segoe UI', sans-serif");
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(evName, 360, 1140);
-    ctx.font = "700 30px -apple-system, 'Segoe UI', sans-serif";
+    loudText(ctx, evName, 360, 1140);
+    ctx.font = "700 36px -apple-system, 'Segoe UI', sans-serif";
     ctx.fillStyle = '#ffd23f';
-    ctx.fillText('Bilz Entertainments', 360, 1210);
+    loudText(ctx, 'Bilz Entertainments', 360, 1210);
   } else if (design === 'garden') {
     // Garden: gold frame, flower garland along the bottom, logo pill top, serif event name.
     ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14;
@@ -1326,21 +1350,31 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     drawFlower(ctx, 660, 110, 30, '#7b5cff', '#ffd23f');
     ctx.fillStyle = 'rgba(11,34,57,0.92)';
     roundRect(ctx, 190, 56, 340, 150, 75); ctx.fill();
-    drawLogoIn(ctx, 360, 131, 260, 110);
+    /* v2.0: the HQ logo is a white-background JPEG — give it a white badge
+       on the dark pill so it reads as a badge, not a stray white box. */
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, 202, 64, 316, 134, 67); ctx.fill();
+    drawLogoIn(ctx, 360, 131, 300, 126);
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
     ctx.fillRect(34, 1030, 652, 160);
-    fitFont(ctx, evName, 600, 52, '700', "Georgia, 'Times New Roman', serif");
+    fitFont(ctx, evName, 600, 60, '700', "Georgia, 'Times New Roman', serif");
     ctx.fillStyle = '#ffd23f';
-    ctx.fillText(evName, 360, 1105);
-    ctx.font = "400 28px Georgia, serif";
+    loudText(ctx, evName, 360, 1105);
+    ctx.font = "400 34px Georgia, serif";
     ctx.fillStyle = '#ffffff';
-    ctx.fillText('Bilz Entertainments', 360, 1165);
+    loudText(ctx, 'Bilz Entertainments', 360, 1165);
   } else { /* tropical */
     // Tropical: bright gradient border, big hibiscus flowers, glowing event name.
     var g = ctx.createLinearGradient(0, 0, 720, 1280);
     g.addColorStop(0, '#ff4d8d'); g.addColorStop(0.5, '#ff8a3d'); g.addColorStop(1, '#00c2cb');
     ctx.strokeStyle = g; ctx.lineWidth = 16;
     ctx.strokeRect(10, 10, 700, 1260);
+    /* v2.0: dark band behind the bottom text — the old pink glow alone did
+       not read on a busy video background. Drawn before the flowers so
+       they stay visible on top of it. */
+    ctx.fillStyle = 'rgba(11,34,57,0.88)';
+    ctx.fillRect(0, 1040, 720, 190);
+    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1040, 720, 6);
     drawFlower(ctx, 80, 80, 46, '#ff4d8d', '#ffd23f');
     drawFlower(ctx, 640, 80, 46, '#ffd23f', '#ff4d8d');
     drawFlower(ctx, 150, 150, 26, '#ffffff', '#ff8a3d');
@@ -1348,16 +1382,14 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     drawFlower(ctx, 80, 1150, 40, '#00c86f', '#ffd23f');
     drawFlower(ctx, 640, 1150, 40, '#ff4d8d', '#ffffff');
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(360, 130, 84, 0, Math.PI * 2); ctx.fill();
-    drawLogoIn(ctx, 360, 130, 130, 92);
-    ctx.shadowColor = '#ff4d8d'; ctx.shadowBlur = 24;
-    fitFont(ctx, evName, 620, 56, '900', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.beginPath(); ctx.arc(360, 130, 110, 0, Math.PI * 2); ctx.fill();
+    drawLogoIn(ctx, 360, 130, 190, 130);
+    fitFont(ctx, evName, 620, 64, '900', "-apple-system, 'Segoe UI', sans-serif");
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(evName, 360, 1120);
-    ctx.shadowBlur = 0;
-    ctx.font = "700 30px -apple-system, 'Segoe UI', sans-serif";
+    loudText(ctx, evName, 360, 1120);
+    ctx.font = "700 36px -apple-system, 'Segoe UI', sans-serif";
     ctx.fillStyle = '#ffd23f';
-    ctx.fillText('✦ Bilz Entertainments ✦', 360, 1195);
+    loudText(ctx, '✦ Bilz Entertainments ✦', 360, 1195);
   }
   ctx.restore();
 }
@@ -1400,6 +1432,20 @@ var Music = {
     }
     if (this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
     return this.ctx;
+  },
+  /* v2.0 — warm the AudioContext inside a real user gesture (tap).
+     ROOT CAUSE of the silent videos: on iOS Safari an AudioContext created
+     outside a gesture starts "suspended", and resume() called later from a
+     timer (the countdown) does not unlock it — so the music BufferSource
+     rendered silence into the recorder's audio track. Call warm() from
+     every tap that leads to a recording (Start event, TAP TO START, Save)
+     so the context is already running when startRecording() runs. */
+  warm: function () {
+    var ac = this.ac();
+    if (ac && ac.state === 'suspended') {
+      try { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    return ac;
   },
   stopSrc: function () { if (this._src) { try { this._src.stop(); } catch (e) {} this._src = null; } }
 };
@@ -1570,6 +1616,7 @@ async function renderHome() {
 }
 function startEvent(ev) {
   state.activeEvent = ev;
+  Music.warm(); // unlock audio on this tap, so the recording has sound
   if (ev.music && ev.music.indexOf('track:') === 0) CustomMusic.loadBuffer(ev.music.slice(6)).catch(function () {});
   if (ev.status !== 'done') { ev.status = 'active'; saveEvent(ev).catch(function () {}); }
   $('#cap-event-name').textContent = ev.name;
@@ -1665,7 +1712,7 @@ async function renderDashboard() {
   dashRow('Past events', past.length + ' completed or past event(s)', 'View', function () { renderHome(); show('#scr-home'); });
   if (state.workerUrl) {
     dashRow('Backup status', pending > 0 ? 'Backup on — ' + backed + ' backed up, ' + pending + ' waiting to upload.' : 'Backup on — every video is backed up.', pending > 0 ? 'Sync now' : '', function () {
-      if (pending > 0) { pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard'); }
+      pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
     });
   } else {
     dashRow('Backup status', 'Local mode — videos live on this device only. Set up the Cloudflare backup in Admin → Settings.', 'Set up', function () {
@@ -1684,6 +1731,17 @@ async function renderDashboard() {
   }
 }
 $('#btn-welcome-dash').addEventListener('click', function () { renderDashboard(); show('#scr-dashboard'); });
+/* v2.0 — the whole dashboard is tappable: the stat tiles go where their
+   numbers live. Events → events list; Videos / Backed up → Jobs & Backup
+   (PIN-gated, like the rows below). The rows were already whole-row
+   tappable via dashRow; the tiles were the missing piece. */
+$('#tile-events').addEventListener('click', function () { renderHome(); show('#scr-home'); });
+$('#tile-videos').addEventListener('click', function () {
+  pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
+});
+$('#tile-backed').addEventListener('click', function () {
+  pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
+});
 $('#btn-dash-home').addEventListener('click', function () { show('#scr-welcome'); });
 $('#btn-dash-admin').addEventListener('click', function () { pinShow(null, '#scr-dashboard'); });
 
@@ -1741,6 +1799,7 @@ segWire('#seg-clip', 'clip', function () {
 });
 segWire('#seg-len', 'length', function (b) { state.length = parseInt(b.dataset.len, 10); });
 segWire('#seg-music', 'music', function () {
+  Music.warm();
   if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
   updateMusicNote();
 }, 'none');
@@ -1792,8 +1851,12 @@ $('#trackFile').addEventListener('change', async function () {
     CustomMusic.cache[id] = { id: id, name: name, blob: f, duration: buf.duration, size: f.size };
     CustomMusic.buffers[id] = buf;
     $('#trkUploadNote').innerHTML = '✓ <b>' + esc(name) + '</b> saved — ' + fmtDur(buf.duration) + '. It plays from the start and loops if the clip is longer.';
+    /* v2.0: uploading a track while editing an event selects it for that
+       event right away — upload alone is enough, no second tap needed. */
+    state.music = 'track:' + id;
+    updateMusicNote();
     renderMusicList(); renderMusicSeg();
-    toast('Track saved ✓');
+    toast('Track saved ✓ — selected for this event');
   } catch (e) { toast('Could not read that audio file'); }
 });
 $('#sw-slowmo').addEventListener('click', function () {
@@ -1855,6 +1918,7 @@ function clearEventForm() {
 }
 $('#btn-ev-clear').addEventListener('click', clearEventForm);
 $('#btn-ev-save').addEventListener('click', async function () {
+  Music.warm(); // unlock audio on this tap so a later recording has sound
   var name = $('#evName').value.trim();
   if (!name) { toast('Give the event a name first'); return; }
   var music = state.music;
@@ -1892,7 +1956,7 @@ function renderAdminEvents() {
   if (!state.events.length) return;
   var h = document.createElement('div');
   h.className = 'card';
-  h.innerHTML = '<h2>Saved events</h2><p class="sub">Tap Edit to change one. Tap Start on the Home screen when you go to the event.</p>';
+  h.innerHTML = '<h2>Saved events</h2><p class="sub">Tap Edit to change one, or Delete to remove it and all its videos. Tap Start on the Home screen when you go to the event.</p>';
   box.appendChild(h);
   state.events.forEach(function (ev) {
     var row = document.createElement('div');
@@ -1900,8 +1964,15 @@ function renderAdminEvents() {
     var st = eventStatus(ev);
     row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') + (ev.slowmo ? ' • 🐢' : '') + '</small></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span>' +
-      '<button class="mini" data-a="edit">Edit</button>';
+      '<button class="mini" data-a="edit">Edit</button>' +
+      '<button class="mini danger" data-a="del">Delete</button>';
     row.querySelector('[data-a="edit"]').addEventListener('click', function () { loadEventIntoForm(ev.id); scrollAdminTop(); });
+    row.querySelector('[data-a="del"]').addEventListener('click', async function () {
+      if (!confirm('Delete "' + ev.name + '" and ALL its videos — on this device and in the backup? This cannot be undone.')) return;
+      await deleteEventCompletely(ev);
+      renderAdminEvents(); renderHome();
+      toast('Event deleted');
+    });
     box.appendChild(row);
   });
 }
@@ -2003,7 +2074,8 @@ function drawStage(now) {
   var vw = camVideo.videoWidth, vh = camVideo.videoHeight;
   var ev = state.activeEvent;
   stageCtx.save();
-  if (state.mirror) { stageCtx.translate(720, 0); stageCtx.scale(-1, 1); }
+  /* v2.0: no mirror — the camera's natural output is recorded. */
+  stageCtx.imageSmoothingQuality = 'high';
   if (vw && vh) {
     var s = Math.max(720 / vw, 1280 / vh), dw = vw * s, dh = vh * s;
     stageCtx.drawImage(camVideo, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
@@ -2027,7 +2099,7 @@ function drawEndCard() {
   ctx.beginPath(); ctx.arc(360, 420, 150, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath(); ctx.arc(360, 420, 128, 0, Math.PI * 2); ctx.fill();
-  drawLogoIn(ctx, 360, 420, 200, 140);
+  drawLogoIn(ctx, 360, 420, 240, 160);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
   ctx.font = "900 74px -apple-system, 'Segoe UI', sans-serif";
@@ -2064,6 +2136,7 @@ async function startCaptureScreen() {
     (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (ev.slowmo ? ' • 🐢 Slow-mo' : '') +
     (mLabel && mLabel !== 'None' ? ' • ♪ ' + mLabel : '');
   $('#camErr').classList.remove('show');
+  $('#btn-cam-switch').textContent = state.facing === 'user' ? '🤳' : '🔄';
   $('#attract').classList.add('show');
   $('#attractTitle').textContent = ev.name;
   $('#attractSub').textContent = 'Step on the booth, strike a pose 🎉';
@@ -2072,8 +2145,14 @@ async function startCaptureScreen() {
     $('#camErr').classList.add('show'); return;
   }
   try {
+    /* v2.0 — quality: ask for 1080p where the device supports it (min
+       720p so it never fails for resolution). The old 1280x720 feed was
+       cropped to portrait 720x1280, so only ~405 source pixels filled the
+       720px width — that upscale is why recordings looked soft. At
+       1920x1080 the same crop uses ~607 source pixels, visibly sharper.
+       Output stays 720x1280 per the owner's spec. */
     state.camStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: state.facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: state.facing, width: { min: 1280, ideal: 1920 }, height: { min: 720, ideal: 1080 }, frameRate: { ideal: 30 } },
       audio: true
     });
     camVideo.srcObject = state.camStream;
@@ -2092,19 +2171,16 @@ function stopCamera() {
 }
 async function switchCamera() {
   state.facing = state.facing === 'environment' ? 'user' : 'environment';
+  try { localStorage.setItem('bilzbooth_facing', state.facing); } catch (e) {}
   stopCamera();
   $('#btn-cam-switch').textContent = state.facing === 'user' ? '🤳' : '🔄';
   await startCaptureScreen();
   toast(state.facing === 'user' ? 'Front camera' : 'Back camera');
 }
 $('#btn-cam-switch').addEventListener('click', switchCamera);
-$('#btn-mirror').addEventListener('click', function () {
-  state.mirror = !state.mirror;
-  this.classList.toggle('on', state.mirror);
-  toast(state.mirror ? 'Mirror on' : 'Mirror off');
-});
 $('#btn-cam-retry').addEventListener('click', startCaptureScreen);
 $('#btn-tap-start').addEventListener('click', function () {
+  Music.warm(); // unlock audio on this tap — the countdown runs on a timer, not a gesture
   $('#attract').classList.remove('show');
   startCountdown();
 });
@@ -2132,9 +2208,18 @@ function startCountdown() {
     } else { cd.textContent = n; beep(660, 0.15); }
   }, 1000);
 }
-function startRecording() {
+async function startRecording() {
   var ev = state.activeEvent;
   if (!ev) return;
+  /* v2.0 — guarantee sound in the recording (see Music.warm). The
+     AudioContext may still be suspended if the warm-up taps were missed,
+     so resume it here and wait; and make sure the selected track's audio
+     is decoded before the recorder starts, otherwise buildAudioTrack
+     finds no buffer and the video is silent. */
+  try { var ac0 = Music.ac(); if (ac0) await ac0.resume(); } catch (e) {}
+  if (ev.music && ev.music.indexOf('track:') === 0 && !CustomMusic.buffers[ev.music.slice(6)]) {
+    try { await CustomMusic.loadBuffer(ev.music.slice(6)); } catch (e) {}
+  }
   var dur = clipSeconds() * 1000;
   var stream;
   if (state.overlayBaked) {
@@ -2165,6 +2250,26 @@ function startRecording() {
   try { rec.start(250); } catch (e) { state.recording = false; toast('Could not start recording'); }
   state._rec = rec;
 }
+/* v2.0 — play the finish-screen preview WITH sound. The video element
+   used to be muted, so the owner heard nothing even when the file had
+   audio. iOS Safari may refuse unmuted autoplay outside a gesture, so
+   fall back to muted playback and let a tap on the video unmute it. */
+function playPreviewVideo(pv) {
+  pv.muted = false;
+  var p = null;
+  try { p = pv.play(); } catch (e) { p = null; }
+  if (p && p.catch) p.catch(function () {
+    pv.muted = true;
+    try { pv.play(); } catch (e) {}
+    $('#speedNote').textContent = '🔊 Tap the video to hear the sound.';
+  });
+}
+$('#previewVideo').addEventListener('click', function () {
+  var pv = $('#previewVideo');
+  pv.muted = !pv.muted;
+  if (pv.paused) pv.play().catch(function () {});
+  toast(pv.muted ? 'Sound off' : 'Sound on 🔊');
+});
 async function finishRecording(blob) {
   state.recording = false;
   Music.stopSrc();
@@ -2180,14 +2285,14 @@ async function finishRecording(blob) {
     show('#scr-preview');
     var pv0 = $('#previewVideo');
     pv0.src = URL.createObjectURL(blob);
-    pv0.play().catch(function () {});
+    playPreviewVideo(pv0);
     try {
       var slow = await makeSlowMo(blob);
       state.lastBlob = slow;
       state.lastMime = slow.type || 'video/mp4';
       var pv = $('#previewVideo');
       pv.src = URL.createObjectURL(slow);
-      pv.play().catch(function () {});
+      playPreviewVideo(pv);
       $('#speedNote').textContent = '🐢 Speed-ramp slow-mo ready — video only, no sound.';
     } catch (e) {
       state.lastBlob = blob;
@@ -2195,22 +2300,26 @@ async function finishRecording(blob) {
     }
   } else {
     state.lastBlob = blob;
-    $('#speedNote').textContent = '';
     var pv2 = $('#previewVideo');
     pv2.src = URL.createObjectURL(blob);
-    pv2.play().catch(function () {});
+    playPreviewVideo(pv2);
+    $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '';
     show('#scr-preview');
   }
 }
 
-/* ---------- speed-ramp slow-mo ("LumaBooth style", v1.5) ----------
-   The saved clip plays back through a canvas recorder, but the playback
-   rate changes as the clip goes: normal → a little fast → slow in the
-   middle (the hero moment) → fast → back to normal. Same pipeline as the
-   old half-speed version (canvas + MediaRecorder, video only, no sound),
-   so it works offline on iPad. Output runs ~1.4x the clip length.
-   Note: some browsers clamp very slow rates (e.g. 0.4x → 0.5x) — the
-   ramp shape still holds, just slightly less slow in the middle. */
+/* ---------- speed-ramp slow-mo ("LumaBooth style", v1.5; frame re-timing, v2.0) ----------
+   v2.0 ROOT CAUSE + FIX: the old version changed video.playbackRate while
+   a detached <video> played into a canvas recorder. On iOS Safari that
+   had no visible effect — playbackRate below 0.5x is clamped, and a
+   detached video does not advance reliably into canvas capture — so the
+   owner saw a normal-speed video (or the fallback "not available" path).
+   The new version re-times frames deterministically: it walks the output
+   timeline in real time, seeks the source video to the matching source
+   time for each output frame (inverse of the ramp below), draws that
+   frame to the canvas and records the canvas stream. No reliance on
+   playbackRate or on the video playing in real time. Same ramp shape as
+   approved, same ~1.4x output length, still video only, no sound. */
 var RAMP = [
   { end: 0.15, rate: 1.0 },  /* normal — settle in */
   { end: 0.30, rate: 1.5 },  /* a little fast */
@@ -2218,11 +2327,6 @@ var RAMP = [
   { end: 0.78, rate: 1.5 },  /* fast again */
   { end: 1.00, rate: 1.0 }   /* back to normal */
 ];
-function rampRateAt(t, dur) {
-  var f = dur ? t / dur : 0;
-  for (var i = 0; i < RAMP.length; i++) if (f < RAMP[i].end) return RAMP[i].rate;
-  return 1.0;
-}
 function rampOutputSeconds(dur) {
   var out = 0, prev = 0;
   for (var i = 0; i < RAMP.length; i++) {
@@ -2231,25 +2335,46 @@ function rampOutputSeconds(dur) {
   }
   return out;
 }
+/* Inverse of the ramp: given an output time (seconds into the finished
+   video), return the source time that should be showing. The ramp is
+   piecewise constant over source-fraction segments, so output time is
+   piecewise linear in source time — walk the segments. */
+function srcTimeAt(tOut, dur) {
+  var prev = 0, outStart = 0;
+  for (var i = 0; i < RAMP.length; i++) {
+    var segOut = (RAMP[i].end - prev) * dur / RAMP[i].rate;
+    if (tOut < outStart + segOut) return prev * dur + (tOut - outStart) * RAMP[i].rate;
+    outStart += segOut; prev = RAMP[i].end;
+  }
+  return dur;
+}
 function makeSlowMo(srcBlob) {
   return new Promise(function (res, rej) {
     var src = srcBlob || state.lastBlob;
     if (!src) { rej(new Error('no clip')); return; }
     var v = document.createElement('video');
-    v.muted = true; v.playsInline = true;
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    /* Keep the video in the DOM (1px, invisible): iOS Safari seeks and
+       decodes far more reliably for an attached video than a detached one. */
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
+    document.body.appendChild(v);
     v.src = URL.createObjectURL(src);
     var done = false;
     function finish(ok, blob) {
       if (done) return; done = true;
+      try { v.pause(); } catch (e) {}
+      try { v.removeAttribute('src'); v.load(); } catch (e) {}
+      try { v.remove(); } catch (e) {}
       try { URL.revokeObjectURL(v.src); } catch (e) {}
       if (ok) res(blob); else rej(new Error('slow-mo failed'));
     }
     v.onloadedmetadata = function () {
       var dur = v.duration || 0;
-      if (!dur) { finish(false); return; }
+      if (!dur || !isFinite(dur)) { finish(false); return; }
       var c = document.createElement('canvas'); c.width = 720; c.height = 1280;
       var cx = c.getContext('2d');
       if (!cx || !c.captureStream) { finish(false); return; }
+      cx.imageSmoothingQuality = 'high';
       var stream = c.captureStream(30);
       var mime = pickMime();
       var rec;
@@ -2259,23 +2384,45 @@ function makeSlowMo(srcBlob) {
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () { finish(true, new Blob(chunks, { type: rec.mimeType || 'video/mp4' })); };
-      var curRate = 1.0;
-      var draw = function () {
-        if (v.ended || (v.paused && v.currentTime >= dur - 0.05)) { try { rec.stop(); } catch (e) {} return; }
-        /* Speed ramp: pick the rate for where the clip is right now. */
-        var r = rampRateAt(v.currentTime, dur);
-        if (r !== curRate) { try { v.playbackRate = r; } catch (e) {} curRate = r; }
+      var outDur = rampOutputSeconds(dur);
+      var t0 = null, iv = null, stopped = false, seeking = false, started = false;
+      function drawCurrent() {
         var vw = v.videoWidth, vh = v.videoHeight;
         if (vw && vh) {
           var s = Math.max(720 / vw, 1280 / vh), dw = vw * s, dh = vh * s;
           cx.drawImage(v, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
         }
-        requestAnimationFrame(draw);
-      };
-      v.playbackRate = 1.0;
-      v.play().then(function () { try { rec.start(250); } catch (e) { finish(false); return; } draw(); })
-        .catch(function () { finish(false); });
-      setTimeout(function () { try { rec.stop(); } catch (e) {} }, (rampOutputSeconds(dur) + 8) * 1000);
+      }
+      function stopRec() {
+        if (stopped) return; stopped = true;
+        if (iv) clearInterval(iv);
+        try { rec.stop(); } catch (e) { finish(false); }
+      }
+      function tick() {
+        if (t0 === null) t0 = Date.now();
+        var tOut = (Date.now() - t0) / 1000;
+        if (tOut >= outDur) { stopRec(); return; }
+        if (seeking) return; // wait for the pending seek — the canvas keeps the last frame
+        var tSrc = Math.min(srcTimeAt(tOut, dur), dur - 0.05);
+        if (Math.abs(v.currentTime - tSrc) < 0.02) { drawCurrent(); return; }
+        seeking = true;
+        try { v.currentTime = tSrc; } catch (e) { seeking = false; }
+      }
+      function kickOff() {
+        if (started) return; started = true;
+        drawCurrent();
+        try { rec.start(250); } catch (e) { finish(false); return; }
+        t0 = Date.now();
+        iv = setInterval(tick, 33);
+        setTimeout(function () { if (!done) stopRec(); }, (outDur + 30) * 1000); // safety net
+      }
+      v.addEventListener('seeked', function () {
+        if (!started) { kickOff(); return; }
+        seeking = false;
+        drawCurrent();
+      });
+      try { v.currentTime = 0.001; } catch (e) { kickOff(); }
+      setTimeout(function () { if (!started) kickOff(); }, 2500); // seeked never fired — start anyway
     };
     v.onerror = function () { finish(false); };
   });
@@ -2564,7 +2711,11 @@ async function handleDeepLink() {
 /* ---------- boot ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    /* v2.0: ask the browser to check for a new service worker on every
+       load, so a deploy is picked up without waiting for the next visit. */
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      try { reg.update(); } catch (e) {}
+    }).catch(function () {});
   });
 }
 function migrateOverlay(old) {
@@ -2574,6 +2725,9 @@ DB.open().then(async function () {
   try {
     state.workerUrl = (localStorage.getItem('bilzbooth_worker_url') || '').replace(/\/$/, '');
     state.adminKey = localStorage.getItem('bilzbooth_admin_key') || '';
+    /* v2.0: front camera is the default; remember a switch to rear. */
+    var f = localStorage.getItem('bilzbooth_facing');
+    if (f === 'user' || f === 'environment') state.facing = f;
   } catch (e) {}
   await ensurePin();
   await loadEvents();
