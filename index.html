@@ -564,7 +564,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.1 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.2 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -719,7 +719,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.1 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.2 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1518,14 +1518,23 @@ async function uploadVideoRecord(v) {
   await DB.put('videos', v);
   return true;
 }
+/* v2.2: automatic backup retry — a failed sync (flaky venue WiFi) now retries on its
+   own every 60s while videos are pending and whenever the app comes back to the
+   foreground. The in-flight flag stops two flushes uploading the same videos at once. */
+var flushInFlight = false;
 async function flushQueue() {
   if (!state.workerUrl || !navigator.onLine) return { done: 0, pending: 0 };
   var all = await DB.all('videos');
   var pending = all.filter(function (v) { return !v.uploaded; });
+  if (flushInFlight) return { done: 0, pending: pending.length };
+  if (!pending.length) { await updateBackupUI(); return { done: 0, pending: 0 }; }
+  flushInFlight = true;
   var done = 0;
-  for (var i = 0; i < pending.length; i++) {
-    try { if (await uploadVideoRecord(pending[i])) done++; } catch (e) {}
-  }
+  try {
+    for (var i = 0; i < pending.length; i++) {
+      try { if (await uploadVideoRecord(pending[i])) done++; } catch (e) {}
+    }
+  } finally { flushInFlight = false; }
   await updateBackupUI();
   return { done: done, pending: pending.length - done };
 }
@@ -1578,6 +1587,19 @@ async function updateBackupUI() {
   }
 }
 window.addEventListener('online', function () { flushQueue().catch(function () {}); });
+
+/* v2.2: automatic backup retry — re-check every 60s (only when videos are pending
+   and the device is online, so it costs nothing once everything is backed up) and
+   whenever the app comes back to the foreground. No manual Sync now tap needed. */
+setInterval(function () {
+  if (!state.workerUrl || !navigator.onLine) return;
+  DB.all('videos').then(function (all) {
+    if (all.some(function (v) { return !v.uploaded; })) flushQueue().catch(function () {});
+  }).catch(function () {});
+}, 60000);
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) flushQueue().catch(function () {});
+});
 
 /* ---------- stats (per event, localStorage) ---------- */
 function statsKey(evId) { return 'bilzbooth_stats_' + (evId || 'none'); }
