@@ -553,7 +553,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.9 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.10 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -709,7 +709,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.9 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v1.10 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -2038,12 +2038,18 @@ function drawEndCard() {
     ctx.fillStyle = '#ffd23f';
     ctx.fillText(evName, 360, 720);
   }
-  ctx.font = "700 34px -apple-system, 'Segoe UI', sans-serif";
+  ctx.font = "400 28px -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillStyle = '#fff';
+  fitFont(ctx, 'Thank you for bringing your business to us', 620, 28, '400', "-apple-system, 'Segoe UI', sans-serif");
+  ctx.fillText('Thank you for bringing your business to us', 360, 792);
+  ctx.font = "700 30px -apple-system, 'Segoe UI', sans-serif";
   ctx.fillStyle = '#ffd23f';
-  ctx.fillText('Book Bilz for your next event', 360, 800);
-  ctx.fillStyle = '#fff'; ctx.font = "400 32px -apple-system, 'Segoe UI', sans-serif";
-  ctx.fillText('bilzentertainments.com', 360, 870);
-  ctx.fillText('@bilz_entertainments', 360, 920);
+  ctx.fillText('Book Bilz for your next event', 360, 852);
+  ctx.fillStyle = '#c8d4e0'; ctx.font = "400 24px -apple-system, 'Segoe UI', sans-serif";
+  ctx.fillText('+1 647-336-7654', 360, 928);
+  ctx.fillText('info@bilzentertainments.com', 360, 963);
+  ctx.fillText('bilzentertainments.com', 360, 998);
+  ctx.fillText('@bilz_entertainments', 360, 1033);
 }
 function drawLoop() {
   if (!$('#scr-capture').classList.contains('active')) return;
