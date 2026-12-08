@@ -489,13 +489,9 @@
             </div>
             <label>Music (plays in the video)</label>
             <div class="seg" id="seg-music">
-              <button class="sel green" data-music="none">🔇 None</button>
-              <button data-music="party">🎉 Party</button>
-              <button data-music="afro">🥁 Afro</button>
-              <button data-music="chill">🌙 Chill</button>
               <button id="btn-music-upload">⬆ Upload MP3</button>
             </div>
-            <p class="musicnote" id="musicNote">Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.</p>
+            <p class="musicnote" id="musicNote">No music — upload your own MP3 to add a song to the video.</p>
             <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. Saved tracks stay on this device.</p>
             <div id="trk-list"></div>
           </details>
@@ -557,7 +553,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v1.8 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v1.9 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -713,7 +709,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v1.8 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v1.9 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -996,7 +992,7 @@ function musicLabel(music, fileName) {
     var t = CustomMusic.cache[music.slice(6)];
     return t ? '♪ ' + t.name : '♪ Custom track';
   }
-  return music.charAt(0).toUpperCase() + music.slice(1);
+  return 'None'; // legacy built-in loop (party/afro/chill) — no longer offered, plays silent
 }
 function fmtDur(sec) {
   sec = Math.round(sec || 0);
@@ -1127,8 +1123,8 @@ function previewOverlay(id) {
 
 /* ================= CUSTOM MUSIC (v1.3) — MP3 library, stored on device =================
    Upload an MP3 once and it stays in IndexedDB, ready to pick for any event.
-   Mixed into the recorded video's audio through the same path as the built-in
-   loops. A track longer than the clip plays from the start; a shorter one loops. */
+   Mixed into the recorded video's audio. A track longer than the clip plays
+   from the start; a shorter one loops. */
 var CustomMusic = {
   cache: {}, // id -> {id, name, duration, size, blob}
   buffers: {}, // id -> AudioBuffer
@@ -1204,7 +1200,7 @@ function renderMusicList() {
   var ids = Object.keys(CustomMusic.cache);
   var h = document.createElement('div');
   h.className = 'card';
-  h.innerHTML = '<h2>Your tracks (' + ids.length + ')</h2><p class="sub">Tap ▶ to hear one. Pick it in the music row above — it mixes into the video like the built-in loops.</p>';
+  h.innerHTML = '<h2>Your tracks (' + ids.length + ')</h2><p class="sub">Tap ▶ to hear one. Tap a track in the music row above to play it in the video — tap it again to remove it.</p>';
   box.appendChild(h);
   if (!ids.length) {
     var e = document.createElement('div');
@@ -1391,61 +1387,10 @@ function renderThumbs() {
   });
 }
 
-/* ================= MUSIC — built-in loops + upload (Admin only) =================
+/* ================= MUSIC — uploaded MP3s only (Admin only) =================
    No song library: the app cannot bundle or fetch copyrighted songs
-   (no Spotify/Apple Music). Built-in loops are simple Web Audio patterns
-   rendered to a buffer; or the operator uploads their own audio file. */
-var LOOPS = { party: { bpm: 120 }, afro: { bpm: 100 }, chill: { bpm: 90 } };
-function renderLoopBuffer(id) {
-  var bpm = LOOPS[id].bpm, beats = 16, spb = 60 / bpm, dur = beats * spb;
-  var sr = 44100;
-  var oc = new OfflineAudioContext(2, Math.ceil(sr * dur), sr);
-  var master = oc.createGain(); master.gain.value = 0.8; master.connect(oc.destination);
-  var nb = oc.createBuffer(1, Math.floor(sr * 0.5), sr), nd = nb.getChannelData(0);
-  for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  function kick(t) {
-    var o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine';
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-    g.gain.setValueAtTime(0.9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3);
-  }
-  function hat(t, open) {
-    var s = oc.createBufferSource(); s.buffer = nb;
-    var f = oc.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-    var g = oc.createGain();
-    g.gain.setValueAtTime(open ? 0.22 : 0.13, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.18 : 0.05));
-    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + 0.25);
-  }
-  function bass(t, fr, len) {
-    var o = oc.createOscillator(), g = oc.createGain(); o.type = 'triangle'; o.frequency.value = fr;
-    g.gain.setValueAtTime(0.45, t); g.gain.setValueAtTime(0.45, t + len * 0.7);
-    g.gain.exponentialRampToValueAtTime(0.001, t + len);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.05);
-  }
-  function pad(t, freqs, len) {
-    freqs.forEach(function (fr) {
-      var o = oc.createOscillator(), g = oc.createGain(); o.type = 'sine'; o.frequency.value = fr;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.4);
-      g.gain.setValueAtTime(0.11, t + len - 0.4); g.gain.linearRampToValueAtTime(0.0001, t + len);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + len);
-    });
-  }
-  for (var b = 0; b < beats; b++) {
-    var t = b * spb;
-    if (id === 'party') { if (b % 2 === 0) kick(t); hat(t + spb / 2, false); if (b % 4 === 2) hat(t, true); }
-    if (id === 'afro') { if ([0, 3, 6, 10, 12].indexOf(b % 8) >= 0) kick(t); hat(t + spb / 2, false); if (b % 8 === 7) hat(t, true); }
-    if (id === 'chill') { if (b % 8 === 0) kick(t); if (b % 4 === 2) hat(t + spb / 2, false); }
-  }
-  var bassPat = {
-    party: [0, 55, 2, 55, 4, 65.41, 6, 49, 8, 55, 10, 55, 12, 65.41, 14, 82.41],
-    afro: [0, 55, 3, 55, 6, 65.41, 8, 49, 10, 58.27, 12, 65.41, 14, 49],
-    chill: [0, 55, 8, 65.41]
-  }[id];
-  for (var j = 0; j < bassPat.length; j += 2) bass(bassPat[j] * spb, bassPat[j + 1], spb * 1.8);
-  if (id === 'chill') { pad(0, [220, 261.63, 329.63], 8 * spb); pad(8 * spb, [196, 246.94, 293.66], 8 * spb); }
-  return oc.startRendering();
-}
+   (no Spotify/Apple Music). The operator uploads their own MP3, stored
+   on-device in IndexedDB, and it mixes into the recorded video's audio. */
 var Music = {
   ctx: null, buffers: {}, fileBuffer: null, fileName: '', _src: null,
   ac: function () {
@@ -1455,13 +1400,6 @@ var Music = {
     }
     if (this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch (e) {} }
     return this.ctx;
-  },
-  loadLoop: function (id) {
-    var self = this;
-    if (self.buffers[id]) return Promise.resolve(self.buffers[id]);
-    // Wrap so a missing OfflineAudioContext rejects instead of throwing.
-    return Promise.resolve().then(function () { return renderLoopBuffer(id); })
-      .then(function (buf) { self.buffers[id] = buf; return buf; });
   },
   stopSrc: function () { if (this._src) { try { this._src.stop(); } catch (e) {} this._src = null; } }
 };
@@ -1480,7 +1418,7 @@ function buildAudioTrack() {
     var buf = null;
     if (music === 'file') buf = Music.fileBuffer;
     else if (music && music.indexOf('track:') === 0) buf = CustomMusic.buffers[music.slice(6)];
-    else if (music !== 'none') buf = Music.buffers[music];
+    // Any other value (e.g. a legacy built-in loop name) plays no music.
     if (buf) {
       var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
       var g = ac.createGain(); g.gain.value = 0.5;
@@ -1774,14 +1712,16 @@ function switchAdminTab(tab) {
 $$('#scr-admin .tabs button').forEach(function (b) {
   b.addEventListener('click', function () { switchAdminTab(b.dataset.tab); });
 });
-function segWire(id, key, onPick) {
+function segWire(id, key, onPick, offValue) {
   $(id).addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (!b.dataset || Object.keys(b.dataset).length === 0) return;
+    var wasSel = b.classList.contains('sel');
     $$(id + ' button').forEach(function (x) { x.classList.remove('sel'); });
-    b.classList.add('sel');
     var dkey = Object.keys(b.dataset)[0];
-    state[key] = b.dataset[dkey];
+    // offValue: tapping the already-selected button again clears the choice.
+    if (offValue !== undefined && wasSel) state[key] = offValue;
+    else { b.classList.add('sel'); state[key] = b.dataset[dkey]; }
     if (onPick) onPick(b);
   });
 }
@@ -1801,17 +1741,15 @@ segWire('#seg-clip', 'clip', function () {
 });
 segWire('#seg-len', 'length', function (b) { state.length = parseInt(b.dataset.len, 10); });
 segWire('#seg-music', 'music', function () {
-  if (state.music === 'party' || state.music === 'afro' || state.music === 'chill') Music.loadLoop(state.music).catch(function () {});
-  else if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
+  if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
   updateMusicNote();
-});
+}, 'none');
 function updateMusicNote() {
   var el = $('#musicNote');
-  if (state.music === 'none') el.innerHTML = 'Upload your own song or use a built-in loop. No song library — the app cannot bundle copyrighted songs.';
-  else if (state.music.indexOf('track:') === 0) {
+  if (state.music && state.music.indexOf('track:') === 0) {
     var t = CustomMusic.cache[state.music.slice(6)];
     el.innerHTML = t ? '♪ <b>' + esc(t.name) + '</b> (' + fmtDur(t.duration) + ') will play in the video.' : '♪ Custom track will play in the video.';
-  } else el.innerHTML = '♪ Built-in <b>' + esc(state.music) + '</b> loop will play in the video.';
+  } else el.innerHTML = 'No music — upload an MP3 above to add a song to the video.';
 }
 /* Upload an MP3 to the on-device track library (Admin → Events → More options).
    The track is saved in IndexedDB and appears in the music row for any event. */
@@ -1873,6 +1811,7 @@ function applyEventToForm(ev) {
   state.length = ev.length || 15;
   state.slowmo = !!ev.slowmo;
   state.music = (ev.music === 'file') ? 'none' : (ev.music || 'none');
+  if (state.music !== 'none' && state.music.indexOf('track:') !== 0) state.music = 'none'; // legacy built-in loop — plays silent now
   if (state.music.indexOf('track:') === 0 && !CustomMusic.cache[state.music.slice(6)]) state.music = 'none';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
@@ -1919,14 +1858,10 @@ $('#btn-ev-save').addEventListener('click', async function () {
   var name = $('#evName').value.trim();
   if (!name) { toast('Give the event a name first'); return; }
   var music = state.music;
-  if (music !== 'none' && music !== 'file') {
-    if (music.indexOf('track:') === 0) {
-      toast('Preparing music…');
-      try { await CustomMusic.loadBuffer(music.slice(6)); } catch (e) { toast('That track could not be loaded — saving without music'); music = 'none'; }
-    } else if (!Music.buffers[music]) {
-      toast('Preparing music…');
-      try { await Music.loadLoop(music); } catch (e) { toast('Music was not ready — saving without it'); music = 'none'; }
-    }
+  if (music !== 'none' && music !== 'file' && music.indexOf('track:') !== 0) music = 'none'; // legacy built-in loop — no longer offered
+  if (music.indexOf('track:') === 0) {
+    toast('Preparing music…');
+    try { await CustomMusic.loadBuffer(music.slice(6)); } catch (e) { toast('That track could not be loaded — saving without music'); music = 'none'; }
   }
   var ev;
   if (state.editEventId) {
@@ -2118,9 +2053,10 @@ function drawLoop() {
 async function startCaptureScreen() {
   var ev = state.activeEvent;
   if (!ev) { show('#scr-home'); return; }
+  var mLabel = (ev.music && ev.music !== 'none') ? musicLabel(ev.music, ev.musicFileName) : '';
   $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + overlayLabel(ev.overlay) + ' • ' +
     (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (ev.slowmo ? ' • 🐢 Slow-mo' : '') +
-    (ev.music && ev.music !== 'none' ? ' • ♪ ' + musicLabel(ev.music, ev.musicFileName) : '');
+    (mLabel && mLabel !== 'None' ? ' • ♪ ' + mLabel : '');
   $('#camErr').classList.remove('show');
   $('#attract').classList.add('show');
   $('#attractTitle').textContent = ev.name;
@@ -2646,7 +2582,7 @@ DB.open().then(async function () {
           id: old.id || uid(), token: genToken(), name: old.name, date: old.date || todayISO(),
           customer: '', overlay: migrateOverlay(old.overlay), clip: old.clip || 'video',
           length: old.length === 35 ? 30 : (old.length || 15), slowmo: false,
-          music: (old.music === 'file') ? 'none' : (old.music || 'none'), musicFileName: '',
+          music: (old.music && old.music.indexOf('track:') === 0) ? old.music : 'none', musicFileName: '',
           status: 'upcoming', createdAt: Date.now()
         };
         await DB.put('events', ev);
