@@ -577,7 +577,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.16 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.17 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -732,7 +732,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.16 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.17 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -762,7 +762,18 @@ function toast(msg) {
   var t = $('#toast'); t.textContent = msg; t.classList.add('show');
   setTimeout(function () { t.classList.remove('show'); }, 2600);
 }
+/* v2.17 — stop every video/audio when leaving a screen. The preview
+   video loops, so without this its song kept playing in the background
+   after the guest moved on — even on other screens. */
+function stopAllPlayback() {
+  try { var pv = $('#previewVideo'); if (pv) pv.pause(); } catch (e) {}
+  try { Music.stopSrc(); } catch (e) {}
+  try { CustomMusic.stopPreview(); } catch (e) {}
+  var vs = document.querySelectorAll('video:not(#camVideo):not(#slowmoSrc)');
+  for (var i = 0; i < vs.length; i++) { try { vs[i].pause(); } catch (e) {} }
+}
 function show(id) {
+  stopAllPlayback();
   $$('.screen').forEach(function (s) { s.classList.remove('active'); });
   $(id).classList.add('active');
   window.scrollTo(0, 0);
@@ -2426,11 +2437,11 @@ async function finishRecording(blob) {
   // "Use it" first, the normal-speed video is what gets saved.
   state.lastBlob = blob;
   state.lastSlowmoReady = false;
+  show('#scr-preview'); // v2.17 — show first: show() stops any old playback
   var pv2 = $('#previewVideo');
   pv2.src = URL.createObjectURL(blob);
   playPreviewVideo(pv2);
   $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '🔇 Silent clip — no song attached to this event.';
-  show('#scr-preview');
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
     makeSlowMo(blob).then(function (slow) {
@@ -2502,6 +2513,7 @@ function makeSlowMo(srcBlob) {
     var src = srcBlob || state.lastBlob;
     if (!src) { rej(new Error('no clip')); return; }
     var v = document.createElement('video');
+    v.id = 'slowmoSrc'; // v2.17 — excluded from stopAllPlayback()
     v.muted = true; v.playsInline = true; v.preload = 'auto';
     /* Keep the video in the DOM (1px, invisible): iOS Safari seeks and
        decodes far more reliably for an attached video than a detached one. */
