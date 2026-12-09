@@ -76,13 +76,13 @@
   .ov.sel{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,200,111,.35)}
   .ov.sel span{background:var(--green);color:#fff}
   .seg{display:flex;flex-wrap:wrap;background:#eef2f7;border-radius:12px;padding:3px;gap:3px}
-  .seg button{flex:1;padding:9px 4px;border-radius:9px;background:transparent;font-size:15px;font-weight:800;color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seg button,.seg label{flex:1;padding:9px 4px;border-radius:9px;background:transparent;font-size:15px;font-weight:800;color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;cursor:pointer}
   .seg button.sel{background:linear-gradient(135deg,var(--purple),var(--pink));color:#fff;box-shadow:0 4px 12px rgba(123,92,255,.4)}
   .seg button.sel.green{background:linear-gradient(135deg,var(--green),var(--teal));box-shadow:0 4px 12px rgba(0,200,111,.4)}
   .seg button:disabled{opacity:.4}
   .musicnote{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.45}
   .musicnote b{color:var(--ink)}
-  .bigbtn{display:block;width:100%;padding:13px;border-radius:16px;font-size:20px;font-weight:900;letter-spacing:.3px;color:#fff;
+  .bigbtn{display:block;width:100%;padding:13px;border-radius:16px;font-size:20px;font-weight:900;letter-spacing:.3px;color:#fff;text-align:center;cursor:pointer;
     background:linear-gradient(135deg,var(--green),var(--teal));box-shadow:0 8px 22px rgba(0,200,111,.45);margin-top:12px}
   .bigbtn:active{transform:scale(.98)}
   .bigbtn.party{background:linear-gradient(135deg,var(--pink),var(--orange) 55%,var(--yellow));color:#fff;
@@ -264,6 +264,10 @@
     opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;max-width:92vw;text-align:center}
   .toast.show{opacity:1}
   .hidden{display:none!important}
+  /* v2.7: file inputs stay in the page (1px, invisible) instead of display:none,
+     so a native <label for="..."> tap opens the picker reliably in the
+     iPhone home-screen app, where programmatic .click() on a hidden input is blocked. */
+  .fileinput{position:absolute!important;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
   /* ---- Customer gallery (public, professional) ---- */
   .cust{background:#f4f6f9;color:var(--ink)}
   .cust .wrap{max-width:680px}
@@ -289,7 +293,7 @@
     input[type=text],input[type=date],input[type=password],input[type=url]{padding:10px 14px}
     .ov .thumb{height:92px}
     .ov .thumb canvas{width:52px;height:92px}
-    .seg button{padding:11px 4px}
+    .seg button,.seg label{padding:11px 4px}
     .bigbtn{padding:16px;margin-top:14px}
   }
   @media (max-height: 780px){
@@ -473,7 +477,7 @@
             </button>
           </div>
           <div class="btnrow">
-            <button class="bigbtn ghost" id="btn-ov-pick">⬆ Upload your own PNG</button>
+            <label class="bigbtn ghost" id="btn-ov-pick" for="overlayFile">⬆ Upload your own PNG</label>
           </div>
           <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. Your uploads stay on this device.</p>
           <div id="lenRow">
@@ -500,7 +504,7 @@
             </div>
             <label>Music (plays in the video)</label>
             <div class="seg" id="seg-music">
-              <button id="btn-music-upload">⬆ Upload MP3</button>
+              <label id="btn-music-upload" for="trackFile">⬆ Upload MP3</label>
             </div>
             <p class="musicnote" id="musicNote">No music — upload your own MP3 to add a song to the video.</p>
             <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. Saved tracks stay on this device.</p>
@@ -564,7 +568,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.6 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.7 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -714,12 +718,12 @@
   </div>
 </section>
 
-<input type="file" id="overlayFile" accept="image/png" class="hidden">
-<input type="file" id="trackFile" accept="audio/*" class="hidden">
+<input type="file" id="overlayFile" accept="image/png" class="fileinput">
+<input type="file" id="trackFile" accept="audio/*" class="fileinput">
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.6 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.7 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1884,10 +1888,12 @@ function updateMusicNote() {
   } else el.innerHTML = 'No music — upload an MP3 above to add a song to the video.';
 }
 /* Upload an MP3 to the on-device track library (Admin → Events → More options).
-   The track is saved in IndexedDB and appears in the music row for any event. */
-$('#btn-music-upload').addEventListener('click', function () { $('#trackFile').click(); });
-/* ---------- Custom overlay upload (Admin → Events) ---------- */
-$('#btn-ov-pick').addEventListener('click', function () { $('#overlayFile').click(); });
+   The track is saved in IndexedDB and appears in the music row for any event.
+   v2.7: the "Upload MP3" control is a native <label for="trackFile"> now — no
+   programmatic .click(), which the iPhone home-screen app blocks. */
+/* ---------- Custom overlay upload (Admin → Events) ----------
+   v2.7: the "Upload your own PNG" control is a native <label for="overlayFile">
+   now — no programmatic .click(), which the iPhone home-screen app blocks. */
 $('#overlayFile').addEventListener('change', async function () {
   var f = this.files && this.files[0]; if (!f) return;
   this.value = '';
