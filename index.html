@@ -564,7 +564,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.4 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.5 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -719,7 +719,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.4 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.5 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -729,7 +729,7 @@ var LENGTHS = [15, 25, 30];
 var state = {
   adminUnlocked: false, pinTarget: 'admin', pinBuf: '',
   pinAfter: null, pinReturn: '#scr-home',
-  events: [], activeEvent: null,
+  events: [], eventsLoaded: false, activeEvent: null,
   overlay: 'bloom', clip: 'video', length: 15, slowmo: false, music: 'none',
   editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
@@ -966,7 +966,7 @@ function eventStatus(ev) {
   return { cls: 'upcoming', label: 'Upcoming' };
 }
 async function loadEvents() {
-  try { state.events = await DB.all('events'); } catch (e) { state.events = []; }
+  try { state.events = await DB.all('events'); state.eventsLoaded = true; } catch (e) { state.events = []; }
   sortEvents(state.events);
 }
 async function saveEvent(ev) {
@@ -980,10 +980,37 @@ async function deleteEventCompletely(ev) {
   var vs = [];
   try { vs = await DB.listVideos(ev.id); } catch (e) {}
   for (var i = 0; i < vs.length; i++) { try { await DB.del('videos', vs[i].id); } catch (e) {} }
+  /* v2.5: belt-and-braces — the eventId index can miss rows, so sweep the
+     whole videos store for anything still carrying this eventId. An event
+     delete must never leave an orphan video behind. */
+  try {
+    var rest = await DB.all('videos');
+    for (var j = 0; j < rest.length; j++) {
+      if (rest[j].eventId === ev.id) { try { await DB.del('videos', rest[j].id); } catch (e) {} }
+    }
+  } catch (e) {}
   await DB.del('events', ev.id);
   state.events = state.events.filter(function (x) { return x.id !== ev.id; });
   if (state.activeEvent && state.activeEvent.id === ev.id) state.activeEvent = null;
   if (state.workerUrl) deleteEventRemote(ev).catch(function () {});
+}
+/* v2.5: orphan videos — a video whose event no longer exists can never be
+   uploaded (uploadVideoRecord needs the event for its token), and the event
+   delete path only finds videos through the eventId index, so an index miss
+   leaves a row behind that the Dashboard counts as "waiting" forever.
+   Purge them at boot, before the first render and the first flush, so a
+   fresh start is really fresh. Best-effort and silent. Only runs once the
+   events list is known to be loaded — before loadEvents, state.events is
+   empty and every video would look orphaned. */
+async function purgeOrphanVideos() {
+  if (!state.eventsLoaded) return;
+  var all = [];
+  try { all = await DB.all('videos'); } catch (e) { return; }
+  var live = {};
+  state.events.forEach(function (ev) { live[ev.id] = true; });
+  for (var i = 0; i < all.length; i++) {
+    if (!live[all[i].eventId]) { try { await DB.del('videos', all[i].id); } catch (e) {} }
+  }
 }
 async function countVideos(eventId) {
   try { return (await DB.listVideos(eventId)).length; } catch (e) { return 0; }
@@ -1499,7 +1526,14 @@ async function publishEvent(ev) {
 async function uploadVideoRecord(v) {
   if (!state.workerUrl) return false;
   var ev = state.events.find(function (x) { return x.id === v.eventId; });
-  if (!ev) return false;
+  /* v2.5: no event means this video is an orphan — no token, so it can never
+     upload and no gallery can ever show it. Delete the unusable row instead
+     of retrying it forever. Only when the events list is loaded (before
+     loadEvents, state.events is empty and every video would look orphaned). */
+  if (!ev) {
+    if (state.eventsLoaded) { try { await DB.del('videos', v.id); } catch (e) {} }
+    return false;
+  }
   /* v2.1: the Worker rejects uploads for an event it has never seen (403 'unknown event
      token'). Events created before the backup was connected were never published, so
      publish best-effort first — a failure here must not block the upload attempt. */
@@ -1525,6 +1559,19 @@ var flushInFlight = false;
 async function flushQueue() {
   if (!state.workerUrl || !navigator.onLine) return { done: 0, pending: 0 };
   var all = await DB.all('videos');
+  /* v2.5: an orphan video (its event was deleted) can never upload, so it
+     must never count as pending or be retried forever. Delete orphans
+     best-effort here too — the boot purge normally removes them; this is
+     the safety net for one created while the app is already open. Only
+     when the events list is loaded (see purgeOrphanVideos). */
+  if (state.eventsLoaded) {
+    for (var k = 0; k < all.length; k++) {
+      if (!state.events.some(function (x) { return x.id === all[k].eventId; })) {
+        try { await DB.del('videos', all[k].id); } catch (e) {}
+      }
+    }
+    all = await DB.all('videos');
+  }
   var pending = all.filter(function (v) { return !v.uploaded; });
   if (flushInFlight) return { done: 0, pending: pending.length };
   if (!pending.length) { await updateBackupUI(); return { done: 0, pending: 0 }; }
@@ -2763,6 +2810,7 @@ DB.open().then(async function () {
   } catch (e) {}
   await ensurePin();
   await loadEvents();
+  await purgeOrphanVideos(); // v2.5: clear orphan videos before first render/flush
   await CustomOverlays.loadAll();
   await CustomMusic.loadAll();
   // Migrate a v1.1 event (kept in localStorage) into the events store.
