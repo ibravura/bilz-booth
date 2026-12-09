@@ -1,4 +1,4 @@
-// Minimal QR Code encoder — byte mode, error correction level M, versions 1–4, mask 0.
+// Minimal QR Code encoder — byte mode, error correction level M, versions 1–6, mask 0.
 // No dependencies. Written for Bilz Booth (per-video share links, ~55 bytes max).
 // Verified against Python `segno` for the same inputs (see /tmp test in build notes).
 (function (global) {
@@ -9,9 +9,14 @@
     1: { size: 21, total: 26, ecPerBlock: 10, blocks: [[1, 16]], align: [], rem: 0 },
     2: { size: 25, total: 44, ecPerBlock: 16, blocks: [[1, 28]], align: [6, 18], rem: 7 },
     3: { size: 29, total: 70, ecPerBlock: 26, blocks: [[1, 44]], align: [6, 22], rem: 7 },
-    4: { size: 33, total: 100, ecPerBlock: 18, blocks: [[2, 32]], align: [6, 26], rem: 7 }
+    4: { size: 33, total: 100, ecPerBlock: 18, blocks: [[2, 32]], align: [6, 26], rem: 7 },
+    // v2.19 — versions 5–6, so a per-video link (~77 bytes) fits. Values are
+    // the ISO 18004 EC-level-M table; verified module-for-module against
+    // Python `segno` (same text, version and mask 0) before shipping.
+    5: { size: 37, total: 134, ecPerBlock: 24, blocks: [[2, 43]], align: [6, 30], rem: 7 },
+    6: { size: 41, total: 172, ecPerBlock: 16, blocks: [[4, 27]], align: [6, 34], rem: 7 }
   };
-  var CAP_M = { 1: 14, 2: 26, 3: 42, 4: 62 }; // max data bytes, byte mode, EC level M
+  var CAP_M = { 1: 14, 2: 26, 3: 42, 4: 62, 5: 84, 6: 106 }; // max data bytes, byte mode, EC level M
 
   // ---- GF(256) arithmetic, primitive polynomial 0x11d ----
   var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
@@ -95,8 +100,8 @@
   function encodeMatrix(text) {
     var bytes = new TextEncoder().encode(text);
     var version = 1;
-    while (version < 4 && bytes.length > CAP_M[version]) version++;
-    if (bytes.length > CAP_M[4]) throw new Error('QR text too long (max 62 bytes)');
+    while (version < 6 && bytes.length > CAP_M[version]) version++;
+    if (bytes.length > CAP_M[6]) throw new Error('QR text too long (max 106 bytes)');
     var v = VERSIONS[version], n = v.size;
     var m = [], isFunc = [];
     for (var r = 0; r < n; r++) { m.push(new Array(n).fill(null)); isFunc.push(new Array(n).fill(false)); }

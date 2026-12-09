@@ -577,7 +577,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.18 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.19 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -649,7 +649,7 @@
     <button class="bigbtn party" id="btn-next-guest">🎥 Next guest — New video</button>
     <div class="qrbox">
       <canvas id="qrCanvas" width="232" height="232"></canvas>
-      <p>Scan to open the event gallery</p>
+      <p id="qr-title">Scan to open the event gallery</p>
       <small id="qr-sub">Your video is in the gallery — view and download it there</small>
     </div>
     <button class="sharebtn native" id="btn-share-native">
@@ -732,7 +732,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.18 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.19 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -800,6 +800,10 @@ function videoFileName(evName, v) {
 }
 function galleryLink(ev) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token); }
 function videoLink(v) { return location.origin + location.pathname + '?v=' + encodeURIComponent(v.id); }
+/* v2.19 — per-video link: gallery token + this video's id. The guest page
+   shows just this video, never the whole gallery. (~77 bytes: fits the
+   v5 QR encoder; the gallery link alone is ~61 bytes.) */
+function singleVideoLink(ev, v) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token) + '&v=' + encodeURIComponent(v.id); }
 function clipSeconds() { return state.activeEvent && state.activeEvent.clip === 'loop' ? 3 : (state.activeEvent ? state.activeEvent.length : 15); }
 function modeBadgeText(ev) { return ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video'; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -2651,15 +2655,23 @@ function drawGalleryQR() {
   var ev = state.activeEvent;
   if (!ev) return;
   var c = $('#qrCanvas');
-  var link = galleryLink(ev);
+  var v = state.lastVideo;
+  /* v2.19 — the Saved-screen QR is for THIS video only, so a guest scans
+     and gets just their own video, not the whole event gallery. */
+  var link = v ? singleVideoLink(ev, v) : galleryLink(ev);
+  var title = $('#qr-title');
   try {
     BilzQR.drawQR(c, link, '#0b2239', '#ffffff');
-    $('#qr-sub').textContent = state.workerUrl
-      ? 'Your video is in the gallery — view and download it there'
-      : 'Opens the gallery on this device — ask the operator to send your video too';
+    if (title) title.textContent = v ? 'Scan to open your video' : 'Scan to open the event gallery';
+    $('#qr-sub').textContent = v
+      ? 'Just your video — scan to view and download it'
+      : (state.workerUrl
+        ? 'Your video is in the gallery — view and download it there'
+        : 'Opens the gallery on this device — ask the operator to send your video too');
   } catch (e) {
     // QR failed (e.g. link too long) — never leave a blank box: show the link itself.
     var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    if (title) title.textContent = v ? 'Scan to open your video' : 'Scan to open the event gallery';
     $('#qr-sub').textContent = link;
   }
 }
@@ -2851,8 +2863,18 @@ async function handleDeepLink() {
       $('#guest-title').textContent = data.event.name;
       $('#guest-sub').textContent = fmtDate(data.event.date) + ' • Bilz Entertainments';
       var grid = $('#guest-grid');
-      if (!data.videos || !data.videos.length) { $('#guest-empty').classList.remove('hidden'); return true; }
-      data.videos.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
+      var list = data.videos || [];
+      if (vid) {
+        // v2.19 — per-video link: show just this video, never the gallery.
+        list = list.filter(function (item) { return item.id === vid; });
+        if (!list.length) {
+          guestShowMissing('Your video is still uploading — please try again in a moment.');
+          return true;
+        }
+        $('#guest-title').textContent = 'Your 360 video';
+      }
+      if (!list.length) { $('#guest-empty').classList.remove('hidden'); return true; }
+      list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
       return true;
     }
     if (!hostedErr) hostedErr = 'nf'; // fetched fine, but no such gallery
@@ -2872,6 +2894,15 @@ async function handleDeepLink() {
       $('#guest-sub').textContent = fmtDate(ev.date) + ' • Bilz Entertainments';
       var vs = await DB.listVideos(ev.id);
       vs.sort(function (a, b) { return b.createdAt - a.createdAt; });
+      if (vid) {
+        // v2.19 — per-video link: show just this video, never the gallery.
+        vs = vs.filter(function (x) { return x.id === vid; });
+        if (!vs.length) {
+          guestShowMissing('This video lives on the booth iPad. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
+          return true;
+        }
+        $('#guest-title').textContent = 'Your 360 video';
+      }
       if (!vs.length) { $('#guest-empty').classList.remove('hidden'); return true; }
       var grid2 = $('#guest-grid');
       vs.forEach(function (v) {
