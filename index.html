@@ -568,7 +568,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.8 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.9 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -719,11 +719,11 @@
 </section>
 
 <input type="file" id="overlayFile" accept="image/png" class="fileinput">
-<input type="file" id="trackFile" accept="audio/*" class="fileinput">
+<input type="file" id="trackFile" accept=".mp3,.m4a,.wav,.aac,audio/mpeg,audio/mp4,audio/*" class="fileinput">
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.8 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.9 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
