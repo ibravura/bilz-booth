@@ -577,7 +577,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.17 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.18 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -732,7 +732,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.17 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.18 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1557,6 +1557,12 @@ function buildAudioTrack() {
    this device (Admin → Settings). Until the Worker is set up, the app runs in
    clearly-labelled local mode: videos stay on-device in IndexedDB. */
 function workerConfigured() { return !!state.workerUrl; }
+/* v2.18 — default gallery host. The gallery read is PUBLIC (no admin
+   key), so the Worker URL is baked in: any guest phone opening a gallery
+   link can fetch it with no setup on their phone. Uploads and publishing
+   still use the operator's own configured URL + admin key. The URL itself
+   is not a secret — the admin key is, and it is never in this code. */
+var DEFAULT_WORKER_URL = 'https://bilz-booth-backup.ibrahimbiliamin02.workers.dev';
 function workerFetch(path, opts) {
   var url = state.workerUrl.replace(/\/$/, '') + path;
   opts = opts || {};
@@ -1643,7 +1649,8 @@ async function deleteEventRemote(ev) {
   });
 }
 async function fetchRemoteGallery(token) {
-  var res = await workerFetch('/api/gallery?token=' + encodeURIComponent(token));
+  var base = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/$/, '');
+  var res = await fetch(base + '/api/gallery?token=' + encodeURIComponent(token));
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('gallery http ' + res.status);
   return res.json();
@@ -2830,25 +2837,25 @@ async function handleDeepLink() {
   $('#guest-grid').innerHTML = '';
   $('#guest-missing').classList.add('hidden');
   $('#guest-empty').classList.add('hidden');
-  // 1) Hosted gallery (backup on): fetch from the Worker.
-  if (token && state.workerUrl) {
+  // 1) Hosted gallery: fetch from the Worker. v2.18 — the gallery read is
+  //    public, so this works on ANY phone (guest phones have no settings).
+  //    If the hosted fetch fails, fall through to the local lookup below —
+  //    on the booth device the gallery may still resolve from its storage.
+  var hostedErr = null; // 'nf' = token not published, 'net' = Worker unreachable
+  if (token) {
     var data = null;
     try {
       data = await fetchRemoteGallery(token);
-    } catch (e) {
-      guestShowMissing('Could not load this gallery — check your connection and try again.');
+    } catch (e) { hostedErr = 'net'; }
+    if (data && data.event) {
+      $('#guest-title').textContent = data.event.name;
+      $('#guest-sub').textContent = fmtDate(data.event.date) + ' • Bilz Entertainments';
+      var grid = $('#guest-grid');
+      if (!data.videos || !data.videos.length) { $('#guest-empty').classList.remove('hidden'); return true; }
+      data.videos.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
       return true;
     }
-    if (!data || !data.event) {
-      guestShowMissing('This gallery link is no longer valid. Ask the customer or the operator for the new link.');
-      return true;
-    }
-    $('#guest-title').textContent = data.event.name;
-    $('#guest-sub').textContent = fmtDate(data.event.date) + ' • Bilz Entertainments';
-    var grid = $('#guest-grid');
-    if (!data.videos || !data.videos.length) { $('#guest-empty').classList.remove('hidden'); return true; }
-    data.videos.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
-    return true;
+    if (!hostedErr) hostedErr = 'nf'; // fetched fine, but no such gallery
   }
   // 2) Local mode: resolve on this device only.
   try {
@@ -2856,7 +2863,9 @@ async function handleDeepLink() {
       var ev = null;
       for (var i = 0; i < state.events.length; i++) if (state.events[i].token === token) ev = state.events[i];
       if (!ev) {
-        guestShowMissing('This gallery lives on the booth iPad. Open this link on the booth device, or ask the operator to send your video by AirDrop or WhatsApp.');
+        if (hostedErr === 'nf') guestShowMissing('This gallery link is no longer valid. Ask the customer or the operator for the new link.');
+        else if (hostedErr === 'net') guestShowMissing('Could not load this gallery — check your connection and try again.');
+        else guestShowMissing('This gallery lives on the booth iPad. Open this link on the booth device, or ask the operator to send your video by AirDrop or WhatsApp.');
         return true;
       }
       $('#guest-title').textContent = ev.name;
