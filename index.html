@@ -577,7 +577,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.13 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.14 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -732,7 +732,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.13 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.14 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1521,30 +1521,24 @@ var Music = {
   stopSrc: function () { if (this._src) { try { this._src.stop(); } catch (e) {} this._src = null; } }
 };
 function buildAudioTrack() {
-  var ac = Music.ac();
-  var mic = state.camStream ? state.camStream.getAudioTracks()[0] : null;
+  // v2.14 — the mic is NEVER recorded: with no song the clip is silent;
+  // with a song, only the song is the audio. Venue noise stays out.
   var music = state.activeEvent ? state.activeEvent.music : 'none';
-  if (!ac) return mic || null;
+  var buf = null;
+  if (music === 'file') buf = Music.fileBuffer;
+  else if (music && music.indexOf('track:') === 0) buf = CustomMusic.buffers[music.slice(6)];
+  // Any other value (e.g. a legacy built-in loop name) plays no music.
+  if (!buf) return null; // no song — silent clip
+  var ac = Music.ac();
+  if (!ac) return null;
   try {
     var dest = ac.createMediaStreamDestination();
-    if (mic) {
-      var ms = ac.createMediaStreamSource(state.camStream);
-      var mg = ac.createGain(); mg.gain.value = 0.9;
-      ms.connect(mg); mg.connect(dest);
-    }
-    var buf = null;
-    if (music === 'file') buf = Music.fileBuffer;
-    else if (music && music.indexOf('track:') === 0) buf = CustomMusic.buffers[music.slice(6)];
-    // Any other value (e.g. a legacy built-in loop name) plays no music.
-    if (buf) {
-      var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
-      var g = ac.createGain(); g.gain.value = 0.5;
-      src.connect(g); g.connect(dest); src.start();
-      Music._src = src;
-    }
-    var tr = dest.stream.getAudioTracks()[0];
-    return tr || mic || null;
-  } catch (e) { return mic || null; }
+    var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    var g = ac.createGain(); g.gain.value = 0.5;
+    src.connect(g); g.connect(dest); src.start();
+    Music._src = src;
+    return dest.stream.getAudioTracks()[0] || null;
+  } catch (e) { return null; }
 }
 
 /* ================= WORKER BACKUP (Cloudflare Worker + R2) =================
@@ -2355,7 +2349,12 @@ async function startRecording() {
     var at = buildAudioTrack();
     if (at) stream.addTrack(at);
   } else {
-    stream = state.camStream;
+    // No canvas capture on this device: camera video only — never the mic
+    // (v2.14: silent unless a song is attached, song only if there is one).
+    var vt = state.camStream.getVideoTracks()[0];
+    stream = new MediaStream(vt ? [vt] : []);
+    var at2 = buildAudioTrack();
+    if (at2) stream.addTrack(at2);
   }
   var mime = pickMime();
   var rec;
@@ -2408,6 +2407,18 @@ async function finishRecording(blob) {
   if (!blob || !blob.size) { toast('Recording came out empty — please try again'); startCaptureScreen(); return; }
   state.lastMime = blob.type || 'video/mp4';
   var ev = state.activeEvent;
+  // v2.14 — auto-save: the video is written to this phone the moment it is
+  // recorded, so it is never lost if the guest walks away or the app closes.
+  // "Retake" deletes this auto-saved copy; "Use it" just shares it.
+  if (ev) {
+    var autoV = {
+      id: uid(), eventId: ev.id, eventName: ev.name,
+      createdAt: Date.now(), overlay: ev.overlay, mode: ev.clip,
+      speed: 'normal', mime: blob.type || 'video/mp4', blob: blob, uploaded: 0, remoteUrl: ''
+    };
+    try { await DB.put('videos', autoV); state.lastVideo = autoV; bumpStat(ev.id, 'videos'); }
+    catch (e) { state.lastVideo = null; toast('Could not auto-save — tap "Use it" to save'); }
+  }
   // Show the preview straight away with the original clip — the guest
   // never waits. Slow-mo (Admin per-event setting) runs in the background
   // (v2.13) and swaps the preview in when it is ready; if the guest taps
@@ -2417,7 +2428,7 @@ async function finishRecording(blob) {
   var pv2 = $('#previewVideo');
   pv2.src = URL.createObjectURL(blob);
   playPreviewVideo(pv2);
-  $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '';
+  $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '🔇 Silent clip — no song attached to this event.';
   show('#scr-preview');
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
@@ -2426,6 +2437,14 @@ async function finishRecording(blob) {
       state.lastBlob = slow;
       state.lastMime = slow.type || 'video/mp4';
       state.lastSlowmoReady = true;
+      // Swap the auto-saved copy too, so the gallery holds the slow-mo
+      // version (unless it already uploaded — then leave it as-is).
+      if (state.lastVideo && state.lastVideo.blob === blob && !state.lastVideo.uploaded) {
+        state.lastVideo.blob = slow;
+        state.lastVideo.mime = slow.type || 'video/mp4';
+        state.lastVideo.speed = 'slow';
+        DB.put('videos', state.lastVideo).catch(function () {});
+      }
       var pv = $('#previewVideo');
       pv.src = URL.createObjectURL(slow);
       playPreviewVideo(pv);
@@ -2564,6 +2583,11 @@ function makeSlowMo(srcBlob) {
    loop restarts — the loop stops while the capture screen is hidden, and
    without it the stage (and the next recording) would freeze on one frame. */
 $('#btn-retake').addEventListener('click', function () {
+  if (state.lastVideo) {
+    var rid = state.lastVideo.id, reid = state.lastVideo.eventId;
+    DB.del('videos', rid).catch(function () {});
+    var rs = getStats(reid); rs.videos = Math.max(0, (rs.videos || 0) - 1); setStats(reid, rs);
+  }
   state.lastBlob = null; state.lastVideo = null;
   startCaptureScreen();
 });
@@ -2571,15 +2595,20 @@ $('#btn-use-it').addEventListener('click', async function () {
   if (!state.lastBlob || !state.activeEvent) return;
   if (!state.lastBlob.size || state.lastBlob.size < 1024) { toast('That video did not save properly — please retake'); return; }
   var ev = state.activeEvent;
-  var v = {
-    id: uid(), eventId: ev.id, eventName: ev.name,
-    createdAt: Date.now(), overlay: ev.overlay, mode: ev.clip,
-    speed: (state.lastSlowmoReady && ev.slowmo && ev.clip === 'video') ? 'slow' : 'normal',
-    mime: state.lastMime, blob: state.lastBlob, uploaded: 0, remoteUrl: ''
-  };
-  try { await DB.put('videos', v); } catch (e) { toast('Could not save the video'); return; }
-  state.lastVideo = v;
-  bumpStat(ev.id, 'videos');
+  // v2.14 — the video was already auto-saved when it was recorded; only
+  // save here if that auto-save failed.
+  var v = state.lastVideo;
+  if (!v) {
+    v = {
+      id: uid(), eventId: ev.id, eventName: ev.name,
+      createdAt: Date.now(), overlay: ev.overlay, mode: ev.clip,
+      speed: (state.lastSlowmoReady && ev.slowmo && ev.clip === 'video') ? 'slow' : 'normal',
+      mime: state.lastMime, blob: state.lastBlob, uploaded: 0, remoteUrl: ''
+    };
+    try { await DB.put('videos', v); } catch (e) { toast('Could not save the video'); return; }
+    state.lastVideo = v;
+    bumpStat(ev.id, 'videos');
+  }
   confetti();
   drawGalleryQR();
   show('#scr-share');
