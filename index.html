@@ -162,9 +162,13 @@
   /* v1.8: stage fills the screen — largest 9:16 box that fits between the
      top bar and the bottom info (150px reserves topbar + event lines +
      padding). No width cap, so iPad gets a much bigger preview too.
-     margin:auto centres it in the leftover space. */
+     margin:auto centres it in the leftover space.
+     v2.11: the reserve also subtracts the safe-area insets — v2.6 added
+     env(safe-area-inset-top) to .screen padding, which made the stage
+     ~93px too tall on a Dynamic Island iPhone and clipped the bottom
+     buttons/info. In Safari the insets are 0, so nothing changes there. */
   #scr-capture .wrap{max-width:none}
-  .stage{position:relative;width:min(100%,calc((100dvh - 150px) * 0.5625));aspect-ratio:9/16;border-radius:22px;
+  .stage{position:relative;width:min(100%,calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));aspect-ratio:9/16;border-radius:22px;
     overflow:hidden;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.5);margin:auto;flex:0 0 auto}
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .stage .count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
@@ -568,7 +572,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.10 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.11 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -723,7 +727,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.10 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.11 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
