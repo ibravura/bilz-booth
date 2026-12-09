@@ -568,7 +568,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.9 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.10 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -723,7 +723,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.9 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.10 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1197,9 +1197,16 @@ var CustomMusic = {
   playPreview: async function (id) {
     if (this._pvId === id) { this.stopPreview(); renderMusicList(); return; }
     this.stopPreview();
-    var buf = await this.loadBuffer(id);
+    /* v2.10 — resume the AudioContext FIRST, inside the tap gesture, before
+       any await: on iOS Safari a resume() called after the async buffer
+       load is no longer in the gesture, so the context stays suspended and
+       the preview plays silent (same trap v2.0 fixed for recording). */
     var ac = Music.ac();
     if (!ac) throw new Error('no audio');
+    try { await ac.resume(); } catch (e) {}
+    var buf = await this.loadBuffer(id);
+    try { await ac.resume(); } catch (e) {}
+    if (ac.state !== 'running') throw new Error('audio suspended');
     var src = ac.createBufferSource();
     src.buffer = buf;
     var g = ac.createGain(); g.gain.value = 0.8;
