@@ -577,7 +577,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.14 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.15 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -732,7 +732,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.14 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.15 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -2275,7 +2275,7 @@ async function startCaptureScreen() {
        Output stays 720x1280 per the owner's spec. */
     state.camStream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: state.facing, width: { min: 1280, ideal: 1920 }, height: { min: 720, ideal: 1080 }, frameRate: { ideal: 30 } },
-      audio: true
+      audio: false // v2.15 — the mic is never recorded, so never ask for it
     });
     camVideo.srcObject = state.camStream;
     await camVideo.play().catch(function () {});
