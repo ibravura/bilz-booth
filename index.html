@@ -1779,20 +1779,6 @@ $('#pinPad').addEventListener('click', async function (e) {
     }
   }
 });
-/* v2.12: Admin auto-lock — 5 minutes with no tap/key while on the Admin
-   screen locks Admin again. Never fires during recording (not Admin screen). */
-state.lastActivity = Date.now();
-['pointerdown', 'keydown'].forEach(function (ev) {
-  document.addEventListener(ev, function () { state.lastActivity = Date.now(); }, { passive: true });
-});
-setInterval(function () {
-  if (!state.adminUnlocked) return;
-  if (!document.querySelector('#scr-admin.active')) return;
-  if (Date.now() - state.lastActivity < 5 * 60 * 1000) return;
-  state.adminUnlocked = false;
-  renderHome(); show('#scr-welcome');
-  toast('Admin locked — idle too long');
-}, 30000);
 /* ---------- Welcome (v1.6) ---------- */
 $('#btn-welcome-new').addEventListener('click', function () {
   // PIN-gated, then straight to a fresh new-event form.
