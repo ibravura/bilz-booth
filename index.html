@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b2239">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,10 +20,10 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;background:var(--navy);color:var(--ink);letter-spacing:-.1px;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;touch-action:manipulation; /* v2.8: no double-tap zoom, app stays locked at 1x */
     font-family:"Avenir Next",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Helvetica,Arial,sans-serif;}
   html,body{height:100%;overflow:hidden}
-  button{font-family:inherit;cursor:pointer;border:0}
+  button{font-family:inherit;cursor:pointer;border:0;touch-action:manipulation}
   input,select,textarea{font-family:inherit}
   /* Every screen fits in one viewport — no page scroll on the guest flow. */
   .screen{display:none;height:100dvh;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));}
@@ -136,7 +136,7 @@
   .pindots i{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.5);display:block}
   .pindots i.f{background:#fff;border-color:#fff}
   .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .pad button{height:64px;border-radius:16px;font-size:26px;font-weight:900;background:rgba(255,255,255,.12);color:#fff}
+  .pad button{height:64px;border-radius:16px;font-size:26px;font-weight:900;background:rgba(255,255,255,.12);color:#fff;touch-action:manipulation}
   .pad button:active{background:rgba(255,255,255,.25)}
   /* ---- Admin ---- */
   .tabs{display:flex;background:rgba(255,255,255,.12);border-radius:12px;padding:3px;gap:3px;margin-top:10px;flex:0 0 auto}
@@ -568,7 +568,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.7 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.8 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -723,7 +723,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.7 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.8 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
