@@ -485,6 +485,25 @@
               <span>Tropical 🌺</span>
             </button>
           </div>
+          <label>Animation — pick one (drawn over the video, like the overlays)</label>
+          <div class="ovpick" id="animpick">
+            <button class="ov sel" data-anim="none">
+              <span class="thumb" style="font-size:34px;line-height:96px">🚫</span>
+              <span>None</span>
+            </button>
+            <button class="ov" data-anim="hearts">
+              <span class="thumb" style="font-size:34px;line-height:96px">💕</span>
+              <span>Hearts</span>
+            </button>
+            <button class="ov" data-anim="confetti">
+              <span class="thumb" style="font-size:34px;line-height:96px">🎉</span>
+              <span>Confetti</span>
+            </button>
+            <button class="ov" data-anim="sparkles">
+              <span class="thumb" style="font-size:34px;line-height:96px">✨</span>
+              <span>Sparkles</span>
+            </button>
+          </div>
           <div class="btnrow">
             <label class="bigbtn ghost" id="btn-ov-pick" for="overlayFile">⬆ Upload your own PNG</label>
           </div>
@@ -577,7 +596,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.19 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.20 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -732,7 +751,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.19 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.20 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -743,7 +762,7 @@ var state = {
   adminUnlocked: false, pinTarget: 'admin', pinBuf: '',
   pinAfter: null, pinReturn: '#scr-home',
   events: [], eventsLoaded: false, activeEvent: null,
-  overlay: 'bloom', clip: 'video', length: 15, slowmo: false, music: 'none',
+  overlay: 'bloom', clip: 'video', length: 15, slowmo: false, music: 'none', animation: 'none',
   editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
   facing: 'user',
@@ -1069,6 +1088,9 @@ async function countVideos(eventId) {
 }
 
 /* ---------- labels for built-in + custom overlays/music ---------- */
+function animationLabel(id) {
+  return { none: 'No animation', hearts: '💕 Hearts', confetti: '🎉 Confetti', sparkles: '✨ Sparkles' }[id] || 'No animation';
+}
 function overlayLabel(id) {
   if (!id) return 'Bloom 🌸';
   if (OVERLAYS[id]) return OVERLAYS[id];
@@ -1730,7 +1752,7 @@ async function renderHome() {
     card.innerHTML =
       '<div class="t"><div><b>' + esc(ev.name) + '</b>' +
       '<div class="meta">' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') +
-      '<br>' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
+      '<br>' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
       (ev.slowmo ? ' • 🐢 Slow-mo' : '') + ' • ' + n + ' video(s)</div></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span></div>' +
       '<div class="acts">' +
@@ -1925,6 +1947,12 @@ $('#ovpick').addEventListener('click', function (e) {
   b.classList.add('sel');
   state.overlay = b.dataset.ov;
 });
+$('#animpick').addEventListener('click', function (e) {
+  var b = e.target.closest('.ov'); if (!b) return;
+  $$('#animpick .ov').forEach(function (x) { x.classList.remove('sel'); });
+  b.classList.add('sel');
+  state.animation = b.dataset.anim;
+});
 var thumbTimer = null;
 $('#evName').addEventListener('input', function () {
   clearTimeout(thumbTimer);
@@ -2007,6 +2035,7 @@ function applyEventToForm(ev) {
   $('#evDate').value = ev.date || todayISO();
   $('#evCustomer').value = ev.customer || '';
   state.overlay = ev.overlay || 'bloom';
+  state.animation = ev.animation || 'none';
   if (state.overlay.indexOf('custom:') === 0 && !CustomOverlays.cache[state.overlay.slice(7)]) state.overlay = 'bloom';
   state.clip = ev.clip || 'video';
   state.length = ev.length || 15;
@@ -2015,6 +2044,7 @@ function applyEventToForm(ev) {
   if (state.music !== 'none' && state.music.indexOf('track:') !== 0) state.music = 'none'; // legacy built-in loop — plays silent now
   if (state.music.indexOf('track:') === 0 && !CustomMusic.cache[state.music.slice(6)]) state.music = 'none';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
+  $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === state.animation); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === state.music); });
@@ -2042,8 +2072,9 @@ function clearEventForm() {
   $('#evName').value = '';
   $('#evDate').value = todayISO();
   $('#evCustomer').value = '';
-  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.music = 'none';
+  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.music = 'none'; state.animation = 'none';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === 'bloom'); });
+  $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === 'none'); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === 'video'); });
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', x.dataset.len === '15'); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === 'none'); });
@@ -2071,13 +2102,13 @@ $('#btn-ev-save').addEventListener('click', async function () {
     if (!ev) { clearEventForm(); return; }
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = $('#evCustomer').value.trim();
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
-    ev.slowmo = state.slowmo; ev.music = music;
+    ev.slowmo = state.slowmo; ev.music = music; ev.animation = state.animation;
     ev.musicFileName = music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '';
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: $('#evCustomer').value.trim(), overlay: state.overlay, clip: state.clip,
-      length: state.length, slowmo: state.slowmo, music: music,
+      length: state.length, slowmo: state.slowmo, music: music, animation: state.animation,
       musicFileName: music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '',
       status: 'upcoming', createdAt: Date.now()
     };
@@ -2228,9 +2259,66 @@ function drawStage(now) {
   }
   stageCtx.restore();
   drawOverlay(stageCtx, ev ? ev.overlay : 'bloom', ev ? ev.name : '', 720, 1280);
-  if (state.recording && ev && ev.clip === 'video') {
-    var left = clipSeconds() - (now - state.recStart) / 1000;
-    if (left <= 2) drawEndCard();
+  var endCard = state.recording && ev && ev.clip === 'video' && (clipSeconds() - (now - state.recStart) / 1000) <= 2;
+  if (!endCard) drawAnimation(stageCtx, ev ? ev.animation : 'none', now, 720, 1280);
+  if (endCard) drawEndCard();
+}
+
+/* v2.20 — animation templates, picked per event like overlays. Drawn on the
+   stage canvas every frame, so they are baked into the recorded video and
+   visible live while recording. Pure function of time: no per-frame state,
+   ~30-40 tiny shapes, cheap enough to keep the phone fast. */
+function hash01(i, salt) { var x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); }
+function drawHeart(ctx, x, y, s, color, alpha) {
+  ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y + s * 0.9);
+  ctx.bezierCurveTo(x - s, y + s * 0.2, x - s * 0.55, y - s * 0.6, x, y - s * 0.15);
+  ctx.bezierCurveTo(x + s * 0.55, y - s * 0.6, x + s, y + s * 0.2, x, y + s * 0.9);
+  ctx.fill(); ctx.restore();
+}
+var ANIM_COLORS = ['#ffd23f', '#00c86f', '#ff5c8a', '#4aa8ff', '#b388ff', '#ff8a3d'];
+function drawAnimation(ctx, kind, now, W, H) {
+  if (!kind || kind === 'none') return;
+  var t = now / 1000, i, x, y, s, a;
+  if (kind === 'hearts') {
+    for (i = 0; i < 26; i++) {
+      var sp = 45 + hash01(i, 1) * 55;               // rise px/s
+      var off = hash01(i, 2) * (H + 120);
+      y = H + 60 - ((t * sp + off) % (H + 120));
+      x = hash01(i, 3) * W + Math.sin(t * 0.9 + hash01(i, 4) * 6.28) * 26;
+      s = 13 + hash01(i, 5) * 15;
+      a = 0.55 + 0.35 * Math.sin(t * 2 + hash01(i, 6) * 6.28);
+      drawHeart(ctx, x, y, s, hash01(i, 7) > 0.5 ? '#ff5c8a' : '#ff8fb0', Math.max(0.25, Math.min(0.9, a)));
+    }
+  } else if (kind === 'confetti') {
+    for (i = 0; i < 40; i++) {
+      var fs = 90 + hash01(i, 1) * 130;              // fall px/s
+      var off2 = hash01(i, 2) * (H + 80);
+      y = ((t * fs + off2) % (H + 80)) - 40;
+      x = hash01(i, 3) * W + Math.sin(t * 1.4 + hash01(i, 4) * 6.28) * 34;
+      var rot = t * (0.8 + hash01(i, 5) * 2) + hash01(i, 6) * 6.28;
+      var w = 8 + hash01(i, 7) * 10, h = 5 + hash01(i, 8) * 7;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.globalAlpha = 0.9; ctx.fillStyle = ANIM_COLORS[i % ANIM_COLORS.length];
+      ctx.fillRect(-w / 2, -h / 2, w, h); ctx.restore();
+    }
+  } else if (kind === 'sparkles') {
+    for (i = 0; i < 30; i++) {
+      x = hash01(i, 1) * W; y = hash01(i, 2) * H;
+      var tw = 0.5 + 0.5 * Math.sin(t * (1.5 + hash01(i, 3) * 2.5) + hash01(i, 4) * 6.28);
+      s = 5 + hash01(i, 5) * 11;
+      var drift = Math.sin(t * 0.6 + hash01(i, 6) * 6.28) * 12;
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.65 * tw;
+      ctx.fillStyle = hash01(i, 7) > 0.35 ? '#ffd23f' : '#ffffff';
+      ctx.translate(x + drift, y);
+      ctx.beginPath();
+      ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0); ctx.quadraticCurveTo(0, 0, 0, s);
+      ctx.quadraticCurveTo(0, 0, -s, 0); ctx.quadraticCurveTo(0, 0, 0, -s);
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
   }
 }
 function drawEndCard() {
@@ -2277,7 +2365,7 @@ async function startCaptureScreen() {
   if (!ev) { show('#scr-home'); return; }
   show('#scr-capture'); // v2.16 — was missing: Next guest / Retake never left their screen
   var mLabel = (ev.music && ev.music !== 'none') ? musicLabel(ev.music, ev.musicFileName) : '';
-  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + overlayLabel(ev.overlay) + ' • ' +
+  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' +
     (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (ev.slowmo ? ' • 🐢 Slow-mo' : '') +
     (mLabel && mLabel !== 'None' ? ' • ♪ ' + mLabel : '');
   $('#camErr').classList.remove('show');
