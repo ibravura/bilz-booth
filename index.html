@@ -508,7 +508,7 @@
             </div>
             <label>Slow-mo</label>
             <div class="rowline" style="margin-top:0">
-              <div><b>Save videos in slow motion</b><small>Speed-ramp version is saved: normal, then a little fast, then slow in the middle, then fast, then back to normal (video only, no sound). Takes a little longer than the clip to make.</small></div>
+              <div><b>Save videos in slow motion</b><small>Speed-ramp version is saved: normal, then a little fast, then slow in the middle, then fast, then back to normal (video only, no sound). Made in the background — guests never wait for it.</small></div>
               <button class="switch" id="sw-slowmo" aria-label="Slow-mo on or off"></button>
             </div>
             <label>Music (plays in the video)</label>
@@ -577,7 +577,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.12 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.13 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -732,7 +732,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.12 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.13 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -749,7 +749,7 @@ var state = {
   facing: 'user',
   recording: false, recStart: 0, recTimer: null,
   lastBlob: null, lastMime: '', lastVideo: null,
-  slowBusy: false, slideIdx: 0, slideList: [],
+  slowBusy: false, lastSlowmoReady: false, slideIdx: 0, slideList: [],
   workerUrl: '', adminKey: '', guestData: null
 };
 var stageCanvas = $('#stageCanvas'), stageCtx = stageCanvas.getContext('2d');
@@ -787,7 +787,7 @@ function videoFileName(evName, v) {
   var base = (evName || 'bilz').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   return 'bilz-' + base + '-' + v.id + '.' + fileExt(v.mime || 'video/mp4');
 }
-function galleryLink(ev) { return location.origin + location.pathname + '?g=' + encodeURIComponent(ev.token); }
+function galleryLink(ev) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token); }
 function videoLink(v) { return location.origin + location.pathname + '?v=' + encodeURIComponent(v.id); }
 function clipSeconds() { return state.activeEvent && state.activeEvent.clip === 'loop' ? 3 : (state.activeEvent ? state.activeEvent.length : 15); }
 function modeBadgeText(ev) { return ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video'; }
@@ -2360,7 +2360,7 @@ async function startRecording() {
   var mime = pickMime();
   var rec;
   try {
-    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 });
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 });
   } catch (e) { toast('Recording is not supported on this device'); return; }
   var chunks = [];
   rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
@@ -2405,34 +2405,35 @@ async function finishRecording(blob) {
   $('#recBadge').classList.remove('show');
   $('#timeLeft').classList.remove('show');
   $('#progBar').style.width = '0%';
+  if (!blob || !blob.size) { toast('Recording came out empty — please try again'); startCaptureScreen(); return; }
   state.lastMime = blob.type || 'video/mp4';
   var ev = state.activeEvent;
-  // Slow-mo is an Admin per-event setting — guests never choose it.
+  // Show the preview straight away with the original clip — the guest
+  // never waits. Slow-mo (Admin per-event setting) runs in the background
+  // (v2.13) and swaps the preview in when it is ready; if the guest taps
+  // "Use it" first, the normal-speed video is what gets saved.
+  state.lastBlob = blob;
+  state.lastSlowmoReady = false;
+  var pv2 = $('#previewVideo');
+  pv2.src = URL.createObjectURL(blob);
+  playPreviewVideo(pv2);
+  $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '';
+  show('#scr-preview');
   if (ev && ev.slowmo && ev.clip === 'video') {
-    $('#speedNote').textContent = 'Making your slow-mo video… takes a little longer than the clip.';
-    show('#scr-preview');
-    var pv0 = $('#previewVideo');
-    pv0.src = URL.createObjectURL(blob);
-    playPreviewVideo(pv0);
-    try {
-      var slow = await makeSlowMo(blob);
+    $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
+    makeSlowMo(blob).then(function (slow) {
+      if (state.lastBlob !== blob) return; // guest already moved on — keep the saved video
       state.lastBlob = slow;
       state.lastMime = slow.type || 'video/mp4';
+      state.lastSlowmoReady = true;
       var pv = $('#previewVideo');
       pv.src = URL.createObjectURL(slow);
       playPreviewVideo(pv);
       $('#speedNote').textContent = '🐢 Speed-ramp slow-mo ready — video only, no sound.';
-    } catch (e) {
-      state.lastBlob = blob;
+    }).catch(function () {
+      if (state.lastBlob !== blob) return;
       $('#speedNote').textContent = 'Slow-mo was not available on this device — saved at normal speed.';
-    }
-  } else {
-    state.lastBlob = blob;
-    var pv2 = $('#previewVideo');
-    pv2.src = URL.createObjectURL(blob);
-    playPreviewVideo(pv2);
-    $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '';
-    show('#scr-preview');
+    });
   }
 }
 
@@ -2507,11 +2508,15 @@ function makeSlowMo(srcBlob) {
       var mime = pickMime();
       var rec;
       try {
-        rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8000000 } : { videoBitsPerSecond: 8000000 });
+        rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 });
       } catch (e) { finish(false); return; }
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.onstop = function () { finish(true, new Blob(chunks, { type: rec.mimeType || 'video/mp4' })); };
+      rec.onstop = function () {
+        var total = 0; chunks.forEach(function (c) { total += c.size; });
+        if (!total) { finish(false); return; } // empty re-encode — fall back to the original clip
+        finish(true, new Blob(chunks, { type: rec.mimeType || 'video/mp4' }));
+      };
       var outDur = rampOutputSeconds(dur);
       var t0 = null, iv = null, stopped = false, seeking = false, started = false;
       function drawCurrent() {
@@ -2564,11 +2569,12 @@ $('#btn-retake').addEventListener('click', function () {
 });
 $('#btn-use-it').addEventListener('click', async function () {
   if (!state.lastBlob || !state.activeEvent) return;
+  if (!state.lastBlob.size || state.lastBlob.size < 1024) { toast('That video did not save properly — please retake'); return; }
   var ev = state.activeEvent;
   var v = {
     id: uid(), eventId: ev.id, eventName: ev.name,
     createdAt: Date.now(), overlay: ev.overlay, mode: ev.clip,
-    speed: ev.slowmo && ev.clip === 'video' ? 'slow' : 'normal',
+    speed: (state.lastSlowmoReady && ev.slowmo && ev.clip === 'video') ? 'slow' : 'normal',
     mime: state.lastMime, blob: state.lastBlob, uploaded: 0, remoteUrl: ''
   };
   try { await DB.put('videos', v); } catch (e) { toast('Could not save the video'); return; }
@@ -2596,11 +2602,17 @@ function drawGalleryQR() {
   var ev = state.activeEvent;
   if (!ev) return;
   var c = $('#qrCanvas');
-  try { BilzQR.drawQR(c, galleryLink(ev), '#0b2239', '#ffffff'); }
-  catch (e) { var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
-  $('#qr-sub').textContent = state.workerUrl
-    ? 'Your video is in the gallery — view and download it there'
-    : 'Opens the gallery on this device — ask the operator to send your video too';
+  var link = galleryLink(ev);
+  try {
+    BilzQR.drawQR(c, link, '#0b2239', '#ffffff');
+    $('#qr-sub').textContent = state.workerUrl
+      ? 'Your video is in the gallery — view and download it there'
+      : 'Opens the gallery on this device — ask the operator to send your video too';
+  } catch (e) {
+    // QR failed (e.g. link too long) — never leave a blank box: show the link itself.
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    $('#qr-sub').textContent = link;
+  }
 }
 $('#btn-share-native').addEventListener('click', async function () {
   var v = state.lastVideo; if (!v) return;
