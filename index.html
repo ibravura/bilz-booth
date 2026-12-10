@@ -596,7 +596,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.21 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.22 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -751,7 +751,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.21 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.22 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -963,8 +963,17 @@ async function ensurePin() {
   if (!rec) {
     var salt = uid() + uid();
     var hash = await sha256hex(salt + ':1234');
-    await metaPut('adminPin', { salt: salt, hash: hash });
-    return { salt: salt, hash: hash };
+    var fresh = { salt: salt, hash: hash, updatedAt: 0 };
+    await metaPut('adminPin', fresh);
+    return fresh;
+  }
+  if (rec.updatedAt === undefined) {
+    /* v2.22: records from before PIN sync never stamped a change time. A
+       default PIN counts as "never changed" (0); a changed PIN counts as
+       recent, so it is never clobbered by another phone's default. */
+    var dflt = (await sha256hex(rec.salt + ':1234')) === rec.hash;
+    rec.updatedAt = dflt ? 0 : Date.now();
+    await metaPut('adminPin', rec);
   }
   return rec;
 }
@@ -976,7 +985,52 @@ async function checkPin(pin) {
 async function setPin(pin) {
   var salt = uid() + uid();
   var hash = await sha256hex(salt + ':' + pin);
-  await metaPut('adminPin', { salt: salt, hash: hash });
+  await metaPut('adminPin', { salt: salt, hash: hash, updatedAt: Date.now() });
+  pushPinToCloud().catch(function () {}); // best-effort: the other phone picks it up on its next sync
+}
+/* v2.22 — PIN sync: the Admin PIN lived on each phone only, so changing it
+   on one phone never reached the other. The cloud now holds the PIN record
+   (salt + hash only, never the PIN itself) at /api/settings, admin-key
+   protected. Rules: a changed PIN always beats the default 1234; if both
+   phones changed it, the latest change wins. */
+async function pushPinToCloud() {
+  if (!state.workerUrl || !state.adminKey) return false;
+  var rec = await ensurePin();
+  var res = await workerFetch('/api/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
+    body: JSON.stringify({ settings: { pinSalt: rec.salt, pinHash: rec.hash, updatedAt: rec.updatedAt || 0 } })
+  });
+  return res.ok;
+}
+async function syncPinFromCloud() {
+  if (!state.workerUrl || !state.adminKey || !navigator.onLine) return false;
+  try {
+    var res = await workerFetch('/api/settings', { headers: { 'X-Admin-Key': state.adminKey } });
+    if (!res.ok) return false;
+    var data = await res.json();
+    var cloud = data && data.settings;
+    var local = await ensurePin();
+    var localDefault = await isDefaultPin().catch(function () { return false; });
+    if (!cloud || !cloud.pinHash || !cloud.pinSalt) {
+      if (!localDefault) await pushPinToCloud(); // nothing up there yet — share ours, unless it is just the default
+      return false;
+    }
+    if (cloud.pinHash === local.hash && cloud.pinSalt === local.salt) return false;
+    var cloudDefault = (await sha256hex(cloud.pinSalt + ':1234')) === cloud.pinHash;
+    var cloudTime = cloud.updatedAt || 0, localTime = local.updatedAt || 0;
+    var takeCloud = false, pushOurs = false;
+    if (localDefault && !cloudDefault) takeCloud = true;
+    else if (!localDefault && cloudDefault) pushOurs = true;
+    else if (!localDefault && !cloudDefault) { if (cloudTime > localTime) takeCloud = true; else if (localTime > cloudTime) pushOurs = true; }
+    if (takeCloud) {
+      await metaPut('adminPin', { salt: cloud.pinSalt, hash: cloud.pinHash, updatedAt: cloudTime });
+      refreshPinWarning();
+      return true;
+    }
+    if (pushOurs) await pushPinToCloud();
+    return false;
+  } catch (e) { return false; }
 }
 /* v1.7: is the PIN still the factory default? Used only to show a warning
    in Settings — the default keeps working unless the operator changes it. */
@@ -1600,7 +1654,7 @@ async function publishEvent(ev) {
   var res = await workerFetch('/api/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
-    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, clip: ev.clip, createdAt: ev.createdAt } })
+    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, clip: ev.clip, animation: ev.animation || 'none', createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
 }
@@ -1673,6 +1727,64 @@ async function deleteEventRemote(ev) {
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
     body: JSON.stringify({ token: ev.token })
   });
+}
+/* v2.22 — sync from cloud: the backup only ever sent UP, so each phone
+   only showed the events made on that phone. The Worker already lists every
+   published job (GET /api/jobs, admin key). Pull that list down and merge it
+   in — by token, local wins on conflict, nothing local is ever deleted.
+   Runs on open and from Sync now, so two phones end up showing the same
+   jobs, events and backup counts. */
+var syncInFlight = false;
+async function syncFromCloud() {
+  if (!state.workerUrl || !state.adminKey) return { ok: false, reason: 'no-backup' };
+  if (!navigator.onLine) return { ok: false, reason: 'offline' };
+  if (syncInFlight) return { ok: false, reason: 'busy' };
+  syncInFlight = true;
+  var addedEvents = 0, addedVideos = 0, pinChanged = false;
+  try {
+    try { pinChanged = await syncPinFromCloud(); } catch (e) {}
+    var res = await workerFetch('/api/jobs', { headers: { 'X-Admin-Key': state.adminKey } });
+    if (!res.ok) return { ok: false, reason: 'http ' + res.status };
+    var data = await res.json();
+    var jobs = (data && data.jobs) || [];
+    for (var i = 0; i < jobs.length; i++) {
+      var cj = jobs[i];
+      if (!cj || !cj.token) continue;
+      var local = null;
+      for (var k = 0; k < state.events.length; k++) if (state.events[k].token === cj.token) local = state.events[k];
+      if (!local) {
+        local = {
+          id: cj.id || uid(), token: cj.token, name: cj.name || 'Event', date: cj.date || todayISO(),
+          customer: cj.customer || '', overlay: cj.overlay || 'bloom', clip: cj.clip || 'video',
+          length: cj.length || 15, slowmo: !!cj.slowmo, music: 'none', musicFileName: '',
+          animation: cj.animation || 'none', status: 'upcoming', createdAt: cj.createdAt || Date.now()
+        };
+        await DB.put('events', local);
+        state.events.push(local);
+        addedEvents++;
+      }
+      var gal = null;
+      try { gal = await fetchRemoteGallery(cj.token); } catch (e) {}
+      if (gal && gal.videos) {
+        var existing = {};
+        try { (await DB.listVideos(local.id)).forEach(function (v) { existing[v.id] = true; }); } catch (e) {}
+        for (var j = 0; j < gal.videos.length; j++) {
+          var gv = gal.videos[j];
+          if (!gv || !gv.id || existing[gv.id]) continue;
+          await DB.put('videos', {
+            id: gv.id, eventId: local.id, eventName: local.name, createdAt: gv.createdAt || Date.now(),
+            overlay: local.overlay, mode: gv.mode || 'video', speed: gv.speed || 'normal',
+            mime: gv.mime || 'video/mp4', uploaded: 1, remoteUrl: gv.url
+          });
+          addedVideos++;
+        }
+      }
+    }
+    sortEvents(state.events);
+    return { ok: true, addedEvents: addedEvents, addedVideos: addedVideos, pinChanged: pinChanged };
+  } catch (e) {
+    return { ok: false, reason: 'net' };
+  } finally { syncInFlight = false; }
 }
 async function fetchRemoteGallery(token) {
   var base = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/$/, '');
@@ -2201,7 +2313,16 @@ $('#btn-sync-now').addEventListener('click', async function () {
   if (!state.workerUrl) { toast('Backup is not set up — add the Worker URL in Settings'); return; }
   toast('Syncing…');
   var r = await flushQueue().catch(function () { return { done: 0, pending: 0 }; });
-  toast(r.done > 0 ? 'Uploaded ' + r.done + ' video(s) ✓' : (r.pending > 0 ? r.pending + ' video(s) still waiting — check your connection' : 'Everything is already backed up ✓'));
+  var s = await syncFromCloud().catch(function () { return { ok: false }; });
+  if (s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.pinChanged)) {
+    renderHome(); renderAdminJobs();
+    toast('Synced ✓ — ' + s.addedEvents + ' job(s) and ' + s.addedVideos + ' video(s) pulled from the cloud' + (s.pinChanged ? ' • Admin PIN synced' : ''));
+  } else if (s.ok) {
+    renderHome(); renderAdminJobs();
+    toast(r.done > 0 ? 'Uploaded ' + r.done + ' video(s) ✓ — already in sync' : (r.pending > 0 ? r.pending + ' video(s) still waiting — check your connection' : 'Everything is already backed up and in sync ✓'));
+  } else {
+    toast(r.done > 0 ? 'Uploaded ' + r.done + ' video(s) ✓' : (r.pending > 0 ? r.pending + ' video(s) still waiting — check your connection' : 'Everything is already backed up ✓'));
+  }
 });
 $('#btn-export-all').addEventListener('click', async function () {
   var events = state.events.map(function (ev) {
@@ -2824,7 +2945,16 @@ async function renderGallery() {
     var vid = card.querySelector('video');
     vid.addEventListener('click', function () { if (vid.paused) vid.play(); else vid.pause(); });
     card.querySelector('.sh').addEventListener('click', async function () {
-      var file = blobToFile(ev, v);
+      var file = null;
+      if (v.blob) { file = blobToFile(ev, v); }
+      else if (v.remoteUrl) {
+        try {
+          var r = await fetch(v.remoteUrl);
+          var b = await r.blob();
+          file = new File([b], videoFileName(ev.name, v), { type: b.type || v.mime || 'video/mp4' });
+        } catch (e) { toast('Could not load that video — check your connection'); return; }
+      }
+      if (!file) { toast('That video is not on this device'); return; }
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: 'My 360 video — ' + v.eventName }); bumpStat(ev.id, 'shares'); renderGallery(); } catch (e) {}
       } else { toast('Sharing is not available here — use Save'); }
@@ -3086,6 +3216,9 @@ DB.open().then(async function () {
     show('#scr-welcome');
   }
   flushQueue().catch(function () {});
+  syncFromCloud().then(function (s) {
+    if (s && s.ok && (s.addedEvents > 0 || s.addedVideos > 0)) renderHome();
+  }).catch(function () {});
 }).catch(function () {
   toast('Storage is not available on this browser');
 });
