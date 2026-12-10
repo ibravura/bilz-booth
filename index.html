@@ -596,7 +596,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.20 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.21 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -751,7 +751,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.20 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.21 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -2917,12 +2917,24 @@ function guestCard(item, evName) {
     '<video src="' + src + '" playsinline controls loop preload="metadata"></video>' +
     '<div class="cmeta"><b>' + (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video') + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
-    '<div class="cacts"><button class="dl">⬇ Download</button></div>';
-  card.querySelector('.dl').addEventListener('click', function () {
+    '<div class="cacts"><button class="dl">⬇ Save to Photos</button></div>';
+  card.querySelector('.dl').addEventListener('click', async function () {
+    var btn = this;
+    var ext = item.mime ? fileExt(item.mime) : (src.indexOf('.mp4') !== -1 ? 'mp4' : 'webm');
+    var fname = 'bilz-' + (item.id || 'video') + '.' + ext;
+    try {
+      var res = await fetch(src);
+      var blob = await res.blob();
+      var file = new File([blob], fname, { type: blob.type || item.mime || 'video/mp4' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        toast('In the menu that opens, tap Save Video');
+        await navigator.share({ files: [file], title: 'My 360 video — ' + evName });
+        return;
+      }
+    } catch (e) { /* fall through to the plain download link */ }
     var a = document.createElement('a');
     a.href = src;
-    var ext = item.mime ? fileExt(item.mime) : (src.indexOf('.mp4') !== -1 ? 'mp4' : 'webm');
-    a.download = 'bilz-' + (item.id || 'video') + '.' + ext;
+    a.download = fname;
     document.body.appendChild(a); a.click();
     setTimeout(function () { a.remove(); }, 4000);
   });
