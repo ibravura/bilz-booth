@@ -596,7 +596,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.22 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.23 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -751,7 +751,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.22 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.23 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1426,9 +1426,9 @@ function drawFlower(ctx, x, y, r, petal, center) {
 }
 var FLOWER_SCATTER = (function () {
   var rnd = seededRand(20261207), dots = [], cols = ['#ff4d8d', '#ffd23f', '#00c86f', '#7b5cff', '#ff8a3d', '#00c2cb'];
-  for (var i = 0; i < 70; i++) dots.push({
+  for (var i = 0; i < 40; i++) dots.push({
     x: rnd() * 720, y: rnd() < 0.5 ? rnd() * 150 : 1130 + rnd() * 150,
-    r: 4 + rnd() * 7, c: cols[i % cols.length], a: 0.4 + rnd() * 0.6
+    r: 4 + rnd() * 7, c: cols[i % cols.length], a: 0.25 + rnd() * 0.35
   });
   return dots;
 })();
@@ -1438,12 +1438,34 @@ function drawLogoIn(ctx, cx, cy, maxW, maxH) {
   var s = Math.min(maxW / iw, maxH / ih), w = iw * s, h = ih * s;
   ctx.drawImage(logoImg, cx - w / 2, cy - h / 2, w, h);
 }
+/* v2.23 — draw the logo clipped to a circle, so the rectangular JPEG's
+   white corners never poke out past the medallion (the "square in the
+   circle" Billy saw on the end card). */
+function drawLogoInCircle(ctx, cx, cy, r, maxW, maxH) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  drawLogoIn(ctx, cx, cy, maxW, maxH);
+  ctx.restore();
+}
 /* v2.0 — text that reads on a busy video background: a heavy dark outline
    under the fill colour. Call after setting font + fillStyle. */
 function loudText(ctx, text, x, y) {
   ctx.save();
   ctx.lineJoin = 'round'; ctx.miterLimit = 2;
   ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 8;
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+/* v2.23 — styled event name: a script font, clear but see-through.
+   iOS ships Snell Roundhand / Zapfino; other systems fall back down
+   the cursive stack. Fill stays translucent so the video shows through. */
+var SCRIPT_FONT = "'Snell Roundhand','Brush Script MT','Segoe Script',cursive";
+function scriptText(ctx, text, x, y) {
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 4;
   ctx.strokeText(text, x, y);
   ctx.fillText(text, x, y);
   ctx.restore();
@@ -1478,80 +1500,60 @@ function drawOverlayDesign(ctx, design, name, W, H) {
       ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
     });
     ctx.globalAlpha = 1;
-    drawFlower(ctx, 70, 60, 34, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 650, 60, 34, '#7b5cff', '#ffd23f');
-    drawFlower(ctx, 40, 180, 24, '#ff8a3d', '#ffffff');
-    drawFlower(ctx, 680, 180, 24, '#00c2cb', '#ffffff');
-    drawFlower(ctx, 70, 1000, 28, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 650, 1000, 28, '#00c86f', '#ffd23f');
+    drawFlower(ctx, 70, 60, 26, '#ff4d8d', '#ffd23f');
+    drawFlower(ctx, 650, 60, 26, '#7b5cff', '#ffd23f');
+    drawFlower(ctx, 40, 180, 18, '#ff8a3d', '#ffffff');
+    drawFlower(ctx, 680, 180, 18, '#00c2cb', '#ffffff');
+    drawFlower(ctx, 70, 1000, 22, '#ff4d8d', '#ffd23f');
+    drawFlower(ctx, 650, 1000, 22, '#00c86f', '#ffd23f');
     ctx.fillStyle = '#00c86f';
     ctx.beginPath(); ctx.arc(360, 150, 140, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 10;
+    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(360, 150, 140, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(360, 150, 118, 0, Math.PI * 2); ctx.fill();
-    drawLogoIn(ctx, 360, 150, 200, 140);
-    ctx.fillStyle = 'rgba(11,34,57,0.92)';
+    drawLogoInCircle(ctx, 360, 150, 118, 210, 148);
+    ctx.fillStyle = 'rgba(11,34,57,0.45)';
     ctx.fillRect(0, 1060, 720, 220);
-    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1060, 720, 6);
-    fitFont(ctx, evName, 640, 64, '900', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1060, 720, 3);
+    fitFont(ctx, evName, 640, 68, '400', SCRIPT_FONT);
     ctx.fillStyle = '#ffffff';
-    loudText(ctx, evName, 360, 1140);
-    ctx.font = "700 36px -apple-system, 'Segoe UI', sans-serif";
-    ctx.fillStyle = '#ffd23f';
-    loudText(ctx, 'Bilz Entertainments', 360, 1210);
+    scriptText(ctx, evName, 360, 1170);
   } else if (design === 'garden') {
     // Garden: gold frame, flower garland along the bottom, logo pill top, serif event name.
-    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 14;
-    ctx.strokeRect(10, 10, 700, 1260);
-    ctx.strokeStyle = 'rgba(212,175,55,0.7)'; ctx.lineWidth = 3;
-    ctx.strokeRect(34, 34, 652, 1212);
     var cols = ['#ff4d8d', '#ffd23f', '#ff8a3d', '#7b5cff', '#00c86f'];
-    for (var i = 0; i < 7; i++) drawFlower(ctx, 90 + i * 90, 1205, 26, cols[i % cols.length], '#ffffff');
-    drawFlower(ctx, 60, 110, 30, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 660, 110, 30, '#7b5cff', '#ffd23f');
-    ctx.fillStyle = 'rgba(11,34,57,0.92)';
+    for (var i = 0; i < 7; i++) drawFlower(ctx, 90 + i * 90, 1205, 20, cols[i % cols.length], '#ffffff');
+    drawFlower(ctx, 60, 110, 22, '#ff4d8d', '#ffd23f');
+    drawFlower(ctx, 660, 110, 22, '#7b5cff', '#ffd23f');
+    ctx.fillStyle = 'rgba(11,34,57,0.55)';
     roundRect(ctx, 190, 56, 340, 150, 75); ctx.fill();
     /* v2.0: the HQ logo is a white-background JPEG — give it a white badge
        on the dark pill so it reads as a badge, not a stray white box. */
     ctx.fillStyle = '#ffffff';
     roundRect(ctx, 202, 64, 316, 134, 67); ctx.fill();
     drawLogoIn(ctx, 360, 131, 300, 126);
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.fillRect(34, 1030, 652, 160);
-    fitFont(ctx, evName, 600, 60, '700', "Georgia, 'Times New Roman', serif");
+    fitFont(ctx, evName, 600, 62, '400', SCRIPT_FONT);
     ctx.fillStyle = '#ffd23f';
-    loudText(ctx, evName, 360, 1105);
-    ctx.font = "400 34px Georgia, serif";
-    ctx.fillStyle = '#ffffff';
-    loudText(ctx, 'Bilz Entertainments', 360, 1165);
+    scriptText(ctx, evName, 360, 1110);
   } else { /* tropical */
     // Tropical: bright gradient border, big hibiscus flowers, glowing event name.
-    var g = ctx.createLinearGradient(0, 0, 720, 1280);
-    g.addColorStop(0, '#ff4d8d'); g.addColorStop(0.5, '#ff8a3d'); g.addColorStop(1, '#00c2cb');
-    ctx.strokeStyle = g; ctx.lineWidth = 16;
-    ctx.strokeRect(10, 10, 700, 1260);
-    /* v2.0: dark band behind the bottom text — the old pink glow alone did
-       not read on a busy video background. Drawn before the flowers so
-       they stay visible on top of it. */
-    ctx.fillStyle = 'rgba(11,34,57,0.88)';
+    ctx.fillStyle = 'rgba(11,34,57,0.45)';
     ctx.fillRect(0, 1040, 720, 190);
-    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1040, 720, 6);
-    drawFlower(ctx, 80, 80, 46, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 640, 80, 46, '#ffd23f', '#ff4d8d');
-    drawFlower(ctx, 150, 150, 26, '#ffffff', '#ff8a3d');
-    drawFlower(ctx, 570, 150, 26, '#ffffff', '#7b5cff');
-    drawFlower(ctx, 80, 1150, 40, '#00c86f', '#ffd23f');
-    drawFlower(ctx, 640, 1150, 40, '#ff4d8d', '#ffffff');
+    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1040, 720, 3);
+    drawFlower(ctx, 80, 80, 34, '#ff4d8d', '#ffd23f');
+    drawFlower(ctx, 640, 80, 34, '#ffd23f', '#ff4d8d');
+    drawFlower(ctx, 150, 150, 20, '#ffffff', '#ff8a3d');
+    drawFlower(ctx, 570, 150, 20, '#ffffff', '#7b5cff');
+    drawFlower(ctx, 80, 1150, 30, '#00c86f', '#ffd23f');
+    drawFlower(ctx, 640, 1150, 30, '#ff4d8d', '#ffffff');
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(360, 130, 110, 0, Math.PI * 2); ctx.fill();
-    drawLogoIn(ctx, 360, 130, 190, 130);
-    fitFont(ctx, evName, 620, 64, '900', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(360, 130, 110, 0, Math.PI * 2); ctx.stroke();
+    drawLogoInCircle(ctx, 360, 130, 110, 195, 134);
+    fitFont(ctx, evName, 620, 68, '400', SCRIPT_FONT);
     ctx.fillStyle = '#ffffff';
-    loudText(ctx, evName, 360, 1120);
-    ctx.font = "700 36px -apple-system, 'Segoe UI', sans-serif";
-    ctx.fillStyle = '#ffd23f';
-    loudText(ctx, '✦ Bilz Entertainments ✦', 360, 1195);
+    scriptText(ctx, evName, 360, 1135);
   }
   ctx.restore();
 }
@@ -2448,11 +2450,11 @@ function drawEndCard() {
   ctx.fillStyle = '#0b2239'; ctx.fillRect(0, 0, 720, 1280);
   ctx.fillStyle = '#00c86f';
   ctx.beginPath(); ctx.arc(360, 420, 150, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 10;
+  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.arc(360, 420, 150, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath(); ctx.arc(360, 420, 128, 0, Math.PI * 2); ctx.fill();
-  drawLogoIn(ctx, 360, 420, 240, 160);
+  drawLogoInCircle(ctx, 360, 420, 128, 230, 155);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
   ctx.font = "900 74px -apple-system, 'Segoe UI', sans-serif";
