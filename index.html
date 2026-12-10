@@ -596,7 +596,7 @@
         </div>
         <div class="card">
           <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.23 • Bilz Entertainments • 360 Photo Booth<br>
+          <p class="sub" style="margin-bottom:0">Bilz Booth v2.24 • Bilz Entertainments • 360 Photo Booth<br>
           Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
         </div>
       </div>
@@ -751,7 +751,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.23 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.24 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1605,6 +1605,7 @@ var Music = {
      every tap that leads to a recording (Start event, TAP TO START, Save)
      so the context is already running when startRecording() runs. */
   warm: function () {
+    allowSoundInSilentMode();
     var ac = this.ac();
     if (ac && ac.state === 'suspended') {
       try { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
@@ -1613,6 +1614,20 @@ var Music = {
   },
   stopSrc: function () { if (this._src) { try { this._src.stop(); } catch (e) {} this._src = null; } }
 };
+/* v2.24 — iOS silent switch: Safari mutes <video>/<audio> elements when
+   the phone is on silent, so the finished video played silent even though
+   the song was baked into the file (recording mixes it via Web Audio,
+   which the switch does not mute). iOS 17+ lets the page opt its media
+   out of the silent switch with navigator.audioSession.type='playback'
+   — the same fix that made the Bilz Trimmer play in silent mode. */
+function allowSoundInSilentMode() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (e) {}
+}
+/* Re-assert on every playback start (preview, gallery video, track
+   preview): cheap, and it covers videos built later as HTML strings. */
+document.addEventListener('play', function () { allowSoundInSilentMode(); }, true);
 function buildAudioTrack() {
   // v2.14 — the mic is NEVER recorded: with no song the clip is silent;
   // with a song, only the song is the audio. Venue noise stays out.
@@ -2616,6 +2631,7 @@ async function startRecording() {
    audio. iOS Safari may refuse unmuted autoplay outside a gesture, so
    fall back to muted playback and let a tap on the video unmute it. */
 function playPreviewVideo(pv) {
+  allowSoundInSilentMode();
   pv.muted = false;
   var p = null;
   try { p = pv.play(); } catch (e) { p = null; }

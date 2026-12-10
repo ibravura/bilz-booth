@@ -5,7 +5,7 @@
    one never got picked up. Other assets stay cache-first for offline use.
    If the network is down, the cached shell is still served, so the booth
    keeps working offline at events. */
-var CACHE = 'bilz-booth-v35';
+var CACHE = 'bilz-booth-v36';
 var ASSETS = [
   './', 'index.html', 'manifest.json', 'qr.js', 'sw.js',
   'logo.png', 'bilz-logo-hq.jpg', 'icon-192.png', 'icon-512.png',
