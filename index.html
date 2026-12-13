@@ -341,6 +341,75 @@
   .bookrow>div{min-width:0}
   .btnrow .bigbtn{min-width:0}
   .sharebtn span{min-width:0}
+
+  /* ---- v2.25 H: slick pill buttons, thin borders, Bilz green/navy ---- */
+  .bigbtn{border-radius:999px;border:1.5px solid rgba(255,255,255,.45);box-shadow:0 6px 18px rgba(0,200,111,.35)}
+  .bigbtn.ghost{border:1.5px solid #cfdce8;box-shadow:0 3px 10px rgba(11,34,57,.08)}
+  .bigbtn.navy{border-color:rgba(255,255,255,.25)}
+  .seg{border-radius:999px;border:1px solid var(--line)}
+  .seg button,.seg label{border-radius:999px}
+  .tabs{border-radius:999px;border:1px solid rgba(255,255,255,.18)}
+  .tabs button{border-radius:999px}
+  .evcard .acts button,.rowline .mini,.vcard .acts button,.custcard .cacts button{border-radius:999px;border:1px solid var(--line)}
+  .sharebtn{border-radius:999px;border:1.5px solid rgba(255,255,255,.4)}
+  .sharebtn.dl{border:1.5px solid #cfdce8}
+  .ov{border-width:1.5px;border-radius:18px}
+  .card{border-radius:22px}
+  input[type=text],input[type=date],input[type=password],input[type=url]{border-width:1.5px;border-radius:14px}
+  .pad button{border-radius:999px;border:1px solid rgba(255,255,255,.25)}
+  /* ---- v2.25 J: collapsible info sections ---- */
+  .collapse{background:#fff;border-radius:20px;margin-top:8px;border:1px solid rgba(11,34,57,.05);
+    border-top:3px solid rgba(212,175,55,.55);box-shadow:0 12px 32px rgba(11,34,57,.28);overflow:hidden;flex:0 0 auto}
+  .collapsebtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;
+    padding:15px 16px;font-size:17px;font-weight:900;color:var(--ink)}
+  .collapsebtn .sum{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+  .collapsebtn .chev{flex:0 0 auto;color:var(--muted);font-size:15px;transition:transform .18s}
+  .collapse.open .collapsebtn .chev{transform:rotate(180deg)}
+  .collapsebody{display:none;padding:0 14px 14px}
+  .collapse.open .collapsebody{display:block}
+  .collapse .collapsebody .card{box-shadow:none;border:0;border-top:0;margin-top:0;padding:0}
+  .collapsebody .rowline{box-shadow:none}
+  /* ---- v2.25 A/G: Events two-button + wizard + live preview ---- */
+  .evmode{display:flex;gap:10px;flex:0 0 auto}
+  .evmodebtn{flex:1;padding:16px 8px;border-radius:999px;font-size:17px;font-weight:900;
+    background:rgba(255,255,255,.12);color:#c7d6e4;border:1.5px solid rgba(255,255,255,.25)}
+  .evmodebtn.sel{background:linear-gradient(135deg,var(--green),var(--teal));color:#fff;border-color:rgba(255,255,255,.45);
+    box-shadow:0 8px 22px rgba(0,200,111,.4)}
+  .wizprog{display:flex;gap:6px;margin:12px 0 2px}
+  .wizprog span{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--muted);
+    padding:7px 2px;border-radius:999px;background:#eef2f7;border:1px solid var(--line);white-space:nowrap;overflow:hidden}
+  .wizprog span.on{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff}
+  .wizprog span.done{background:#e8f5ee;color:#0a7a45}
+  .wizstep{display:none}
+  .wizstep.on{display:block}
+  .prevstrip{position:sticky;top:0;z-index:3;display:flex;gap:14px;align-items:center;
+    background:linear-gradient(135deg,#0b2239,#123a5e);border-radius:18px;padding:10px 14px;margin-top:10px;
+    border:1.5px solid rgba(212,175,55,.5)}
+  .prevstrip canvas{width:81px;height:144px;border-radius:10px;background:#1c2733;flex:0 0 auto}
+  .prevstrip .pvmeta{color:#fff;min-width:0}
+  .prevstrip .pvmeta b{display:block;font-size:17px;overflow-wrap:break-word}
+  .prevstrip .pvmeta small{display:block;color:#b9cbdc;font-size:13px;margin-top:3px;line-height:1.5}
+  /* ---- v2.25 P: network signal bar ---- */
+  .netbar{display:inline-flex;align-items:center;gap:7px;background:rgba(11,34,57,.55);color:#fff;
+    font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22)}
+  .netbar .bars{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+  .netbar .bars i{display:block;width:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+  .netbar .bars i:nth-child(1){height:5px}.netbar .bars i:nth-child(2){height:8px}
+  .netbar .bars i:nth-child(3){height:11px}.netbar .bars i:nth-child(4){height:14px}
+  .netbar.lvl4 .bars i{background:var(--green2)}
+  .netbar.lvl3 .bars i:nth-child(-n+3){background:var(--green2)}
+  .netbar.lvl2 .bars i:nth-child(-n+2){background:var(--yellow)}
+  .netbar.lvl1 .bars i:nth-child(1){background:var(--orange)}
+  .netbar.lvl0 .bars i{background:rgba(255,95,109,.75)}
+  .netrow{display:flex;justify-content:flex-end;margin-top:8px;flex:0 0 auto}
+  /* ---- v2.25 O: guest page scrolls, Save button always reachable ---- */
+  #scr-guest{overflow-y:auto;overflow-x:hidden}
+  #scr-guest .wrap{flex:none;min-height:100%}
+  #scr-guest .custgrid{overflow:visible;flex:none}
+  #scr-guest .custgrid.single{grid-template-columns:minmax(0,420px);justify-content:center}
+  .custcard .cacts{position:sticky;bottom:10px;background:#fff;padding-top:8px}
+  .custcard .cacts button{padding:14px 0;font-size:16px}
   @media (max-width:420px){
     .screen{padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
     .tabs button{font-size:13px}
@@ -361,6 +430,7 @@
       <div class="logo"><img src="logo.png" alt="Bilz Entertainments"></div>
       <button class="linkbtn" id="btn-welcome-admin">🔒 Admin</button>
     </div>
+    <div class="netrow"><span class="netbar lvl0" data-netbar></span></div>
     <div class="hero" style="padding:26px 16px;margin-top:14px">
       <h1 style="font-size:32px">🎉 Bilz Booth</h1>
       <p style="font-size:17px">360 photo booth — point, tap, share.</p>
@@ -411,6 +481,7 @@
     <div style="display:flex;gap:8px;margin-top:10px;flex:0 0 auto;align-items:center">
       <span class="modebadge local" id="home-mode-badge">📱 Local mode</span>
       <span class="modebadge" id="home-sync-badge" style="display:none"></span>
+      <span class="netbar lvl0" data-netbar style="margin-left:auto"></span>
     </div>
     <div class="evlist" id="home-evlist"></div>
     <div class="empty hidden" id="home-empty">
@@ -426,8 +497,8 @@
   <div class="pinwrap">
     <div style="text-align:center;color:#fff">
       <div style="font-size:44px">🔒</div>
-      <h2 style="margin:8px 0 0;font-size:26px">Admin PIN</h2>
-      <p style="margin:6px 0 0;opacity:.85;font-size:15px">Enter your 4-digit PIN to open Admin.</p>
+      <h2 style="margin:8px 0 0;font-size:26px" id="pinTitle">Admin PIN</h2>
+      <p style="margin:6px 0 0;opacity:.85;font-size:15px" id="pinSub">Enter your 4-digit PIN to open Admin.</p>
       <p class="warnline hidden" id="pinLockNote" style="margin:6px 0 0;font-size:14px"></p>
     </div>
     <div class="pindots" id="pinDots"><i></i><i></i><i></i><i></i></div>
@@ -435,7 +506,7 @@
       <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
       <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
       <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
-      <button data-k="C">⌫</button><button data-k="0">0</button><button data-k="X">✕</button>
+      <button data-k="C">⌫</button><button data-k="0">0</button><button data-k="X" id="pinCancel">✕</button>
     </div>
   </div>
 </section>
@@ -446,7 +517,7 @@
     <div class="topbar">
       <button class="linkbtn light" id="btn-admin-home">← Home</button>
       <span class="modebadge">🔒 Admin</span>
-      <span></span>
+      <span class="netbar lvl0" data-netbar></span>
     </div>
     <div class="tabs">
       <button class="sel" data-tab="events">Events</button>
@@ -454,103 +525,135 @@
       <button data-tab="settings">Settings</button>
     </div>
 
-    <!-- Admin: Events -->
+    <!-- Admin: Events — v2.25 two big buttons, one open at a time -->
     <div class="adminpanel active" id="tab-events">
       <div class="adminscroll">
+        <div class="evmode">
+          <button class="evmodebtn sel" id="btn-mode-create">✨ Create new event</button>
+          <button class="evmodebtn" id="btn-mode-list">📅 Created events <span id="ev-count"></span></button>
+        </div>
+        <div id="ev-create">
         <div class="card">
           <h2 id="ev-form-title">New event</h2>
-          <p class="sub">Set everything up here. At the venue, guests just tap Start — nothing to change.</p>
-          <div class="frow">
-            <div class="fcol" style="flex:2">
-              <label for="evName">Event name</label>
-              <input type="text" id="evName" placeholder="e.g. Maria's 60th Birthday" autocomplete="off">
+          <p class="sub">Four quick steps. At the venue, guests just tap Start — nothing to change.</p>
+          <div class="prevstrip">
+            <canvas id="ovPreviewStage" width="180" height="320"></canvas>
+            <div class="pvmeta"><b id="pv-name">Your Event</b><small id="pv-meta">Live preview — overlay, name, logo and animation update as you set them.</small></div>
+          </div>
+          <div class="wizprog" id="wizprog">
+            <span data-w="1" class="on">1 · Name &amp; date</span>
+            <span data-w="2">2 · Overlay</span>
+            <span data-w="3">3 · Animation</span>
+            <span data-w="4">4 · Video &amp; music</span>
+          </div>
+          <div class="wizstep on" data-step="1">
+            <div class="frow">
+              <div class="fcol" style="flex:2">
+                <label for="evName">Event name</label>
+                <input type="text" id="evName" placeholder="e.g. Maria's 60th Birthday" autocomplete="off">
+              </div>
+              <div class="fcol" style="flex:1">
+                <label for="evDate">Date</label>
+                <input type="date" id="evDate">
+              </div>
             </div>
-            <div class="fcol" style="flex:1">
-              <label for="evDate">Date</label>
-              <input type="date" id="evDate">
-            </div>
-          </div>
-          <label>Overlay — pick one (built-in flowers, or your uploaded designs)</label>
-          <div class="ovpick" id="ovpick">
-            <button class="ov sel" data-ov="bloom">
-              <span class="thumb"><canvas class="ovthumb" data-design="bloom" width="54" height="96"></canvas></span>
-              <span>Bloom 🌸</span>
-            </button>
-            <button class="ov" data-ov="garden">
-              <span class="thumb"><canvas class="ovthumb" data-design="garden" width="54" height="96"></canvas></span>
-              <span>Garden 🌼</span>
-            </button>
-            <button class="ov" data-ov="tropical">
-              <span class="thumb"><canvas class="ovthumb" data-design="tropical" width="54" height="96"></canvas></span>
-              <span>Tropical 🌺</span>
-            </button>
-          </div>
-          <label>Animation — pick one (drawn over the video, like the overlays)</label>
-          <div class="ovpick" id="animpick">
-            <button class="ov sel" data-anim="none">
-              <span class="thumb" style="font-size:34px;line-height:96px">🚫</span>
-              <span>None</span>
-            </button>
-            <button class="ov" data-anim="hearts">
-              <span class="thumb" style="font-size:34px;line-height:96px">💕</span>
-              <span>Hearts</span>
-            </button>
-            <button class="ov" data-anim="confetti">
-              <span class="thumb" style="font-size:34px;line-height:96px">🎉</span>
-              <span>Confetti</span>
-            </button>
-            <button class="ov" data-anim="sparkles">
-              <span class="thumb" style="font-size:34px;line-height:96px">✨</span>
-              <span>Sparkles</span>
-            </button>
-          </div>
-          <div class="btnrow">
-            <label class="bigbtn ghost" id="btn-ov-pick" for="overlayFile">⬆ Upload your own PNG</label>
-          </div>
-          <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. Your uploads stay on this device.</p>
-          <div id="lenRow">
-            <label>Video length</label>
-            <div class="seg" id="seg-len">
-              <button class="sel green" data-len="15">15 sec</button>
-              <button data-len="25">25 sec</button>
-              <button data-len="30">30 sec</button>
-            </div>
-          </div>
-          <details class="more" id="moreOpts">
-            <summary>More options</summary>
             <label for="evCustomer">Customer name</label>
             <input type="text" id="evCustomer" placeholder="e.g. Maria Efiong" autocomplete="off">
+          </div>
+          <div class="wizstep" data-step="2">
+            <label>Overlay — pick one (built-in flowers, or your uploaded designs)</label>
+            <div class="ovpick" id="ovpick">
+              <button class="ov sel" data-ov="bloom">
+                <span class="thumb"><canvas class="ovthumb" data-design="bloom" width="54" height="96"></canvas></span>
+                <span>Bloom 🌸</span>
+              </button>
+              <button class="ov" data-ov="garden">
+                <span class="thumb"><canvas class="ovthumb" data-design="garden" width="54" height="96"></canvas></span>
+                <span>Garden 🌼</span>
+              </button>
+              <button class="ov" data-ov="tropical">
+                <span class="thumb"><canvas class="ovthumb" data-design="tropical" width="54" height="96"></canvas></span>
+                <span>Tropical 🌺</span>
+              </button>
+            </div>
+            <div class="btnrow">
+              <label class="bigbtn ghost" id="btn-ov-pick" for="overlayFile">⬆ Upload your own PNG</label>
+            </div>
+            <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. Your uploads stay on this device.</p>
+            <div class="collapse" id="col-ovlib">
+              <button class="collapsebtn" type="button">Your overlays <span class="sum" id="col-ovlib-sum"></span><span class="chev">▾</span></button>
+              <div class="collapsebody"><div id="ov-list"></div></div>
+            </div>
+          </div>
+          <div class="wizstep" data-step="3">
+            <label>Animation — pick one (drawn over the video, like the overlays)</label>
+            <div class="ovpick" id="animpick">
+              <button class="ov sel" data-anim="none">
+                <span class="thumb" style="font-size:34px;line-height:96px">🚫</span>
+                <span>None</span>
+              </button>
+              <button class="ov" data-anim="hearts">
+                <span class="thumb" style="font-size:34px;line-height:96px">💕</span>
+                <span>Hearts</span>
+              </button>
+              <button class="ov" data-anim="confetti">
+                <span class="thumb" style="font-size:34px;line-height:96px">🎉</span>
+                <span>Confetti</span>
+              </button>
+              <button class="ov" data-anim="sparkles">
+                <span class="thumb" style="font-size:34px;line-height:96px">✨</span>
+                <span>Sparkles</span>
+              </button>
+            </div>
+            <p class="musicnote">Watch the live preview above — the animation plays there exactly as it will in the video.</p>
+          </div>
+          <div class="wizstep" data-step="4">
+            <div id="lenRow">
+              <label>Video length</label>
+              <div class="seg" id="seg-len">
+                <button class="sel green" data-len="15">15 sec</button>
+                <button data-len="25">25 sec</button>
+                <button data-len="30">30 sec</button>
+              </div>
+            </div>
             <label>Clip</label>
             <div class="seg" id="seg-clip">
               <button class="sel green" data-clip="video">📹 Video</button>
               <button data-clip="loop">🔁 3 sec loop</button>
             </div>
-            <label>Slow-mo</label>
-            <div class="rowline" style="margin-top:0">
-              <div><b>Save videos in slow motion</b><small>Speed-ramp version is saved: normal, then a little fast, then slow in the middle, then fast, then back to normal (video only, no sound). Made in the background — guests never wait for it.</small></div>
-              <button class="switch" id="sw-slowmo" aria-label="Slow-mo on or off"></button>
+            <label>Slow-mo mode</label>
+            <div class="seg" id="seg-slowmo">
+              <button class="sel green" data-slowmo="off">Off</button>
+              <button data-slowmo="slow">Slow only</button>
+              <button data-slowmo="fast-slow">Fast→Slow</button>
+              <button data-slowmo="fast-slow-fast">Fast→Slow→Fast</button>
+              <button data-slowmo="fast-slow-fast-slow">Fast→Slow→Fast→Slow</button>
             </div>
+            <p class="musicnote">Slow-mo version is made in the background after recording (video only, no sound) — guests never wait for it.</p>
             <label>Music (plays in the video)</label>
             <div class="seg" id="seg-music">
               <label id="btn-music-upload" for="trackFile">⬆ Upload MP3</label>
             </div>
             <p class="musicnote" id="musicNote">No music — upload your own MP3 to add a song to the video.</p>
             <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. Saved tracks stay on this device.</p>
-            <div id="trk-list"></div>
-          </details>
+            <div class="collapse" id="col-trklib">
+              <button class="collapsebtn" type="button">Saved tracks <span class="sum" id="col-trklib-sum"></span><span class="chev">▾</span></button>
+              <div class="collapsebody"><div id="trk-list"></div></div>
+            </div>
+          </div>
           <div class="btnrow">
+            <button class="bigbtn ghost hidden" id="btn-wiz-back">← Back</button>
+            <button class="bigbtn" id="btn-wiz-next">Next →</button>
+          </div>
+          <div class="btnrow hidden" id="wiz-save-row">
             <button class="bigbtn ghost" id="btn-ev-clear">Clear</button>
             <button class="bigbtn" id="btn-ev-save">✓ Save event</button>
           </div>
         </div>
-        <div class="card">
-          <h2>Preview on stage</h2>
-          <p class="sub">Tap 👁 Preview on an overlay below to see how it sits on the 720×1280 frame.</p>
-          <canvas id="ovPreviewStage" width="180" height="320"></canvas>
-          <p class="musicnote" id="ovPreviewName" style="text-align:center">No overlay picked yet.</p>
         </div>
-        <div id="ov-list"></div>
-        <div id="admin-evlist"></div>
+        <div id="ev-listwrap" class="hidden">
+          <div id="admin-evlist"></div>
+        </div>
       </div>
     </div>
 
@@ -558,15 +661,17 @@
     <div class="adminpanel" id="tab-jobs">
       <div class="adminscroll">
         <div class="notebar" id="backup-note">📱 <b>Local mode.</b> Videos are stored on this device only. Set up the backup Worker (Admin → Settings) so every video is also saved online and the customer gallery works from anywhere.</div>
-        <div class="card">
-          <h2>Backup</h2>
-          <p class="sub" id="backup-sub">Videos upload to your Cloudflare Worker + R2 bucket when online. Anything recorded offline is queued and sent later.</p>
-          <div class="rowline" style="margin-top:0">
-            <div><b>Backup status</b><small id="backup-status">Not set up yet</small></div>
-            <button class="mini go" id="btn-sync-now">Sync now</button>
-          </div>
-          <div class="btnrow">
-            <button class="bigbtn navy" id="btn-export-all">⬇ Export all jobs (.json)</button>
+        <div class="collapse" id="col-backup">
+          <button class="collapsebtn" type="button">Backup <span class="sum" id="col-backup-sum">Not set up</span><span class="chev">▾</span></button>
+          <div class="collapsebody">
+            <p class="sub" id="backup-sub">Videos upload to your Cloudflare Worker + R2 bucket when online. Anything recorded offline is queued and sent later.</p>
+            <div class="rowline" style="margin-top:0">
+              <div><b>Backup status</b><small id="backup-status">Not set up yet</small></div>
+              <button class="mini go" id="btn-sync-now">Sync now</button>
+            </div>
+            <div class="btnrow">
+              <button class="bigbtn navy" id="btn-export-all">⬇ Export all jobs (.json)</button>
+            </div>
           </div>
         </div>
         <div id="admin-jobslist"></div>
@@ -576,28 +681,35 @@
     <!-- Admin: Settings -->
     <div class="adminpanel" id="tab-settings">
       <div class="adminscroll">
-        <div class="card">
-          <h2>Backup connection</h2>
-          <p class="sub">Your Cloudflare Worker URL (from SETUP.md). Leave empty to stay in local mode.</p>
-          <label for="setWorkerUrl">Worker URL</label>
-          <input type="url" id="setWorkerUrl" placeholder="https://bilz-booth-backup.<name>.workers.dev" autocomplete="off">
-          <label for="setAdminKey">Admin key (Worker secret)</label>
-          <input type="password" id="setAdminKey" placeholder="The ADMIN_KEY you set in Cloudflare" autocomplete="off">
-          <p class="musicnote">The admin key is stored only on this device. It is never put in the app code and never sent to guests.</p>
-          <button class="bigbtn" id="btn-save-conn">✓ Save connection</button>
+        <div class="collapse" id="col-conn">
+          <button class="collapsebtn" type="button">Backup connection <span class="sum" id="col-conn-sum">Not set up</span><span class="chev">▾</span></button>
+          <div class="collapsebody">
+            <p class="sub">Your Cloudflare Worker URL (from SETUP.md). Leave empty to stay in local mode.</p>
+            <label for="setWorkerUrl">Worker URL</label>
+            <input type="url" id="setWorkerUrl" placeholder="https://bilz-booth-backup.<name>.workers.dev" autocomplete="off">
+            <label for="setAdminKey">Admin key (Worker secret)</label>
+            <input type="password" id="setAdminKey" placeholder="The ADMIN_KEY you set in Cloudflare" autocomplete="off">
+            <p class="musicnote">The admin key is stored only on this device. It is never put in the app code and never sent to guests.</p>
+            <button class="bigbtn" id="btn-save-conn">✓ Save connection</button>
+          </div>
         </div>
-        <div class="card">
-          <h2>Change Admin PIN</h2>
-          <p class="sub">The PIN protects Admin, event setup and deleting jobs.</p>
-          <p class="warnline hidden" id="pinDefaultWarn">⚠ Your PIN is still the default — change it for security.</p>
-          <label for="setPinNew">New 4-digit PIN</label>
-          <input type="password" id="setPinNew" placeholder="e.g. 4821" maxlength="4" inputmode="numeric" autocomplete="off">
-          <button class="bigbtn" id="btn-save-pin">✓ Change PIN</button>
+        <div class="collapse" id="col-pin">
+          <button class="collapsebtn" type="button">Change Admin PIN <span class="sum" id="col-pin-sum"></span><span class="chev">▾</span></button>
+          <div class="collapsebody">
+            <p class="sub">The PIN protects the app at launch, Admin, event setup and deleting jobs.</p>
+            <p class="warnline hidden" id="pinDefaultWarn">⚠ Your PIN is still the default — change it for security.</p>
+            <label for="setPinNew">New 4-digit PIN</label>
+            <input type="password" id="setPinNew" placeholder="e.g. 4821" maxlength="4" inputmode="numeric" autocomplete="off">
+            <button class="bigbtn" id="btn-save-pin">✓ Change PIN</button>
+          </div>
         </div>
-        <div class="card">
-          <h2>About</h2>
-          <p class="sub" style="margin-bottom:0">Bilz Booth v2.24 • Bilz Entertainments • 360 Photo Booth<br>
-          Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
+        <div class="collapse" id="col-about">
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.25</span><span class="chev">▾</span></button>
+          <div class="collapsebody">
+            <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.25 • Bilz Entertainments • 360 Photo Booth<br>
+            Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
+          </div>
         </div>
       </div>
     </div>
@@ -633,6 +745,7 @@
     </div>
     <div class="startwrap" id="startWrap">
       <div class="capmeta"><b id="cap-event-name">Event</b> • <span id="cap-event-date"></span></div>
+      <div><span class="netbar lvl0" data-netbar></span></div>
       <div class="locknote" id="cap-lock-note">🔒 Settings locked by Admin — just tap Start</div>
     </div>
   </div>
@@ -723,7 +836,7 @@
 </section>
 
 <!-- ============ CUSTOMER GALLERY (?g=token) / GUEST VIDEO (?v=) ============ -->
-<section class="screen cust" id="scr-guest">
+<section class="screen cust scroll" id="scr-guest">
   <div class="wrap">
     <div class="custhead">
       <img src="logo.png" alt="Bilz Entertainments">
@@ -751,7 +864,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.24 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.25 — Admin events, custom overlays/music, backup, token galleries ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -762,7 +875,8 @@ var state = {
   adminUnlocked: false, pinTarget: 'admin', pinBuf: '',
   pinAfter: null, pinReturn: '#scr-home',
   events: [], eventsLoaded: false, activeEvent: null,
-  overlay: 'bloom', clip: 'video', length: 15, slowmo: false, music: 'none', animation: 'none',
+  overlay: 'bloom', clip: 'video', length: 15, slowmo: false, slowmoMode: 'off', music: 'none', animation: 'none',
+  appUnlocked: false, wizStep: 1, evMode: 'create',
   editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
   facing: 'user',
@@ -774,6 +888,7 @@ var state = {
 var stageCanvas = $('#stageCanvas'), stageCtx = stageCanvas.getContext('2d');
 var camVideo = $('#camVideo');
 var logoImg = new Image(); logoImg.src = 'bilz-logo-hq.jpg';
+var fanImg = new Image(); fanImg.src = 'logo.png'; /* transparent logo — fan mark cropped for the medallion (v2.25 L) */
 var drawRaf = null;
 
 /* ---------- helpers ---------- */
@@ -826,6 +941,27 @@ function singleVideoLink(ev, v) { return location.origin + location.pathname.rep
 function clipSeconds() { return state.activeEvent && state.activeEvent.clip === 'loop' ? 3 : (state.activeEvent ? state.activeEvent.length : 15); }
 function modeBadgeText(ev) { return ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video'; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+/* v2.25 J — collapsible Admin sections: tap the button to show/hide. */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('.collapsebtn') : null;
+  if (b && b.parentElement) b.parentElement.classList.toggle('open');
+});
+function setCollapseSummary(id, text) {
+  var el = document.getElementById(id + '-sum');
+  if (el) el.textContent = text;
+}
+/* v2.25 I — slow-mo preset modes. ev.slowmo stays as a boolean for
+   compatibility (publish/sync/labels); slowmoMode carries the preset. */
+var SLOWMO_MODES = { off: 'Off', slow: 'Slow only', 'fast-slow': 'Fast→Slow', 'fast-slow-fast': 'Fast→Slow→Fast', 'fast-slow-fast-slow': 'Fast→Slow→Fast→Slow' };
+function slowmoModeOf(ev) {
+  if (!ev) return 'off';
+  if (ev.slowmoMode && SLOWMO_MODES[ev.slowmoMode]) return ev.slowmoMode;
+  return ev.slowmo ? 'fast-slow-fast' : 'off'; /* legacy events used the old ramp */
+}
+function slowmoLabel(ev) {
+  var m = slowmoModeOf(ev);
+  return m === 'off' ? '' : '🐢 ' + SLOWMO_MODES[m];
+}
 function beep(freq, dur) {
   try {
     /* v2.0: beeps use the shared Music AudioContext, so they share the
@@ -1241,9 +1377,10 @@ function renderOverlayList() {
   var box = $('#ov-list'); if (!box) return;
   box.innerHTML = '';
   var ids = Object.keys(CustomOverlays.cache);
-  var h = document.createElement('div');
-  h.className = 'card';
-  h.innerHTML = '<h2>Your overlays (' + ids.length + ')</h2><p class="sub">Tap Preview to see it on the stage. Pick it in the overlay row above — it records into the video like the built-in ones.</p>';
+  setCollapseSummary('col-ovlib', ids.length + ' saved');
+  var h = document.createElement('p');
+  h.className = 'musicnote';
+  h.textContent = 'Tap Preview to pick one and see it in the live preview — it records into the video like the built-in ones.';
   box.appendChild(h);
   if (!ids.length) {
     var e = document.createElement('div');
@@ -1268,26 +1405,11 @@ function renderOverlayList() {
   });
 }
 function previewOverlay(id) {
-  var cv = $('#ovPreviewStage'); if (!cv) return;
-  var ctx = cv.getContext('2d');
-  var W = cv.width, H = cv.height;
-  var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#123a5e'); g.addColorStop(1, '#0b2239');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#c8a06a';
-  ctx.beginPath(); ctx.arc(W / 2, H * 0.42, 24, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(W / 2 - 50, H); ctx.quadraticCurveTo(W / 2, H * 0.55, W / 2 + 50, H); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('SAMPLE VIDEO', W / 2, H * 0.72);
-  var o = id ? CustomOverlays.cache[id] : null;
-  var note = $('#ovPreviewName');
-  if (o && o.img) {
-    ctx.drawImage(o.img, 0, 0, W, H);
-    if (note) note.textContent = o.name + ' — ' + o.width + '×' + o.height + (o.width === 720 && o.height === 1280 ? ' ✓ exact size' : ' (stretched to fit 720×1280)');
-  } else if (note) {
-    note.textContent = 'Pick an overlay below to preview it here.';
+  if (id) {
+    state.overlay = 'custom:' + id;
+    $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
   }
+  updateLivePreview();
 }
 
 /* ================= CUSTOM MUSIC (v1.3) — MP3 library, stored on device =================
@@ -1374,9 +1496,10 @@ function renderMusicList() {
   var box = $('#trk-list'); if (!box) return;
   box.innerHTML = '';
   var ids = Object.keys(CustomMusic.cache);
-  var h = document.createElement('div');
-  h.className = 'card';
-  h.innerHTML = '<h2>Your tracks (' + ids.length + ')</h2><p class="sub">Tap ▶ to hear one. Tap a track in the music row above to play it in the video — tap it again to remove it.</p>';
+  setCollapseSummary('col-trklib', ids.length + ' saved');
+  var h = document.createElement('p');
+  h.className = 'musicnote';
+  h.textContent = 'Tap ▶ to hear one. Tap a track in the music row above to play it in the video — tap it again to remove it.';
   box.appendChild(h);
   if (!ids.length) {
     var e = document.createElement('div');
@@ -1457,17 +1580,46 @@ function loudText(ctx, text, x, y) {
   ctx.fillText(text, x, y);
   ctx.restore();
 }
-/* v2.23 — styled event name: a script font, clear but see-through.
+/* v2.25 M — event name bigger and more styled: large script, clear but
+   see-through, soft dark outline + gold glow so it reads on any video.
    iOS ships Snell Roundhand / Zapfino; other systems fall back down
-   the cursive stack. Fill stays translucent so the video shows through. */
+   the cursive stack. */
 var SCRIPT_FONT = "'Snell Roundhand','Brush Script MT','Segoe Script',cursive";
 function scriptText(ctx, text, x, y) {
   ctx.save();
-  ctx.globalAlpha = 0.92;
+  ctx.globalAlpha = 0.96;
   ctx.lineJoin = 'round'; ctx.miterLimit = 2;
-  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 4;
+  ctx.shadowColor = 'rgba(212,175,55,0.65)'; ctx.shadowBlur = 14;
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 6;
   ctx.strokeText(text, x, y);
+  ctx.shadowBlur = 0;
   ctx.fillText(text, x, y);
+  ctx.restore();
+}
+/* v2.25 L — logo medallion: SAME outer size as before, but the words are
+   real text under the fan mark (the baked-in tiny text blurred), the disc
+   is translucent navy (no white circle) and the whole medallion is
+   see-through so the video shows through. Fan mark cropped from the
+   transparent logo.png (green fan at x136 y124 w192 h208 of 1170×458). */
+function drawMedallion(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(11,34,57,0.55)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(212,175,55,0.9)'; ctx.lineWidth = Math.max(2, r * 0.03); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  if (fanImg.complete && fanImg.naturalWidth) {
+    var fanH = r * 1.02, fanW = fanH * (192 / 208);
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(fanImg, 136, 124, 192, 208, cx - fanW / 2, cy - r * 0.72, fanW, fanH);
+    ctx.globalAlpha = 1;
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,255,255,0.96)';
+  fitFont(ctx, 'Bilz', r * 1.5, r * 0.36, '900', "-apple-system, 'Segoe UI', sans-serif");
+  ctx.fillText('Bilz', cx, cy + r * 0.48);
+  ctx.fillStyle = 'rgba(255,210,63,0.95)';
+  fitFont(ctx, 'Entertainments', r * 1.72, r * 0.21, '800', "-apple-system, 'Segoe UI', sans-serif");
+  ctx.fillText('Entertainments', cx, cy + r * 0.76);
   ctx.restore();
 }
 function fitFont(ctx, text, maxW, basePx, weight, family) {
@@ -1506,17 +1658,11 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     drawFlower(ctx, 680, 180, 18, '#00c2cb', '#ffffff');
     drawFlower(ctx, 70, 1000, 22, '#ff4d8d', '#ffd23f');
     drawFlower(ctx, 650, 1000, 22, '#00c86f', '#ffd23f');
-    ctx.fillStyle = '#00c86f';
-    ctx.beginPath(); ctx.arc(360, 150, 140, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(360, 150, 140, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(360, 150, 118, 0, Math.PI * 2); ctx.fill();
-    drawLogoInCircle(ctx, 360, 150, 118, 210, 148);
+    drawMedallion(ctx, 360, 150, 140);
     ctx.fillStyle = 'rgba(11,34,57,0.45)';
     ctx.fillRect(0, 1060, 720, 220);
     ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1060, 720, 3);
-    fitFont(ctx, evName, 640, 68, '400', SCRIPT_FONT);
+    fitFont(ctx, evName, 660, 94, '400', SCRIPT_FONT);
     ctx.fillStyle = '#ffffff';
     scriptText(ctx, evName, 360, 1170);
   } else if (design === 'garden') {
@@ -1525,14 +1671,8 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     for (var i = 0; i < 7; i++) drawFlower(ctx, 90 + i * 90, 1205, 20, cols[i % cols.length], '#ffffff');
     drawFlower(ctx, 60, 110, 22, '#ff4d8d', '#ffd23f');
     drawFlower(ctx, 660, 110, 22, '#7b5cff', '#ffd23f');
-    ctx.fillStyle = 'rgba(11,34,57,0.55)';
-    roundRect(ctx, 190, 56, 340, 150, 75); ctx.fill();
-    /* v2.0: the HQ logo is a white-background JPEG — give it a white badge
-       on the dark pill so it reads as a badge, not a stray white box. */
-    ctx.fillStyle = '#ffffff';
-    roundRect(ctx, 202, 64, 316, 134, 67); ctx.fill();
-    drawLogoIn(ctx, 360, 131, 300, 126);
-    fitFont(ctx, evName, 600, 62, '400', SCRIPT_FONT);
+    drawMedallion(ctx, 360, 138, 96);
+    fitFont(ctx, evName, 660, 90, '400', SCRIPT_FONT);
     ctx.fillStyle = '#ffd23f';
     scriptText(ctx, evName, 360, 1110);
   } else { /* tropical */
@@ -1546,12 +1686,8 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     drawFlower(ctx, 570, 150, 20, '#ffffff', '#7b5cff');
     drawFlower(ctx, 80, 1150, 30, '#00c86f', '#ffd23f');
     drawFlower(ctx, 640, 1150, 30, '#ff4d8d', '#ffffff');
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(360, 130, 110, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(360, 130, 110, 0, Math.PI * 2); ctx.stroke();
-    drawLogoInCircle(ctx, 360, 130, 110, 195, 134);
-    fitFont(ctx, evName, 620, 68, '400', SCRIPT_FONT);
+    drawMedallion(ctx, 360, 130, 110);
+    fitFont(ctx, evName, 660, 94, '400', SCRIPT_FONT);
     ctx.fillStyle = '#ffffff';
     scriptText(ctx, evName, 360, 1135);
   }
@@ -1614,7 +1750,7 @@ var Music = {
   },
   stopSrc: function () { if (this._src) { try { this._src.stop(); } catch (e) {} this._src = null; } }
 };
-/* v2.24 — iOS silent switch: Safari mutes <video>/<audio> elements when
+/* v2.25 — iOS silent switch: Safari mutes <video>/<audio> elements when
    the phone is on silent, so the finished video played silent even though
    the song was baked into the file (recording mixes it via Web Audio,
    which the switch does not mute). iOS 17+ lets the page opt its media
@@ -1671,7 +1807,7 @@ async function publishEvent(ev) {
   var res = await workerFetch('/api/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
-    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, clip: ev.clip, animation: ev.animation || 'none', createdAt: ev.createdAt } })
+    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
 }
@@ -1773,7 +1909,7 @@ async function syncFromCloud() {
         local = {
           id: cj.id || uid(), token: cj.token, name: cj.name || 'Event', date: cj.date || todayISO(),
           customer: cj.customer || '', overlay: cj.overlay || 'bloom', clip: cj.clip || 'video',
-          length: cj.length || 15, slowmo: !!cj.slowmo, music: 'none', musicFileName: '',
+          length: cj.length || 15, slowmo: !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off'), slowmoMode: cj.slowmoMode || (cj.slowmo ? 'fast-slow-fast' : 'off'), music: 'none', musicFileName: '',
           animation: cj.animation || 'none', status: 'upcoming', createdAt: cj.createdAt || Date.now()
         };
         await DB.put('events', local);
@@ -1825,18 +1961,23 @@ async function updateBackupUI() {
     note.className = 'notebar';
     note.innerHTML = '📱 <b>Local mode.</b> Videos are stored on this device only. Set up the backup Worker (Admin → Settings) so every video is also saved online and the customer gallery works from anywhere.';
     sub.textContent = 'Not set up yet — ' + all.length + ' video(s) on this device.';
+    setCollapseSummary('col-backup', 'Local mode');
+    setCollapseSummary('col-conn', 'Not set up');
     return;
   }
+  setCollapseSummary('col-conn', 'Connected');
   $('#home-mode-badge').textContent = '☁️ Backup on';
   $('#home-mode-badge').className = 'modebadge backed';
   badge.style.display = 'inline-block';
   if (pending > 0) {
+    setCollapseSummary('col-backup', pending + ' waiting to upload');
     badge.textContent = '⏳ ' + pending + ' video(s) waiting to upload';
     badge.className = 'modebadge pending';
     note.className = 'notebar';
     note.innerHTML = '⏳ <b>' + pending + ' video(s) waiting to upload.</b> They send automatically when this device is online. Tap Sync now to retry.';
     sub.textContent = backed + ' backed up • ' + pending + ' pending.';
   } else {
+    setCollapseSummary('col-backup', 'On — all backed up');
     badge.textContent = '✓ All videos backed up';
     badge.className = 'modebadge ok';
     note.className = 'notebar ok';
@@ -1882,7 +2023,7 @@ async function renderHome() {
       '<div class="t"><div><b>' + esc(ev.name) + '</b>' +
       '<div class="meta">' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') +
       '<br>' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
-      (ev.slowmo ? ' • 🐢 Slow-mo' : '') + ' • ' + n + ' video(s)</div></div>' +
+      (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') + ' • ' + n + ' video(s)</div></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span></div>' +
       '<div class="acts">' +
       '<button class="go">▶ Start event</button>' +
@@ -1905,7 +2046,7 @@ function startEvent(ev) {
   if (ev.status !== 'done') { ev.status = 'active'; saveEvent(ev).catch(function () {}); }
   $('#cap-event-name').textContent = ev.name;
   $('#cap-event-date').textContent = fmtDate(ev.date);
-  $('#cap-mode-badge').textContent = modeBadgeText(ev) + (ev.slowmo ? ' • 🐢' : '');
+  $('#cap-mode-badge').textContent = modeBadgeText(ev) + (slowmoLabel(ev) ? ' • 🐢' : '');
   show('#scr-capture');
   startCaptureScreen();
 }
@@ -1913,13 +2054,24 @@ function startEvent(ev) {
 /* ---------- PIN ---------- */
 /* pinShow(after, ret): show the PIN screen. On a correct PIN, run `after`
    (operator-lock exit) or open Admin (default). ✕ goes to `ret` (default home). */
-function pinShow(after, ret) {
+function pinShow(after, ret, gate) {
   state.pinAfter = (typeof after === 'function') ? after : null;
   state.pinReturn = ret || '#scr-home';
   state.pinBuf = '';
   $$('#pinDots i').forEach(function (d) { d.classList.remove('f'); });
+  /* v2.25 F — launch gate: same PIN, no ✕ escape, app wording. */
+  $('#pinTitle').textContent = gate ? 'Bilz Booth' : 'Admin PIN';
+  $('#pinSub').textContent = gate ? 'Enter your PIN to open the app.' : 'Enter your 4-digit PIN to open Admin.';
+  $('#pinCancel').style.visibility = gate ? 'hidden' : 'visible';
   show('#scr-pin');
   pinNoteLock();
+}
+/* Once the launch PIN is in, Admin opens freely while the app stays open
+   (no re-lock). The capture/gallery exit keeps its own PIN gate so guests
+   cannot leave a running event. */
+function adminEntry(tab, editId, ret) {
+  if (state.appUnlocked || state.adminUnlocked) { state.adminUnlocked = true; openAdmin(tab, editId); }
+  else pinShow(function () { state.appUnlocked = true; state.adminUnlocked = true; openAdmin(tab, editId); }, ret);
 }
 /* Operator lock: ask for the Admin PIN, then run `afterFn`.
    `returnScreen` is where ✕ goes if the operator backs out. */
@@ -1948,17 +2100,16 @@ $('#pinPad').addEventListener('click', async function (e) {
 });
 /* ---------- Welcome (v1.6) ---------- */
 $('#btn-welcome-new').addEventListener('click', function () {
-  // PIN-gated, then straight to a fresh new-event form.
-  pinShow(function () { state.adminUnlocked = true; clearEventForm(); openAdmin('events'); }, '#scr-welcome');
+  if (state.appUnlocked || state.adminUnlocked) { state.adminUnlocked = true; clearEventForm(); openAdmin('events'); setEvMode('create'); }
+  else pinShow(function () { state.appUnlocked = true; state.adminUnlocked = true; clearEventForm(); openAdmin('events'); setEvMode('create'); }, '#scr-welcome');
 });
 $('#btn-welcome-events').addEventListener('click', function () { renderHome(); show('#scr-home'); });
-$('#btn-welcome-admin').addEventListener('click', function () { pinShow(null, '#scr-welcome'); });
+$('#btn-welcome-admin').addEventListener('click', function () { adminEntry('events', null, '#scr-welcome'); });
 $('#btn-home-welcome').addEventListener('click', function () { show('#scr-welcome'); });
-$('#btn-home-admin').addEventListener('click', function () { pinShow(null, '#scr-home'); });
+$('#btn-home-admin').addEventListener('click', function () { adminEntry('events', null, '#scr-home'); });
 $('#btn-admin-home').addEventListener('click', function () {
-  state.adminUnlocked = false;
+  /* v2.25 F: no re-lock while the app stays open. */
   renderHome(); show('#scr-welcome');
-  toast('Admin locked');
 });
 /* ---------- Dashboard (v1.7) — real numbers only, never invented ----------
    Counts come from the events store + the videos store on this device.
@@ -1988,22 +2139,22 @@ async function renderDashboard() {
   var next = upcoming.slice().sort(function (a, b) { return (a.date || '') < (b.date || '') ? -1 : 1; })[0];
   if (next) {
     dashRow('Next up: ' + next.name, fmtDate(next.date) + (next.customer ? ' • ' + next.customer : '') + ' • ' + overlayLabel(next.overlay), 'Edit', function () {
-      pinShow(function () { state.adminUnlocked = true; openAdmin('events', next.id); }, '#scr-dashboard');
+      adminEntry('events', next.id, '#scr-dashboard');
     });
   } else {
     dashRow('No upcoming events', 'Set one up from the welcome page.', 'New event', function () {
-      pinShow(function () { state.adminUnlocked = true; clearEventForm(); openAdmin('events'); }, '#scr-dashboard');
+      if (state.appUnlocked) { state.adminUnlocked = true; clearEventForm(); openAdmin('events'); setEvMode('create'); } else pinShow(function () { state.appUnlocked = true; state.adminUnlocked = true; clearEventForm(); openAdmin('events'); setEvMode('create'); }, '#scr-dashboard');
     });
   }
   dashRow('Upcoming events', upcoming.length + ' event(s) coming up', 'View', function () { renderHome(); show('#scr-home'); });
   dashRow('Past events', past.length + ' completed or past event(s)', 'View', function () { renderHome(); show('#scr-home'); });
   if (state.workerUrl) {
     dashRow('Backup status', pending > 0 ? 'Backup on — ' + backed + ' backed up, ' + pending + ' waiting to upload.' : 'Backup on — every video is backed up.', pending > 0 ? 'Sync now' : '', function () {
-      pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
+      adminEntry('jobs', null, '#scr-dashboard');
     });
   } else {
     dashRow('Backup status', 'Local mode — videos live on this device only. Set up the Cloudflare backup in Admin → Settings.', 'Set up', function () {
-      pinShow(function () { state.adminUnlocked = true; openAdmin('settings'); }, '#scr-dashboard');
+      adminEntry('settings', null, '#scr-dashboard');
     });
   }
   if (navigator.storage && navigator.storage.estimate) {
@@ -2024,20 +2175,22 @@ $('#btn-welcome-dash').addEventListener('click', function () { renderDashboard()
    tappable via dashRow; the tiles were the missing piece. */
 $('#tile-events').addEventListener('click', function () { renderHome(); show('#scr-home'); });
 $('#tile-videos').addEventListener('click', function () {
-  pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
+  adminEntry('jobs', null, '#scr-dashboard');
 });
 $('#tile-backed').addEventListener('click', function () {
-  pinShow(function () { state.adminUnlocked = true; openAdmin('jobs'); }, '#scr-dashboard');
+  adminEntry('jobs', null, '#scr-dashboard');
 });
 $('#btn-dash-home').addEventListener('click', function () { show('#scr-welcome'); });
-$('#btn-dash-admin').addEventListener('click', function () { pinShow(null, '#scr-dashboard'); });
+$('#btn-dash-admin').addEventListener('click', function () { adminEntry('events', null, '#scr-dashboard'); });
 
 /* ---------- Admin ---------- */
 function openAdmin(tab, editId) {
-  if (!state.adminUnlocked) { pinShow(); return; }
+  if (!state.adminUnlocked && !state.appUnlocked) { pinShow(); return; }
+  state.adminUnlocked = true;
   show('#scr-admin');
   switchAdminTab(tab || 'events');
-  if (editId) loadEventIntoForm(editId);
+  if (editId) { loadEventIntoForm(editId); setEvMode('create'); }
+  updateLivePreview();
   renderAdminEvents();
   renderAdminJobs();
   renderOverlayPicker();
@@ -2053,6 +2206,75 @@ function switchAdminTab(tab) {
   $$('#scr-admin .adminpanel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + tab); });
   if (tab === 'jobs') { renderAdminJobs(); updateBackupUI(); }
   if (tab === 'events') renderAdminEvents();
+}
+/* v2.25 A — Events tab: two big buttons, one panel open at a time. */
+function setEvMode(mode) {
+  state.evMode = mode;
+  $('#btn-mode-create').classList.toggle('sel', mode === 'create');
+  $('#btn-mode-list').classList.toggle('sel', mode === 'list');
+  $('#ev-create').classList.toggle('hidden', mode !== 'create');
+  $('#ev-listwrap').classList.toggle('hidden', mode !== 'list');
+  if (mode === 'list') renderAdminEvents();
+  if (mode === 'create') updateLivePreview();
+}
+$('#btn-mode-create').addEventListener('click', function () { setEvMode('create'); });
+$('#btn-mode-list').addEventListener('click', function () { setEvMode('list'); });
+/* v2.25 A — create-event wizard: Name & date → Overlay → Animation → Video & music. */
+function wizGo(n) {
+  state.wizStep = Math.max(1, Math.min(4, n));
+  $$('.wizstep').forEach(function (el) { el.classList.toggle('on', +el.dataset.step === state.wizStep); });
+  $$('#wizprog span').forEach(function (el) {
+    var w = +el.dataset.w;
+    el.classList.toggle('on', w === state.wizStep);
+    el.classList.toggle('done', w < state.wizStep);
+  });
+  $('#btn-wiz-back').classList.toggle('hidden', state.wizStep === 1);
+  $('#btn-wiz-next').classList.toggle('hidden', state.wizStep === 4);
+  $('#wiz-save-row').classList.toggle('hidden', state.wizStep !== 4);
+  updateLivePreview();
+}
+$('#btn-wiz-next').addEventListener('click', function () {
+  if (state.wizStep === 1 && !$('#evName').value.trim()) { toast('Give the event a name first'); $('#evName').focus(); return; }
+  wizGo(state.wizStep + 1);
+});
+$('#btn-wiz-back').addEventListener('click', function () { wizGo(state.wizStep - 1); });
+/* v2.25 G — live preview while creating: overlay, event name, logo and
+   animation update as parameters change. Animation runs on rAF only
+   while the create panel is on screen. */
+var previewRaf = null;
+function drawLivePreview(now) {
+  var cv = $('#ovPreviewStage'); if (!cv) return;
+  var ctx = cv.getContext('2d');
+  var W = cv.width, H = cv.height;
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#33475e'); g.addColorStop(1, '#1c2733');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#c8a06a';
+  ctx.beginPath(); ctx.arc(W / 2, H * 0.44, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(W / 2 - 46, H); ctx.quadraticCurveTo(W / 2, H * 0.58, W / 2 + 46, H); ctx.closePath(); ctx.fill();
+  var name = ($('#evName').value || '').trim() || 'Your Event';
+  drawOverlay(ctx, state.overlay, name, W, H);
+  drawAnimation(ctx, state.animation, now || Date.now(), W, H);
+  var pn = $('#pv-name'); if (pn) pn.textContent = name;
+  var pm = $('#pv-meta');
+  if (pm) pm.textContent = overlayLabel(state.overlay) + ' • ' + animationLabel(state.animation) +
+    ' • ' + (state.clip === 'loop' ? '3 sec loop' : state.length + ' sec') +
+    (state.slowmoMode !== 'off' ? ' • ' + SLOWMO_MODES[state.slowmoMode] : '') +
+    (state.music && state.music !== 'none' ? ' • ♪ music' : '');
+}
+function updateLivePreview() {
+  drawLivePreview(Date.now());
+  var wantLoop = state.animation && state.animation !== 'none' &&
+    $('#scr-admin').classList.contains('active') && state.evMode === 'create';
+  if (wantLoop && !previewRaf) {
+    var loop = function () {
+      previewRaf = null;
+      if (!$('#scr-admin').classList.contains('active') || state.evMode !== 'create' || state.animation === 'none') return;
+      drawLivePreview(Date.now());
+      previewRaf = requestAnimationFrame(loop);
+    };
+    previewRaf = requestAnimationFrame(loop);
+  }
 }
 $$('#scr-admin .tabs button').forEach(function (b) {
   b.addEventListener('click', function () { switchAdminTab(b.dataset.tab); });
@@ -2075,26 +2297,34 @@ $('#ovpick').addEventListener('click', function (e) {
   $$('#ovpick .ov').forEach(function (x) { x.classList.remove('sel'); });
   b.classList.add('sel');
   state.overlay = b.dataset.ov;
+  updateLivePreview();
 });
 $('#animpick').addEventListener('click', function (e) {
   var b = e.target.closest('.ov'); if (!b) return;
   $$('#animpick .ov').forEach(function (x) { x.classList.remove('sel'); });
   b.classList.add('sel');
   state.animation = b.dataset.anim;
+  updateLivePreview();
 });
 var thumbTimer = null;
 $('#evName').addEventListener('input', function () {
   clearTimeout(thumbTimer);
-  thumbTimer = setTimeout(renderThumbs, 250);
+  thumbTimer = setTimeout(function () { renderThumbs(); updateLivePreview(); }, 200);
 });
 segWire('#seg-clip', 'clip', function () {
   $('#lenRow').classList.toggle('hidden', state.clip === 'loop');
+  updateLivePreview();
 });
-segWire('#seg-len', 'length', function (b) { state.length = parseInt(b.dataset.len, 10); });
+segWire('#seg-len', 'length', function (b) { state.length = parseInt(b.dataset.len, 10); updateLivePreview(); });
+segWire('#seg-slowmo', 'slowmoMode', function () {
+  state.slowmo = state.slowmoMode !== 'off';
+  updateLivePreview();
+});
 segWire('#seg-music', 'music', function () {
   Music.warm();
   if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
   updateMusicNote();
+  updateLivePreview();
 }, 'none');
 function updateMusicNote() {
   var el = $('#musicNote');
@@ -2154,10 +2384,6 @@ $('#trackFile').addEventListener('change', async function () {
     toast('Track saved ✓ — selected for this event');
   } catch (e) { toast('Could not read that audio file'); }
 });
-$('#sw-slowmo').addEventListener('click', function () {
-  state.slowmo = !state.slowmo;
-  this.classList.toggle('on', state.slowmo);
-});
 /* Fill the event form from an event object (edit). */
 function applyEventToForm(ev) {
   $('#evName').value = ev.name;
@@ -2168,7 +2394,8 @@ function applyEventToForm(ev) {
   if (state.overlay.indexOf('custom:') === 0 && !CustomOverlays.cache[state.overlay.slice(7)]) state.overlay = 'bloom';
   state.clip = ev.clip || 'video';
   state.length = ev.length || 15;
-  state.slowmo = !!ev.slowmo;
+  state.slowmoMode = slowmoModeOf(ev);
+  state.slowmo = state.slowmoMode !== 'off';
   state.music = (ev.music === 'file') ? 'none' : (ev.music || 'none');
   if (state.music !== 'none' && state.music.indexOf('track:') !== 0) state.music = 'none'; // legacy built-in loop — plays silent now
   if (state.music.indexOf('track:') === 0 && !CustomMusic.cache[state.music.slice(6)]) state.music = 'none';
@@ -2177,12 +2404,11 @@ function applyEventToForm(ev) {
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === state.music); });
-  var more = $('#moreOpts');
-  if (more) more.open = !!(ev.customer || (ev.clip && ev.clip !== 'video') || ev.slowmo || (state.music && state.music !== 'none'));
-  $('#sw-slowmo').classList.toggle('on', state.slowmo);
+  $$('#seg-slowmo button').forEach(function (x) { x.classList.toggle('sel', x.dataset.slowmo === state.slowmoMode); });
   $('#lenRow').classList.toggle('hidden', state.clip === 'loop');
   updateMusicNote();
   renderThumbs();
+  wizGo(1);
 }
 function loadEventIntoForm(id) {
   var ev = state.events.find(function (x) { return x.id === id; });
@@ -2201,18 +2427,17 @@ function clearEventForm() {
   $('#evName').value = '';
   $('#evDate').value = todayISO();
   $('#evCustomer').value = '';
-  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.music = 'none'; state.animation = 'none';
+  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === 'bloom'); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === 'none'); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === 'video'); });
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', x.dataset.len === '15'); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === 'none'); });
-  $('#sw-slowmo').classList.remove('on');
-  var more = $('#moreOpts');
-  if (more) more.open = false;
+  $$('#seg-slowmo button').forEach(function (x) { x.classList.toggle('sel', x.dataset.slowmo === 'off'); });
   $('#lenRow').classList.remove('hidden');
   updateMusicNote();
   renderThumbs();
+  wizGo(1);
 }
 $('#btn-ev-clear').addEventListener('click', clearEventForm);
 $('#btn-ev-save').addEventListener('click', async function () {
@@ -2231,13 +2456,13 @@ $('#btn-ev-save').addEventListener('click', async function () {
     if (!ev) { clearEventForm(); return; }
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = $('#evCustomer').value.trim();
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
-    ev.slowmo = state.slowmo; ev.music = music; ev.animation = state.animation;
+    ev.slowmo = state.slowmoMode !== 'off'; ev.slowmoMode = state.slowmoMode; ev.music = music; ev.animation = state.animation;
     ev.musicFileName = music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '';
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: $('#evCustomer').value.trim(), overlay: state.overlay, clip: state.clip,
-      length: state.length, slowmo: state.slowmo, music: music, animation: state.animation,
+      length: state.length, slowmo: state.slowmoMode !== 'off', slowmoMode: state.slowmoMode, music: music, animation: state.animation,
       musicFileName: music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '',
       status: 'upcoming', createdAt: Date.now()
     };
@@ -2246,42 +2471,59 @@ $('#btn-ev-save').addEventListener('click', async function () {
   clearEventForm();
   renderAdminEvents();
   renderHome();
+  setEvMode('list');
   toast('Event saved ✓');
 });
 function renderAdminEvents() {
   var box = $('#admin-evlist');
   box.innerHTML = '';
-  if (!state.events.length) return;
-  var h = document.createElement('div');
-  h.className = 'card';
-  h.innerHTML = '<h2>Saved events</h2><p class="sub">Tap Edit to change one, or Delete to remove it and all its videos. Tap Start on the Home screen when you go to the event.</p>';
-  box.appendChild(h);
+  var cnt = $('#ev-count');
+  if (cnt) cnt.textContent = state.events.length ? '(' + state.events.length + ')' : '';
+  if (!state.events.length) {
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = '<b>No events yet</b>Tap Create new event to set up your first one.';
+    box.appendChild(e);
+    return;
+  }
   state.events.forEach(function (ev) {
-    var row = document.createElement('div');
-    row.className = 'rowline';
     var st = eventStatus(ev);
-    row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') + (ev.slowmo ? ' • 🐢' : '') + '</small></div>' +
+    var wrap = document.createElement('div');
+    wrap.className = 'collapse';
+    wrap.innerHTML =
+      '<button class="collapsebtn" type="button">' + esc(ev.name) +
+      '<span class="sum">' + esc(fmtDate(ev.date)) + ' • ' + esc(st.label) + '</span><span class="chev">▾</span></button>' +
+      '<div class="collapsebody"><div class="rowline" style="margin-top:0"><div><b>' + esc(ev.name) + '</b><small>' +
+      fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) +
+      (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') +
+      ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') +
+      (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') + '</small></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span>' +
       '<button class="mini" data-a="edit">Edit</button>' +
-      '<button class="mini danger" data-a="del">Delete</button>';
-    row.querySelector('[data-a="edit"]').addEventListener('click', function () { loadEventIntoForm(ev.id); scrollAdminTop(); });
-    row.querySelector('[data-a="del"]').addEventListener('click', async function () {
+      '<button class="mini danger" data-a="del">Delete</button></div></div>';
+    wrap.querySelector('[data-a="edit"]').addEventListener('click', function () {
+      loadEventIntoForm(ev.id); setEvMode('create'); scrollAdminTop();
+    });
+    wrap.querySelector('[data-a="del"]').addEventListener('click', async function () {
       if (!confirm('Delete "' + ev.name + '" and ALL its videos — on this device and in the backup? This cannot be undone.')) return;
       await deleteEventCompletely(ev);
       renderAdminEvents(); renderHome();
       toast('Event deleted');
     });
-    box.appendChild(row);
+    box.appendChild(wrap);
   });
 }
 async function renderAdminJobs() {
   var box = $('#admin-jobslist');
   box.innerHTML = '';
   if (!state.events.length) return;
-  var h = document.createElement('div');
-  h.className = 'card';
-  h.innerHTML = '<h2>Jobs</h2><p class="sub">Every event is a job. Send the gallery link to the customer after the event — their guests can view and download their videos. Links use an unguessable token; regenerate it any time to revoke the old link.</p>';
-  box.appendChild(h);
+  var outer = document.createElement('div');
+  outer.className = 'collapse';
+  outer.innerHTML = '<button class="collapsebtn" type="button">Jobs <span class="sum">' +
+    state.events.length + ' job(s)</span><span class="chev">▾</span></button>' +
+    '<div class="collapsebody"><p class="musicnote">Every event is a job. Send the gallery link to the customer after the event — their guests can view and download their videos. Links use an unguessable token; regenerate it any time to revoke the old link.</p><div class="jobsbody"></div></div>';
+  box.appendChild(outer);
+  var jobsBody = outer.querySelector('.jobsbody');
   /* v1.7: fetch all job videos in parallel instead of one query per event. */
   var allJobVideos = await Promise.all(state.events.map(function (x) { return DB.listVideos(x.id).catch(function () { return []; }); }));
   for (var i = 0; i < state.events.length; i++) {
@@ -2289,13 +2531,16 @@ async function renderAdminJobs() {
     var vs = allJobVideos[i];
     var backed = vs.filter(function (v) { return v.uploaded; }).length;
     var row = document.createElement('div');
-    row.className = 'rowline';
-    row.innerHTML = '<div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + ' • ' + vs.length + ' video(s)' +
+    row.className = 'collapse';
+    row.innerHTML =
+      '<button class="collapsebtn" type="button">' + esc(ev.name) +
+      '<span class="sum">' + esc(fmtDate(ev.date)) + ' • ' + vs.length + ' video(s)</span><span class="chev">▾</span></button>' +
+      '<div class="collapsebody"><div class="rowline" style="margin-top:0"><div><b>' + esc(ev.name) + '</b><small>' + fmtDate(ev.date) + ' • ' + vs.length + ' video(s)' +
       (state.workerUrl ? ' • ' + backed + ' backed up' : ' • local only') + '</small></div>' +
       '<button class="mini go" data-a="copy">🔗 Link</button>' +
       '<button class="mini" data-a="regen">↻ New link</button>' +
       '<button class="mini" data-a="dl">⬇ All</button>' +
-      '<button class="mini danger" data-a="del">Delete</button>';
+      '<button class="mini danger" data-a="del">Delete</button></div></div>';
     (function (evRef, rowRef) {
       rowRef.querySelector('[data-a="copy"]').addEventListener('click', function () { copyText(galleryLink(evRef), 'Gallery link copied'); });
       rowRef.querySelector('[data-a="regen"]').addEventListener('click', async function () {
@@ -2313,7 +2558,7 @@ async function renderAdminJobs() {
         toast('Job deleted');
       });
     })(ev, row);
-    box.appendChild(row);
+    jobsBody.appendChild(row);
   }
 }
 async function downloadAllVideos(ev) {
@@ -2343,7 +2588,7 @@ $('#btn-sync-now').addEventListener('click', async function () {
 });
 $('#btn-export-all').addEventListener('click', async function () {
   var events = state.events.map(function (ev) {
-    return { id: ev.id, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, clip: ev.clip, galleryLink: galleryLink(ev), createdAt: ev.createdAt };
+    return { id: ev.id, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, galleryLink: galleryLink(ev), createdAt: ev.createdAt };
   });
   var videos = await DB.all('videos').catch(function () { return []; });
   var meta = videos.map(function (v) { return { id: v.id, eventId: v.eventId, eventName: v.eventName, createdAt: v.createdAt, overlay: v.overlay, mode: v.mode, speed: v.speed, uploaded: !!v.uploaded, remoteUrl: v.remoteUrl || '' }; });
@@ -2463,13 +2708,7 @@ function drawEndCard() {
   var ctx = stageCtx;
   var ev = state.activeEvent;
   ctx.fillStyle = '#0b2239'; ctx.fillRect(0, 0, 720, 1280);
-  ctx.fillStyle = '#00c86f';
-  ctx.beginPath(); ctx.arc(360, 420, 150, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(360, 420, 150, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(360, 420, 128, 0, Math.PI * 2); ctx.fill();
-  drawLogoInCircle(ctx, 360, 420, 128, 230, 155);
+  drawMedallion(ctx, 360, 420, 150);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#fff';
   ctx.font = "900 74px -apple-system, 'Segoe UI', sans-serif";
@@ -2504,7 +2743,7 @@ async function startCaptureScreen() {
   show('#scr-capture'); // v2.16 — was missing: Next guest / Retake never left their screen
   var mLabel = (ev.music && ev.music !== 'none') ? musicLabel(ev.music, ev.musicFileName) : '';
   $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' +
-    (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (ev.slowmo ? ' • 🐢 Slow-mo' : '') +
+    (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') +
     (mLabel && mLabel !== 'None' ? ' • ♪ ' + mLabel : '');
   $('#camErr').classList.remove('show');
   $('#btn-cam-switch').textContent = state.facing === 'user' ? '🤳' : '🔄';
@@ -2682,7 +2921,7 @@ async function finishRecording(blob) {
   $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '🔇 Silent clip — no song attached to this event.';
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
-    makeSlowMo(blob).then(function (slow) {
+    makeSlowMo(blob, slowmoModeOf(ev)).then(function (slow) {
       if (state.lastBlob !== blob) return; // guest already moved on — keep the saved video
       state.lastBlob = slow;
       state.lastMime = slow.type || 'video/mp4';
@@ -2718,18 +2957,32 @@ async function finishRecording(blob) {
    frame to the canvas and records the canvas stream. No reliance on
    playbackRate or on the video playing in real time. Same ramp shape as
    approved, same ~1.4x output length, still video only, no sound. */
-var RAMP = [
-  { end: 0.15, rate: 1.0 },  /* normal — settle in */
-  { end: 0.30, rate: 1.5 },  /* a little fast */
-  { end: 0.62, rate: 0.4 },  /* slow — the hero moment */
-  { end: 0.78, rate: 1.5 },  /* fast again */
-  { end: 1.00, rate: 1.0 }   /* back to normal */
-];
-function rampOutputSeconds(dur) {
+/* v2.25 I — slow-mo preset modes, picked per event. Every preset ends at
+   normal speed so the end card keeps exactly its last 2 seconds. */
+var RAMPS = {
+  'slow': [
+    { end: 0.12, rate: 1.0 }, { end: 0.88, rate: 0.4 }, { end: 1.00, rate: 1.0 }
+  ],
+  'fast-slow': [
+    { end: 0.40, rate: 1.5 }, { end: 0.88, rate: 0.4 }, { end: 1.00, rate: 1.0 }
+  ],
+  'fast-slow-fast': [ /* the original v1.5/v2.0 ramp, unchanged */
+    { end: 0.15, rate: 1.0 }, { end: 0.30, rate: 1.5 }, { end: 0.62, rate: 0.4 },
+    { end: 0.78, rate: 1.5 }, { end: 1.00, rate: 1.0 }
+  ],
+  'fast-slow-fast-slow': [
+    { end: 0.25, rate: 1.5 }, { end: 0.50, rate: 0.4 }, { end: 0.72, rate: 1.5 },
+    { end: 0.92, rate: 0.4 }, { end: 1.00, rate: 1.0 }
+  ]
+};
+var RAMP = RAMPS['fast-slow-fast'];
+function rampFor(mode) { return RAMPS[mode] || RAMP; }
+function rampOutputSeconds(dur, mode) {
+  var ramp = rampFor(mode);
   var out = 0, prev = 0;
-  for (var i = 0; i < RAMP.length; i++) {
-    out += (RAMP[i].end - prev) * dur / RAMP[i].rate;
-    prev = RAMP[i].end;
+  for (var i = 0; i < ramp.length; i++) {
+    out += (ramp[i].end - prev) * dur / ramp[i].rate;
+    prev = ramp[i].end;
   }
   return out;
 }
@@ -2737,16 +2990,17 @@ function rampOutputSeconds(dur) {
    video), return the source time that should be showing. The ramp is
    piecewise constant over source-fraction segments, so output time is
    piecewise linear in source time — walk the segments. */
-function srcTimeAt(tOut, dur) {
+function srcTimeAt(tOut, dur, mode) {
+  var ramp = rampFor(mode);
   var prev = 0, outStart = 0;
-  for (var i = 0; i < RAMP.length; i++) {
-    var segOut = (RAMP[i].end - prev) * dur / RAMP[i].rate;
-    if (tOut < outStart + segOut) return prev * dur + (tOut - outStart) * RAMP[i].rate;
-    outStart += segOut; prev = RAMP[i].end;
+  for (var i = 0; i < ramp.length; i++) {
+    var segOut = (ramp[i].end - prev) * dur / ramp[i].rate;
+    if (tOut < outStart + segOut) return prev * dur + (tOut - outStart) * ramp[i].rate;
+    outStart += segOut; prev = ramp[i].end;
   }
   return dur;
 }
-function makeSlowMo(srcBlob) {
+function makeSlowMo(srcBlob, mode) {
   return new Promise(function (res, rej) {
     var src = srcBlob || state.lastBlob;
     if (!src) { rej(new Error('no clip')); return; }
@@ -2787,7 +3041,7 @@ function makeSlowMo(srcBlob) {
         if (!total) { finish(false); return; } // empty re-encode — fall back to the original clip
         finish(true, new Blob(chunks, { type: rec.mimeType || 'video/mp4' }));
       };
-      var outDur = rampOutputSeconds(dur);
+      var outDur = rampOutputSeconds(dur, mode);
       var t0 = null, iv = null, stopped = false, seeking = false, started = false;
       function drawCurrent() {
         var vw = v.videoWidth, vh = v.videoHeight;
@@ -2806,7 +3060,7 @@ function makeSlowMo(srcBlob) {
         var tOut = (Date.now() - t0) / 1000;
         if (tOut >= outDur) { stopRec(); return; }
         if (seeking) return; // wait for the pending seek — the canvas keeps the last frame
-        var tSrc = Math.min(srcTimeAt(tOut, dur), dur - 0.05);
+        var tSrc = Math.min(srcTimeAt(tOut, dur, mode), dur - 0.05);
         if (Math.abs(v.currentTime - tSrc) < 0.02) { drawCurrent(); return; }
         seeking = true;
         try { v.currentTime = tSrc; } catch (e) { seeking = false; }
@@ -3123,6 +3377,7 @@ async function handleDeepLink() {
       }
       if (!list.length) { $('#guest-empty').classList.remove('hidden'); return true; }
       list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
+      grid.classList.toggle('single', list.length === 1);
       return true;
     }
     if (!hostedErr) hostedErr = 'nf'; // fetched fine, but no such gallery
@@ -3156,6 +3411,7 @@ async function handleDeepLink() {
       vs.forEach(function (v) {
         v.blobUrl = URL.createObjectURL(v.blob);
         grid2.appendChild(guestCard(v, ev.name));
+        grid2.classList.toggle('single', vs.length === 1);
       });
       return true;
     }
@@ -3166,6 +3422,7 @@ async function handleDeepLink() {
         $('#guest-sub').textContent = v1.eventName + ' • Bilz Entertainments';
         v1.blobUrl = URL.createObjectURL(v1.blob);
         $('#guest-grid').appendChild(guestCard(v1, v1.eventName));
+        $('#guest-grid').classList.add('single');
       } else {
         guestShowMissing('This video lives on the booth iPad. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
       }
@@ -3176,6 +3433,51 @@ async function handleDeepLink() {
     return true;
   }
   return true;
+}
+
+/* v2.25 P — network signal bar: shows whether the WiFi/network at the
+   event is high or low, so the operator knows if backup/uploads will
+   work. Real check: times a tiny request to the backup Worker health
+   endpoint (plus online/offline + connection type where the browser
+   exposes it). Operator screens only — never on the guest page. */
+var netState = { lvl: 0, label: 'Checking…' };
+function renderNetBars() {
+  $$('[data-netbar]').forEach(function (el) {
+    el.className = 'netbar lvl' + netState.lvl;
+    el.innerHTML = '<span class="bars"><i></i><i></i><i></i><i></i></span> Network: ' + esc(netState.label);
+  });
+}
+async function probeNetwork() {
+  if (!navigator.onLine) { netState = { lvl: 0, label: 'Offline' }; renderNetBars(); return; }
+  var base = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/$/, '');
+  var t0 = Date.now();
+  try {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+    var res = await fetch(base + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
+    if (timer) clearTimeout(timer);
+    var ms = Date.now() - t0;
+    if (!res.ok) throw new Error('health ' + res.status);
+    if (ms < 350) netState = { lvl: 4, label: 'Strong' };
+    else if (ms < 900) netState = { lvl: 3, label: 'Good' };
+    else if (ms < 2200) netState = { lvl: 2, label: 'Weak' };
+    else netState = { lvl: 1, label: 'Very weak' };
+  } catch (e) {
+    netState = navigator.onLine ? { lvl: 1, label: 'Very weak' } : { lvl: 0, label: 'Offline' };
+  }
+  var c = navigator.connection;
+  if (c && c.effectiveType && netState.lvl > 0) netState.label += ' (' + String(c.effectiveType).toUpperCase() + ')';
+  renderNetBars();
+}
+function startNetworkWatch() {
+  renderNetBars();
+  probeNetwork().catch(function () {});
+  setInterval(function () { probeNetwork().catch(function () {}); }, 20000);
+  window.addEventListener('online', function () { probeNetwork().catch(function () {}); });
+  window.addEventListener('offline', function () { netState = { lvl: 0, label: 'Offline' }; renderNetBars(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) probeNetwork().catch(function () {});
+  });
 }
 
 /* ---------- boot ---------- */
@@ -3228,10 +3530,19 @@ DB.open().then(async function () {
   renderMusicSeg();
   if (logoImg.complete) renderThumbs();
   logoImg.onload = renderThumbs;
+  fanImg.onload = function () { renderThumbs(); updateLivePreview(); };
   var deep = await handleDeepLink();
   if (!deep) {
+    startNetworkWatch();
     renderHome();
-    show('#scr-welcome');
+    /* v2.25 F — PIN gate at launch, before the welcome screen. Guest
+       gallery deep links above skip it. No re-lock while the app
+       stays open. */
+    pinShow(function () {
+      state.appUnlocked = true;
+      renderHome();
+      show('#scr-welcome');
+    }, '#scr-welcome', true);
   }
   flushQueue().catch(function () {});
   syncFromCloud().then(function (s) {
