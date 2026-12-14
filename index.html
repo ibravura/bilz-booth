@@ -342,6 +342,49 @@
   .btnrow .bigbtn{min-width:0}
   .sharebtn span{min-width:0}
 
+
+  /* ---- v2.26: photo booth mode + new sharing screen ---- */
+  .choicewrap{display:none;gap:16px;width:100%;justify-content:center}
+  .choicewrap.show{display:flex}
+  .choicebtn{flex:1;max-width:250px;border:0;border-radius:26px;color:#fff;padding:30px 12px;font-size:24px;font-weight:900;line-height:1.25;box-shadow:0 16px 38px rgba(0,0,0,.45)}
+  .choicebtn small{display:block;font-size:14px;font-weight:700;opacity:.92;margin-top:6px}
+  .choicebtn.vid{background:linear-gradient(135deg,var(--green),var(--teal))}
+  .choicebtn.pic{background:linear-gradient(135deg,var(--pink),var(--orange))}
+  .posebadge{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:none;background:rgba(0,0,0,.6);color:#fff;font-weight:900;font-size:19px;padding:9px 20px;border-radius:999px;z-index:6}
+  .posebadge.show{display:block}
+  .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7}
+  .flash.go{transition:none;opacity:.95}
+  .flash.fade{transition:opacity .45s;opacity:0}
+  #scr-share .wrap{max-width:980px}
+  .sharerow{display:flex;gap:16px;align-items:flex-start;margin-top:12px;flex:1 1 auto;min-height:0}
+  .sharepreview{flex:1.1;min-width:0;display:flex;flex-direction:column;align-items:center}
+  .sharepreview video,.sharepreview img{width:min(100%,calc((100dvh - 300px) * 0.5625));max-width:420px;aspect-ratio:9/16;object-fit:cover;border-radius:20px;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  .sharepreview img.strip{aspect-ratio:1/3}
+  .sharepreview img.grid{aspect-ratio:1/1}
+  .sharecol{flex:1;min-width:230px;display:flex;flex-direction:column}
+  .sharecol .qrbox{margin-top:0}
+  .sharecol .qrbox canvas{width:150px;height:150px}
+  .sharebtn{border-radius:999px}
+  .sharebtn.wa{background:#25d366}
+  .sharebtn.mail{background:linear-gradient(135deg,#1d6fe0,#5b8cff)}
+  .sharebtn.sms{background:linear-gradient(135deg,var(--purple),#5b8cff)}
+  .sharebtn.print{background:linear-gradient(135deg,var(--pink),var(--orange))}
+  .vcard img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  .custcard img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  #printArea{display:none}
+  @media print{
+    @page{size:4in 6in;margin:0}
+    body *{visibility:hidden!important}
+    #printArea,#printArea *{visibility:visible!important}
+    #printArea{display:flex!important;position:fixed;inset:0;width:4in;height:6in;align-items:center;justify-content:center;background:#fff}
+    #printArea img{display:block}
+    #printArea.strip img{width:2in;height:6in}
+    #printArea.grid img{width:4in;height:4in}
+  }
+  @media (max-width:640px){
+    .sharerow{flex-direction:column;align-items:stretch}
+    .sharepreview video,.sharepreview img{width:min(72vw,300px)}
+  }
   /* ---- v2.25 H: slick pill buttons, thin borders, Bilz green/navy ---- */
   .bigbtn{border-radius:999px;border:1.5px solid rgba(255,255,255,.45);box-shadow:0 6px 18px rgba(0,200,111,.35)}
   .bigbtn.ghost{border:1.5px solid #cfdce8;box-shadow:0 3px 10px rgba(11,34,57,.08)}
@@ -559,6 +602,20 @@
             </div>
             <label for="evCustomer">Customer name</label>
             <input type="text" id="evCustomer" placeholder="e.g. Maria Efiong" autocomplete="off">
+            <label>Booth mode</label>
+            <div class="seg" id="seg-boothmode">
+              <button class="sel green" data-boothmode="video">🎥 360 Video</button>
+              <button data-boothmode="photo">📸 Photo Booth</button>
+              <button data-boothmode="both">🎉 Both</button>
+            </div>
+            <div id="tplRow" class="hidden">
+              <label>Photo template</label>
+              <div class="seg" id="seg-template">
+                <button class="sel green" data-template="strip">🎞️ Classic strip</button>
+                <button data-template="grid">▦ 2×2 grid</button>
+              </div>
+              <p class="musicnote">4 poses, printed as a 4×6 (strip prints two side by side). Guests also get the QR + sharing screen.</p>
+            </div>
           </div>
           <div class="wizstep" data-step="2">
             <label>Overlay — pick one (built-in flowers, or your uploaded designs)</label>
@@ -704,10 +761,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.25</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.26</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.25 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.26 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -728,6 +785,8 @@
       <video id="camVideo" playsinline muted autoplay></video>
       <canvas id="stageCanvas" width="720" height="1280"></canvas>
       <div class="count" id="countdown">3</div>
+      <div class="posebadge" id="poseBadge">Pose 1 of 4</div>
+      <div class="flash" id="flash"></div>
       <div class="rec" id="recBadge"><span class="dot"></span>REC</div>
       <div class="timeleft" id="timeLeft">15</div>
       <div class="prog"><i id="progBar"></i></div>
@@ -736,6 +795,10 @@
         <h2 id="attractTitle">Tap to start!</h2>
         <p id="attractSub">Step on the booth, strike a pose 🎉</p>
         <button class="tapbtn" id="btn-tap-start">TAP TO<br>START</button>
+        <div class="choicewrap" id="choiceWrap">
+          <button class="choicebtn vid" id="btn-choice-video">🎥 360 Video<small>Spin &amp; shine</small></button>
+          <button class="choicebtn pic" id="btn-choice-photo">📸 Photo Booth<small>4 fun poses</small></button>
+        </div>
         <p style="font-size:14px;opacity:.85">Bilz Entertainments • 360 Photo Booth</p>
       </div>
     </div>
@@ -751,47 +814,34 @@
   </div>
 </section>
 
-<!-- ============ PREVIEW ============ -->
-<section class="screen" id="scr-preview">
-  <div class="wrap">
-    <div class="topbar">
-      <span></span>
-      <span class="modebadge">Preview</span>
-      <span></span>
-    </div>
-    <div class="stage">
-      <video id="previewVideo" playsinline loop autoplay></video>
-    </div>
-    <div class="speednote" id="speedNote"></div>
-    <div class="btnrow">
-      <button class="bigbtn ghost" id="btn-retake">↺ Retake</button>
-      <button class="bigbtn" id="btn-use-it">✓ Use it</button>
-    </div>
-  </div>
-</section>
-
-<!-- ============ SHARE ============ -->
+<!-- ============ SHARE (v2.26: preview side, sharing vertical — no Use/Retake) ============ -->
 <section class="screen scroll" id="scr-share">
   <div class="wrap">
     <div class="saved">
       <div class="tick">🎉</div>
-      <h2>Saved!</h2>
-      <p>Your 360 video is ready to share.</p>
+      <h2 id="share-title">Saved!</h2>
+      <p id="share-sub">Your 360 video is ready to share.</p>
     </div>
-    <button class="bigbtn party" id="btn-next-guest">🎥 Next guest — New video</button>
-    <div class="qrbox">
-      <canvas id="qrCanvas" width="232" height="232"></canvas>
-      <p id="qr-title">Scan to open the event gallery</p>
-      <small id="qr-sub">Your video is in the gallery — view and download it there</small>
+    <div class="sharerow">
+      <div class="sharepreview">
+        <video id="previewVideo" playsinline loop autoplay></video>
+        <img id="shareImg" class="hidden" alt="Your photo strip">
+        <div class="speednote" id="speedNote"></div>
+      </div>
+      <div class="sharecol">
+        <div class="qrbox">
+          <canvas id="qrCanvas" width="232" height="232"></canvas>
+          <p id="qr-title">Scan to open your video</p>
+          <small id="qr-sub">Just your video — scan to view and download it</small>
+        </div>
+        <button class="sharebtn wa" id="btn-share-wa"><span>WhatsApp<small>Send it to your phone</small></span></button>
+        <button class="sharebtn mail" id="btn-share-mail"><span>Email<small>Send it to your inbox</small></span></button>
+        <button class="sharebtn sms" id="btn-share-sms"><span>Text message<small>Send it by SMS</small></span></button>
+        <button class="sharebtn dl" id="btn-share-dl"><span>Download<small>Save the file</small></span></button>
+        <button class="sharebtn print hidden" id="btn-share-print"><span>🖨️ Print<small>Instant 4×6 print</small></span></button>
+      </div>
     </div>
-    <button class="sharebtn native" id="btn-share-native">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-      <span>Share<small>AirDrop • Messages • WhatsApp • Mail</small></span>
-    </button>
-    <button class="sharebtn dl" id="btn-share-dl">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0b2239" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-      <span>Download<small>Save the video file</small></span>
-    </button>
+    <button class="bigbtn party" id="btn-next-guest">🎥 Next guest</button>
     <div class="bookrow">
       <img src="qr-book.png" alt="QR to book Bilz">
       <div><b>Book Bilz for your next party</b><span>bilzentertainments.com • @bilz_entertainments</span></div>
@@ -859,12 +909,13 @@
   </div>
 </section>
 
+<div id="printArea"></div>
 <input type="file" id="overlayFile" accept="image/png" class="fileinput">
 <input type="file" id="trackFile" accept=".mp3,.m4a,.wav,.aac,audio/mpeg,audio/mp4,audio/*" class="fileinput">
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.25 — Admin events, custom overlays/music, backup, token galleries ================= */
+/* ================= Bilz Booth v2.26 — photo booth mode + new sharing screen (v2.25 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -876,6 +927,7 @@ var state = {
   pinAfter: null, pinReturn: '#scr-home',
   events: [], eventsLoaded: false, activeEvent: null,
   overlay: 'bloom', clip: 'video', length: 15, slowmo: false, slowmoMode: 'off', music: 'none', animation: 'none',
+  boothMode: 'video', photoTemplate: 'strip', guestMode: 'video', photoBusy: false,
   appUnlocked: false, wizStep: 1, evMode: 'create',
   editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
@@ -927,7 +979,15 @@ function fmtDate(iso) {
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 }
 function fmtTime(ts) { return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
-function fileExt(mime) { return mime.indexOf('mp4') !== -1 ? 'mp4' : 'webm'; }
+function fileExt(mime) {
+  mime = mime || '';
+  if (mime.indexOf('jpeg') !== -1 || mime.indexOf('jpg') !== -1) return 'jpg';
+  if (mime.indexOf('png') !== -1) return 'png';
+  return mime.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+}
+function isPhoto(v) { return !!v && (v.mode === 'photo' || (v.mime || '').indexOf('image') === 0); }
+function boothModeOf(ev) { return (ev && ev.boothMode) || 'video'; }
+function boothModeLabel(ev) { var m = boothModeOf(ev); return m === 'photo' ? '📸 Photo Booth' : (m === 'both' ? '🎥+📸 Video & Photos' : '🎥 360 Video'); }
 function videoFileName(evName, v) {
   var base = (evName || 'bilz').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   return 'bilz-' + base + '-' + v.id + '.' + fileExt(v.mime || 'video/mp4');
@@ -939,7 +999,12 @@ function videoLink(v) { return location.origin + location.pathname + '?v=' + enc
    v5 QR encoder; the gallery link alone is ~61 bytes.) */
 function singleVideoLink(ev, v) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token) + '&v=' + encodeURIComponent(v.id); }
 function clipSeconds() { return state.activeEvent && state.activeEvent.clip === 'loop' ? 3 : (state.activeEvent ? state.activeEvent.length : 15); }
-function modeBadgeText(ev) { return ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video'; }
+function modeBadgeText(ev) {
+  var m = boothModeOf(ev);
+  if (m === 'photo') return '📸 Photo Booth';
+  if (m === 'both') return '🎥 Video • 📸 Photos';
+  return ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video';
+}
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 /* v2.25 J — collapsible Admin sections: tap the button to show/hide. */
 document.addEventListener('click', function (e) {
@@ -1807,7 +1872,7 @@ async function publishEvent(ev) {
   var res = await workerFetch('/api/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
-    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', createdAt: ev.createdAt } })
+    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
 }
@@ -1910,7 +1975,7 @@ async function syncFromCloud() {
           id: cj.id || uid(), token: cj.token, name: cj.name || 'Event', date: cj.date || todayISO(),
           customer: cj.customer || '', overlay: cj.overlay || 'bloom', clip: cj.clip || 'video',
           length: cj.length || 15, slowmo: !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off'), slowmoMode: cj.slowmoMode || (cj.slowmo ? 'fast-slow-fast' : 'off'), music: 'none', musicFileName: '',
-          animation: cj.animation || 'none', status: 'upcoming', createdAt: cj.createdAt || Date.now()
+          animation: cj.animation || 'none', boothMode: cj.boothMode || 'video', photoTemplate: cj.photoTemplate || 'strip', status: 'upcoming', createdAt: cj.createdAt || Date.now()
         };
         await DB.put('events', local);
         state.events.push(local);
@@ -2022,7 +2087,7 @@ async function renderHome() {
     card.innerHTML =
       '<div class="t"><div><b>' + esc(ev.name) + '</b>' +
       '<div class="meta">' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') +
-      '<br>' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
+      '<br>' + boothModeLabel(ev) + ' • ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
       (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') + ' • ' + n + ' video(s)</div></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span></div>' +
       '<div class="acts">' +
@@ -2260,7 +2325,9 @@ function drawLivePreview(now) {
   if (pm) pm.textContent = overlayLabel(state.overlay) + ' • ' + animationLabel(state.animation) +
     ' • ' + (state.clip === 'loop' ? '3 sec loop' : state.length + ' sec') +
     (state.slowmoMode !== 'off' ? ' • ' + SLOWMO_MODES[state.slowmoMode] : '') +
-    (state.music && state.music !== 'none' ? ' • ♪ music' : '');
+    (state.music && state.music !== 'none' ? ' • ♪ music' : '') +
+    ' • ' + (state.boothMode === 'photo' ? '📸 Photo Booth' : (state.boothMode === 'both' ? '🎥+📸 Both' : '🎥 360 Video')) +
+    (state.boothMode !== 'video' ? ' • ' + (state.photoTemplate === 'grid' ? '2×2 grid' : 'classic strip') : '');
 }
 function updateLivePreview() {
   drawLivePreview(Date.now());
@@ -2320,6 +2387,11 @@ segWire('#seg-slowmo', 'slowmoMode', function () {
   state.slowmo = state.slowmoMode !== 'off';
   updateLivePreview();
 });
+segWire('#seg-boothmode', 'boothMode', function () {
+  $('#tplRow').classList.toggle('hidden', state.boothMode === 'video');
+  updateLivePreview();
+});
+segWire('#seg-template', 'photoTemplate', function () { updateLivePreview(); });
 segWire('#seg-music', 'music', function () {
   Music.warm();
   if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
@@ -2393,6 +2465,8 @@ function applyEventToForm(ev) {
   state.animation = ev.animation || 'none';
   if (state.overlay.indexOf('custom:') === 0 && !CustomOverlays.cache[state.overlay.slice(7)]) state.overlay = 'bloom';
   state.clip = ev.clip || 'video';
+  state.boothMode = boothModeOf(ev);
+  state.photoTemplate = ev.photoTemplate || 'strip';
   state.length = ev.length || 15;
   state.slowmoMode = slowmoModeOf(ev);
   state.slowmo = state.slowmoMode !== 'off';
@@ -2402,6 +2476,9 @@ function applyEventToForm(ev) {
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === state.animation); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
+  $$('#seg-boothmode button').forEach(function (x) { x.classList.toggle('sel', x.dataset.boothmode === state.boothMode); });
+  $$('#seg-template button').forEach(function (x) { x.classList.toggle('sel', x.dataset.template === state.photoTemplate); });
+  $('#tplRow').classList.toggle('hidden', state.boothMode === 'video');
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === state.music); });
   $$('#seg-slowmo button').forEach(function (x) { x.classList.toggle('sel', x.dataset.slowmo === state.slowmoMode); });
@@ -2427,10 +2504,13 @@ function clearEventForm() {
   $('#evName').value = '';
   $('#evDate').value = todayISO();
   $('#evCustomer').value = '';
-  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none';
+  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none'; state.boothMode = 'video'; state.photoTemplate = 'strip';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === 'bloom'); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === 'none'); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === 'video'); });
+  $$('#seg-boothmode button').forEach(function (x) { x.classList.toggle('sel', x.dataset.boothmode === 'video'); });
+  $$('#seg-template button').forEach(function (x) { x.classList.toggle('sel', x.dataset.template === 'strip'); });
+  $('#tplRow').classList.add('hidden');
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', x.dataset.len === '15'); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === 'none'); });
   $$('#seg-slowmo button').forEach(function (x) { x.classList.toggle('sel', x.dataset.slowmo === 'off'); });
@@ -2457,12 +2537,14 @@ $('#btn-ev-save').addEventListener('click', async function () {
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = $('#evCustomer').value.trim();
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
     ev.slowmo = state.slowmoMode !== 'off'; ev.slowmoMode = state.slowmoMode; ev.music = music; ev.animation = state.animation;
+    ev.boothMode = state.boothMode; ev.photoTemplate = state.photoTemplate;
     ev.musicFileName = music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '';
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: $('#evCustomer').value.trim(), overlay: state.overlay, clip: state.clip,
       length: state.length, slowmo: state.slowmoMode !== 'off', slowmoMode: state.slowmoMode, music: music, animation: state.animation,
+      boothMode: state.boothMode, photoTemplate: state.photoTemplate,
       musicFileName: music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '',
       status: 'upcoming', createdAt: Date.now()
     };
@@ -2742,14 +2824,19 @@ async function startCaptureScreen() {
   if (!ev) { show('#scr-home'); return; }
   show('#scr-capture'); // v2.16 — was missing: Next guest / Retake never left their screen
   var mLabel = (ev.music && ev.music !== 'none') ? musicLabel(ev.music, ev.musicFileName) : '';
-  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' +
+  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + boothModeLabel(ev) + ' • ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' +
     (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') +
     (mLabel && mLabel !== 'None' ? ' • ♪ ' + mLabel : '');
   $('#camErr').classList.remove('show');
   $('#btn-cam-switch').textContent = state.facing === 'user' ? '🤳' : '🔄';
   $('#attract').classList.add('show');
   $('#attractTitle').textContent = ev.name;
-  $('#attractSub').textContent = 'Step on the booth, strike a pose 🎉';
+  var bm = boothModeOf(ev);
+  state.guestMode = bm === 'photo' ? 'photo' : 'video';
+  $('#choiceWrap').classList.toggle('show', bm === 'both');
+  $('#btn-tap-start').classList.toggle('hidden', bm === 'both');
+  $('#attractSub').textContent = bm === 'both' ? 'Pick one to start 🎉'
+    : (bm === 'photo' ? 'Strike a pose — 4 fun photos 📸' : 'Step on the booth, strike a pose 🎉');
   if (state.camOn) { drawLoop(); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     $('#camErr').classList.add('show'); return;
@@ -2789,11 +2876,16 @@ async function switchCamera() {
 }
 $('#btn-cam-switch').addEventListener('click', switchCamera);
 $('#btn-cam-retry').addEventListener('click', startCaptureScreen);
-$('#btn-tap-start').addEventListener('click', function () {
+function guestStart(mode) {
   Music.warm(); // unlock audio on this tap — the countdown runs on a timer, not a gesture
+  state.guestMode = mode;
   $('#attract').classList.remove('show');
-  startCountdown();
-});
+  if (mode === 'photo') startPhotoBooth();
+  else startCountdown();
+}
+$('#btn-tap-start').addEventListener('click', function () { guestStart(state.guestMode); });
+$('#btn-choice-video').addEventListener('click', function () { guestStart('video'); });
+$('#btn-choice-photo').addEventListener('click', function () { guestStart('photo'); });
 /* Operator lock: leaving a running event needs the Admin PIN. */
 $('#btn-cap-back').addEventListener('click', function () { pinGate(function () { stopCamera(); renderHome(); show('#scr-home'); }, '#scr-capture'); });
 $('#btn-cap-gallery').addEventListener('click', function () { renderGallery(); show('#scr-gallery'); });
@@ -2807,7 +2899,7 @@ function pickMime() {
   return '';
 }
 function startCountdown() {
-  if (state.recording || !state.camOn) { if (!state.camOn) toast('Camera is not ready yet'); return; }
+  if (state.recording || state.photoBusy || !state.camOn) { if (!state.camOn) toast('Camera is not ready yet'); return; }
   var cd = $('#countdown'), n = COUNTDOWN;
   cd.textContent = n; cd.classList.add('show'); beep(660, 0.15);
   var iv = setInterval(function () {
@@ -2898,7 +2990,7 @@ async function finishRecording(blob) {
   var ev = state.activeEvent;
   // v2.14 — auto-save: the video is written to this phone the moment it is
   // recorded, so it is never lost if the guest walks away or the app closes.
-  // "Retake" deletes this auto-saved copy; "Use it" just shares it.
+  // v2.26 — no Use/Retake step: straight to the sharing screen.
   if (ev) {
     var autoV = {
       id: uid(), eventId: ev.id, eventName: ev.name,
@@ -2906,7 +2998,7 @@ async function finishRecording(blob) {
       speed: 'normal', mime: blob.type || 'video/mp4', blob: blob, uploaded: 0, remoteUrl: ''
     };
     try { await DB.put('videos', autoV); state.lastVideo = autoV; bumpStat(ev.id, 'videos'); }
-    catch (e) { state.lastVideo = null; toast('Could not auto-save — tap "Use it" to save'); }
+    catch (e) { state.lastVideo = null; }
   }
   // Show the preview straight away with the original clip — the guest
   // never waits. Slow-mo (Admin per-event setting) runs in the background
@@ -2914,10 +3006,12 @@ async function finishRecording(blob) {
   // "Use it" first, the normal-speed video is what gets saved.
   state.lastBlob = blob;
   state.lastSlowmoReady = false;
-  show('#scr-preview'); // v2.17 — show first: show() stops any old playback
-  var pv2 = $('#previewVideo');
-  pv2.src = URL.createObjectURL(blob);
-  playPreviewVideo(pv2);
+  if (ev && !state.lastVideo) { /* auto-save failed above — one retry before sharing */
+    var retryV = { id: uid(), eventId: ev.id, eventName: ev.name, createdAt: Date.now(), overlay: ev.overlay,
+      mode: ev.clip, speed: 'normal', mime: blob.type || 'video/mp4', blob: blob, uploaded: 0, remoteUrl: '' };
+    try { await DB.put('videos', retryV); state.lastVideo = retryV; bumpStat(ev.id, 'videos'); } catch (e) {}
+  }
+  openShareScreen();
   $('#speedNote').textContent = (ev && ev.music && ev.music !== 'none') ? '♪ Your song is in this video — tap the video if you cannot hear it.' : '🔇 Silent clip — no song attached to this event.';
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
@@ -2934,10 +3028,12 @@ async function finishRecording(blob) {
         state.lastVideo.speed = 'slow';
         DB.put('videos', state.lastVideo).catch(function () {});
       }
-      var pv = $('#previewVideo');
-      pv.src = URL.createObjectURL(slow);
-      playPreviewVideo(pv);
-      $('#speedNote').textContent = '🐢 Speed-ramp slow-mo ready — video only, no sound.';
+      if ($('#scr-share').classList.contains('active')) {
+        var pv = $('#previewVideo');
+        pv.src = URL.createObjectURL(slow);
+        playPreviewVideo(pv);
+        $('#speedNote').textContent = '🐢 Speed-ramp slow-mo ready — video only, no sound.';
+      }
     }).catch(function () {
       if (state.lastBlob !== blob) return;
       $('#speedNote').textContent = 'Slow-mo was not available on this device — saved at normal speed.';
@@ -3084,53 +3180,165 @@ function makeSlowMo(srcBlob, mode) {
     v.onerror = function () { finish(false); };
   });
 }
-/* Back to the capture screen: re-run startCaptureScreen so the camera draw
-   loop restarts — the loop stops while the capture screen is hidden, and
-   without it the stage (and the next recording) would freeze on one frame. */
-$('#btn-retake').addEventListener('click', function () {
-  if (state.lastVideo) {
-    var rid = state.lastVideo.id, reid = state.lastVideo.eventId;
-    DB.del('videos', rid).catch(function () {});
-    var rs = getStats(reid); rs.videos = Math.max(0, (rs.videos || 0) - 1); setStats(reid, rs);
-  }
-  state.lastBlob = null; state.lastVideo = null;
-  startCaptureScreen();
-});
-$('#btn-use-it').addEventListener('click', async function () {
-  if (!state.lastBlob || !state.activeEvent) return;
-  if (!state.lastBlob.size || state.lastBlob.size < 1024) { toast('That video did not save properly — please retake'); return; }
-  var ev = state.activeEvent;
-  // v2.14 — the video was already auto-saved when it was recorded; only
-  // save here if that auto-save failed.
+/* v2.26 — sharing screen for BOTH video and photo: preview on the left,
+   QR / WhatsApp / Email / Text / Download (+ Print for photos) stacked
+   vertically on the right, Next guest below. No Use/Retake step. */
+function openShareScreen() {
   var v = state.lastVideo;
-  if (!v) {
-    v = {
-      id: uid(), eventId: ev.id, eventName: ev.name,
-      createdAt: Date.now(), overlay: ev.overlay, mode: ev.clip,
-      speed: (state.lastSlowmoReady && ev.slowmo && ev.clip === 'video') ? 'slow' : 'normal',
-      mime: state.lastMime, blob: state.lastBlob, uploaded: 0, remoteUrl: ''
-    };
-    try { await DB.put('videos', v); } catch (e) { toast('Could not save the video'); return; }
-    state.lastVideo = v;
-    bumpStat(ev.id, 'videos');
+  var photo = isPhoto(v);
+  $('#share-title').textContent = 'Saved!';
+  $('#share-sub').textContent = photo ? 'Your photos are ready to share.' : 'Your 360 video is ready to share.';
+  var pv = $('#previewVideo'), img = $('#shareImg');
+  if (photo) {
+    pv.classList.add('hidden');
+    img.classList.remove('hidden');
+    img.className = (v.template === 'grid' ? 'grid' : 'strip');
+    img.src = URL.createObjectURL(v.blob);
+    $('#speedNote').textContent = '📸 ' + (v.template === 'grid' ? '2×2 grid' : 'Classic strip') + ' — tap Print for an instant 4×6.';
+  } else {
+    img.classList.add('hidden');
+    pv.classList.remove('hidden');
+    if (state.lastBlob) pv.src = URL.createObjectURL(state.lastBlob);
   }
+  $('#btn-share-print').classList.toggle('hidden', !photo);
+  $('#btn-next-guest').textContent = '🎥 Next guest';
   confetti();
   drawGalleryQR();
-  show('#scr-share');
-  // Backup upload happens in the background — never blocks the guest.
-  if (state.workerUrl && navigator.onLine) {
+  show('#scr-share'); // show() stops old playback first
+  if (!photo) playPreviewVideo(pv);
+  /* Backup upload in the background — never blocks the guest. */
+  if (v && state.workerUrl && navigator.onLine) {
     uploadVideoRecord(v).then(function () { updateBackupUI(); }).catch(function () {});
   }
-});
+}
+
+/* ---------- v2.26 photo booth mode ----------
+   4 poses from the same stage canvas the video records (camera + overlay
+   + animation baked in), composed into a classic strip or 2x2 grid with
+   event name, Bilz medallion and date. Saved/uploaded/shared exactly like
+   a video (mode:'photo', image/jpeg) so gallery, QR and backup just work. */
+function startPhotoBooth() {
+  var ev = state.activeEvent;
+  if (!ev || state.photoBusy || state.recording) return;
+  if (!state.camOn) { toast('Camera is not ready yet'); startCaptureScreen(); return; }
+  state.photoBusy = true;
+  var poses = [];
+  var badge = $('#poseBadge');
+  function snapPose(n) {
+    if (!$('#scr-capture').classList.contains('active')) {
+      state.photoBusy = false; badge.classList.remove('show');
+      $('#countdown').classList.remove('show'); return;
+    }
+    badge.textContent = 'Pose ' + n + ' of 4';
+    badge.classList.add('show');
+    var cd = $('#countdown'), c = COUNTDOWN;
+    cd.textContent = c; cd.classList.add('show'); beep(660, 0.15);
+    var iv = setInterval(function () {
+      c--;
+      if (c <= 0) {
+        clearInterval(iv); cd.classList.remove('show'); beep(990, 0.25);
+        drawStage(Date.now());
+        var shot = document.createElement('canvas'); shot.width = 720; shot.height = 1280;
+        shot.getContext('2d').drawImage(stageCanvas, 0, 0);
+        poses.push(shot);
+        var fl = $('#flash');
+        fl.className = 'flash go';
+        setTimeout(function () { fl.className = 'flash fade'; }, 60);
+        badge.textContent = n < 4 ? 'Pose ' + n + ' ✓ — get ready…' : 'All 4 poses ✓';
+        if (n < 4) setTimeout(function () { snapPose(n + 1); }, 1100);
+        else setTimeout(function () { finishPhotoBooth(poses); }, 700);
+      } else { cd.textContent = c; beep(660, 0.15); }
+    }, 1000);
+  }
+  snapPose(1);
+}
+function drawPoseCrop(ctx, shot, x, y, w, h) {
+  /* centre-crop the 720x1280 pose frame into the cell */
+  var target = w / h, src = 720 / 1280, sw, sh;
+  if (src > target) { sh = 1280; sw = 1280 * target; } else { sw = 720; sh = 720 / target; }
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 14); ctx.clip();
+  ctx.drawImage(shot, (720 - sw) / 2, (1280 - sh) / 2, sw, sh, x, y, w, h);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5;
+  roundRect(ctx, x, y, w, h, 14); ctx.stroke();
+  ctx.restore();
+}
+function composePhotoTemplate(poses, ev) {
+  var tpl = ev.photoTemplate || 'strip';
+  var c = document.createElement('canvas');
+  var ctx;
+  if (tpl === 'grid') { c.width = 1280; c.height = 1280; }
+  else { c.width = 640; c.height = 1920; } /* 2x6in strip at 320dpi */
+  ctx = c.getContext('2d');
+  var W = c.width, H = c.height;
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0b2239'); g.addColorStop(0.55, '#123a5e'); g.addColorStop(1, '#0e5c46');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (tpl === 'grid') {
+    drawMedallion(ctx, W / 2, 92, 62);
+    fitFont(ctx, ev.name, W - 140, 84, '400', SCRIPT_FONT); ctx.fillStyle = '#ffffff';
+    scriptText(ctx, ev.name, W / 2, 196);
+    var cell = 520, gap = 36, x0 = (W - cell * 2 - gap) / 2, y0 = 252;
+    for (var i = 0; i < 4; i++) {
+      drawPoseCrop(ctx, poses[i], x0 + (i % 2) * (cell + gap), y0 + Math.floor(i / 2) * (cell * 0.72 + gap), cell, cell * 0.72);
+    }
+    ctx.fillStyle = '#fff';
+    fitFont(ctx, fmtDate(ev.date) + '  •  Bilz Entertainments', W - 120, 40, '700', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.fillText(fmtDate(ev.date) + '  •  Bilz Entertainments', W / 2, H - 58);
+  } else {
+    drawMedallion(ctx, W / 2, 104, 72);
+    fitFont(ctx, ev.name, W - 80, 72, '400', SCRIPT_FONT); ctx.fillStyle = '#ffffff';
+    scriptText(ctx, ev.name, W / 2, 224);
+    var pw = W - 96, ph = 348, py = 282, pgap = 26;
+    for (var j = 0; j < 4; j++) drawPoseCrop(ctx, poses[j], 48, py + j * (ph + pgap), pw, ph);
+    ctx.fillStyle = '#fff';
+    fitFont(ctx, fmtDate(ev.date), W - 90, 38, '700', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.fillText(fmtDate(ev.date), W / 2, H - 108);
+    ctx.fillStyle = '#ffd23f';
+    fitFont(ctx, 'Bilz Entertainments', W - 90, 34, '800', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.fillText('Bilz Entertainments', W / 2, H - 58);
+  }
+  /* Custom overlay PNG frames the template when one is set. */
+  if (ev.overlay && ev.overlay.indexOf('custom:') === 0) drawCustomOverlay(ctx, ev.overlay.slice(7), W, H);
+  return c;
+}
+async function finishPhotoBooth(poses) {
+  var ev = state.activeEvent;
+  $('#poseBadge').classList.remove('show');
+  state.photoBusy = false;
+  if (!ev || poses.length < 4) { startCaptureScreen(); return; }
+  var canvas = composePhotoTemplate(poses, ev);
+  var blob = await new Promise(function (res) { canvas.toBlob(res, 'image/jpeg', 0.92); });
+  if (!blob) { toast('Photos did not save — please try again'); startCaptureScreen(); return; }
+  var v = {
+    id: uid(), eventId: ev.id, eventName: ev.name, createdAt: Date.now(),
+    overlay: ev.overlay, mode: 'photo', template: ev.photoTemplate || 'strip',
+    speed: 'normal', mime: 'image/jpeg', blob: blob, uploaded: 0, remoteUrl: ''
+  };
+  try { await DB.put('videos', v); bumpStat(ev.id, 'videos'); }
+  catch (e) { toast('Could not save the photos'); startCaptureScreen(); return; }
+  state.lastVideo = v;
+  state.lastBlob = blob;
+  state.lastMime = 'image/jpeg';
+  openShareScreen();
+}
 
 /* ---------- share ---------- */
 function blobToFile(ev, v) {
   return new File([v.blob], videoFileName(ev ? ev.name : v.eventName, v), { type: v.mime || 'video/mp4' });
 }
-function shareText(v) {
+function shareLinkFor(v) {
   var ev = state.activeEvent;
-  var link = ev ? galleryLink(ev) : videoLink(v);
-  return 'My 360 video from ' + v.eventName + ' 🎉 — view it in the Bilz gallery: ' + link + ' (Bilz Entertainments • bilzentertainments.com • @bilz_entertainments)';
+  return ev ? singleVideoLink(ev, v) : videoLink(v);
+}
+function shareText(v) {
+  var what = isPhoto(v) ? 'My photos' : 'My 360 video';
+  return what + ' from ' + v.eventName + ' 🎉 — view and download: ' + shareLinkFor(v) + ' (Bilz Entertainments • bilzentertainments.com • @bilz_entertainments)';
 }
 function drawGalleryQR() {
   var ev = state.activeEvent;
@@ -3143,30 +3351,65 @@ function drawGalleryQR() {
   var title = $('#qr-title');
   try {
     BilzQR.drawQR(c, link, '#0b2239', '#ffffff');
-    if (title) title.textContent = v ? 'Scan to open your video' : 'Scan to open the event gallery';
+    if (title) title.textContent = v ? (isPhoto(v) ? 'Scan to open your photos' : 'Scan to open your video') : 'Scan to open the event gallery';
     $('#qr-sub').textContent = v
-      ? 'Just your video — scan to view and download it'
+      ? (isPhoto(v) ? 'Just your photos — scan to view and download' : 'Just your video — scan to view and download it')
       : (state.workerUrl
         ? 'Your video is in the gallery — view and download it there'
         : 'Opens the gallery on this device — ask the operator to send your video too');
   } catch (e) {
     // QR failed (e.g. link too long) — never leave a blank box: show the link itself.
     var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    if (title) title.textContent = v ? 'Scan to open your video' : 'Scan to open the event gallery';
+    if (title) title.textContent = v ? (isPhoto(v) ? 'Scan to open your photos' : 'Scan to open your video') : 'Scan to open the event gallery';
     $('#qr-sub').textContent = link;
   }
 }
-$('#btn-share-native').addEventListener('click', async function () {
+/* v2.26 — WhatsApp / Email / Text share the guest link. Native share
+   sheet where supported (guest picks the app); direct wa.me / mailto /
+   sms: links as the fallback. */
+async function shareVia(kind) {
   var v = state.lastVideo; if (!v) return;
-  var file = blobToFile(state.activeEvent, v);
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'My 360 video — ' + v.eventName, text: shareText(v) }); bumpStat(v.eventId, 'shares'); }
-    catch (e) { if (e && e.name !== 'AbortError') toast('Share was cancelled'); }
-  } else { toast('Sharing is not available here — use Download'); }
-});
+  var text = shareText(v);
+  var title = (isPhoto(v) ? 'My photos — ' : 'My 360 video — ') + v.eventName;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: title, text: text, url: shareLinkFor(v) });
+      bumpStat(v.eventId, 'shares');
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; /* fall through to direct link */ }
+  }
+  var href = kind === 'wa' ? 'https://wa.me/?text=' + encodeURIComponent(text)
+    : kind === 'mail' ? 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(text)
+    : 'sms:?&body=' + encodeURIComponent(text);
+  bumpStat(v.eventId, 'shares');
+  window.location.href = href;
+}
+$('#btn-share-wa').addEventListener('click', function () { shareVia('wa'); });
+$('#btn-share-mail').addEventListener('click', function () { shareVia('mail'); });
+$('#btn-share-sms').addEventListener('click', function () { shareVia('sms'); });
 $('#btn-share-dl').addEventListener('click', function () {
   var v = state.lastVideo; if (!v) return;
   downloadVideo(state.activeEvent, v); bumpStat(v.eventId, 'shares');
+});
+/* Instant print: 4x6 page — strip prints two strips side by side,
+   grid prints one square. Print CSS shows only #printArea. */
+$('#btn-share-print').addEventListener('click', function () {
+  var v = state.lastVideo; if (!v || !isPhoto(v)) return;
+  var area = $('#printArea');
+  var url = v.remoteUrl || URL.createObjectURL(v.blob);
+  var tpl = v.template || 'strip';
+  area.className = tpl;
+  area.innerHTML = tpl === 'grid'
+    ? '<img src="' + url + '" alt="">'
+    : '<img src="' + url + '" alt=""><img src="' + url + '" alt="">';
+  bumpStat(v.eventId, 'shares');
+  var imgs = area.querySelectorAll('img'), left = imgs.length;
+  function go() { setTimeout(function () { window.print(); }, 80); }
+  imgs.forEach(function (im) {
+    if (im.complete) { if (--left === 0) go(); }
+    else { im.onload = im.onerror = function () { if (--left === 0) go(); }; }
+  });
+  if (!left) go();
 });
 function downloadVideo(a, b) {
   var v = b || a;
@@ -3177,10 +3420,10 @@ function downloadVideo(a, b) {
   link.download = videoFileName(evName, v);
   document.body.appendChild(link); link.click();
   setTimeout(function () { if (!v.remoteUrl) URL.revokeObjectURL(url); link.remove(); }, 4000);
-  toast('Downloading video…');
+  toast(isPhoto(v) ? 'Downloading photos…' : 'Downloading video…');
 }
 /* Next guest: back to the SAME running event, camera loop restarted (see note
-   on #btn-retake) so the stage is live and ready to record again. */
+   on Next guest) so the stage is live and ready to record again. */
 $('#btn-next-guest').addEventListener('click', function () {
   state.lastBlob = null; state.lastVideo = null;
   startCaptureScreen();
@@ -3209,13 +3452,14 @@ async function renderGallery() {
     card.className = 'vcard';
     var url = v.remoteUrl || URL.createObjectURL(v.blob);
     var ovName = overlayLabel(v.overlay);
+    var photo = isPhoto(v);
     card.innerHTML =
-      '<video src="' + url + '" playsinline muted loop preload="metadata"></video>' +
-      '<div class="meta"><b>' + (v.mode === 'loop' ? '🔁 Loop' : '📹 Video') + (v.speed === 'slow' ? ' 🐢' : '') + ' • ' + fmtTime(v.createdAt) + '</b>' +
+      (photo ? '<img src="' + url + '" alt="Photo strip">' : '<video src="' + url + '" playsinline muted loop preload="metadata"></video>') +
+      '<div class="meta"><b>' + (photo ? '📸 Photos' : (v.mode === 'loop' ? '🔁 Loop' : '📹 Video')) + (v.speed === 'slow' ? ' 🐢' : '') + ' • ' + fmtTime(v.createdAt) + '</b>' +
       '<small>' + ovName + ' overlay • ' + (v.uploaded ? '✓ Backed up' : '⏳ On this device') + '</small></div>' +
       '<div class="acts"><button class="sh">Share</button><button class="dl2">Save</button><button class="del">✕</button></div>';
     var vid = card.querySelector('video');
-    vid.addEventListener('click', function () { if (vid.paused) vid.play(); else vid.pause(); });
+    if (vid) vid.addEventListener('click', function () { if (vid.paused) vid.play(); else vid.pause(); });
     card.querySelector('.sh').addEventListener('click', async function () {
       var file = null;
       if (v.blob) { file = blobToFile(ev, v); }
@@ -3228,12 +3472,12 @@ async function renderGallery() {
       }
       if (!file) { toast('That video is not on this device'); return; }
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: 'My 360 video — ' + v.eventName }); bumpStat(ev.id, 'shares'); renderGallery(); } catch (e) {}
+        try { await navigator.share({ files: [file], title: (photo ? 'My photos — ' : 'My 360 video — ') + v.eventName }); bumpStat(ev.id, 'shares'); renderGallery(); } catch (e) {}
       } else { toast('Sharing is not available here — use Save'); }
     });
     card.querySelector('.dl2').addEventListener('click', function () { downloadVideo(ev, v); bumpStat(ev.id, 'shares'); renderGallery(); });
     card.querySelector('.del').addEventListener('click', async function () {
-      if (!confirm('Delete this video?')) return;
+      if (!confirm(photo ? 'Delete these photos?' : 'Delete this video?')) return;
       await DB.del('videos', v.id);
       if (!v.remoteUrl) URL.revokeObjectURL(url);
       renderGallery();
@@ -3266,6 +3510,7 @@ function startSlideshow() {
   var ev = state.activeEvent;
   if (!ev) return;
   DB.listVideos(ev.id).then(function (vs) {
+    vs = vs.filter(function (v) { return !isPhoto(v); });
     vs.sort(function (a, b) { return b.createdAt - a.createdAt; });
     if (!vs.length) { toast('No videos yet'); return; }
     state.slideList = vs; state.slideIdx = 0;
@@ -3315,22 +3560,23 @@ function guestCard(item, evName) {
   var card = document.createElement('div');
   card.className = 'custcard';
   var src = item.url || item.blobUrl;
+  var photo = item.mode === 'photo' || (item.mime || '').indexOf('image') === 0;
   card.innerHTML =
-    '<video src="' + src + '" playsinline controls loop preload="metadata"></video>' +
-    '<div class="cmeta"><b>' + (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video') + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
+    (photo ? '<img src="' + src + '" alt="Your photos">' : '<video src="' + src + '" playsinline controls loop preload="metadata"></video>') +
+    '<div class="cmeta"><b>' + (photo ? '📸 Photos' : (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video')) + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
     '<div class="cacts"><button class="dl">⬇ Save to Photos</button></div>';
   card.querySelector('.dl').addEventListener('click', async function () {
     var btn = this;
-    var ext = item.mime ? fileExt(item.mime) : (src.indexOf('.mp4') !== -1 ? 'mp4' : 'webm');
+    var ext = item.mime ? fileExt(item.mime) : (src.indexOf('.jpg') !== -1 ? 'jpg' : (src.indexOf('.mp4') !== -1 ? 'mp4' : 'webm'));
     var fname = 'bilz-' + (item.id || 'video') + '.' + ext;
     try {
       var res = await fetch(src);
       var blob = await res.blob();
       var file = new File([blob], fname, { type: blob.type || item.mime || 'video/mp4' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        toast('In the menu that opens, tap Save Video');
-        await navigator.share({ files: [file], title: 'My 360 video — ' + evName });
+        toast(photo ? 'In the menu that opens, tap Save Image' : 'In the menu that opens, tap Save Video');
+        await navigator.share({ files: [file], title: (photo ? 'My photos — ' : 'My 360 video — ') + evName });
         return;
       }
     } catch (e) { /* fall through to the plain download link */ }
@@ -3373,7 +3619,7 @@ async function handleDeepLink() {
           guestShowMissing('Your video is still uploading — please try again in a moment.');
           return true;
         }
-        $('#guest-title').textContent = 'Your 360 video';
+        $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
       }
       if (!list.length) { $('#guest-empty').classList.remove('hidden'); return true; }
       list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
@@ -3404,7 +3650,7 @@ async function handleDeepLink() {
           guestShowMissing('This video lives on the booth iPad. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
           return true;
         }
-        $('#guest-title').textContent = 'Your 360 video';
+        $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
       }
       if (!vs.length) { $('#guest-empty').classList.remove('hidden'); return true; }
       var grid2 = $('#guest-grid');
@@ -3418,7 +3664,7 @@ async function handleDeepLink() {
     if (vid) {
       var v1 = await DB.get('videos', vid);
       if (v1) {
-        $('#guest-title').textContent = 'Your 360 video';
+        $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
         $('#guest-sub').textContent = v1.eventName + ' • Bilz Entertainments';
         v1.blobUrl = URL.createObjectURL(v1.blob);
         $('#guest-grid').appendChild(guestCard(v1, v1.eventName));
