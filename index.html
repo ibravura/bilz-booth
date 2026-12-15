@@ -419,20 +419,32 @@
     background:rgba(255,255,255,.12);color:#c7d6e4;border:1.5px solid rgba(255,255,255,.25)}
   .evmodebtn.sel{background:linear-gradient(135deg,var(--green),var(--teal));color:#fff;border-color:rgba(255,255,255,.45);
     box-shadow:0 8px 22px rgba(0,200,111,.4)}
-  .wizprog{display:flex;gap:6px;margin:12px 0 2px}
-  .wizprog span{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--muted);
-    padding:7px 2px;border-radius:999px;background:#eef2f7;border:1px solid var(--line);white-space:nowrap;overflow:hidden}
+  /* v2.27: create-event redesign — clear steps first, preview at the bottom */
+  .wizprog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 6px}
+  .wizprog span{text-align:center;font-size:14px;font-weight:800;color:var(--muted);
+    padding:12px 4px;border-radius:999px;background:#eef2f7;border:1px solid var(--line);white-space:nowrap}
   .wizprog span.on{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff}
   .wizprog span.done{background:#e8f5ee;color:#0a7a45}
-  .wizstep{display:none}
+  .wizstep{display:none;padding-top:10px}
   .wizstep.on{display:block}
-  .prevstrip{position:sticky;top:0;z-index:3;display:flex;gap:14px;align-items:center;
-    background:linear-gradient(135deg,#0b2239,#123a5e);border-radius:18px;padding:10px 14px;margin-top:10px;
+  .wizstep label{margin-top:18px}
+  .wizstep label:first-child{margin-top:4px}
+  .prevstrip{display:flex;gap:16px;align-items:center;
+    background:linear-gradient(135deg,#0b2239,#123a5e);border-radius:18px;padding:16px;margin-top:24px;
     border:1.5px solid rgba(212,175,55,.5)}
-  .prevstrip canvas{width:81px;height:144px;border-radius:10px;background:#1c2733;flex:0 0 auto}
+  .prevstrip #ovPreviewStage{width:108px;height:192px;border-radius:12px;background:#1c2733;flex:0 0 auto;margin:0}
   .prevstrip .pvmeta{color:#fff;min-width:0}
-  .prevstrip .pvmeta b{display:block;font-size:17px;overflow-wrap:break-word}
-  .prevstrip .pvmeta small{display:block;color:#b9cbdc;font-size:13px;margin-top:3px;line-height:1.5}
+  .prevstrip .pvmeta .pvtitle{display:block;font-size:12px;font-weight:800;letter-spacing:.8px;
+    text-transform:uppercase;color:#d4af37;margin-bottom:5px}
+  .prevstrip .pvmeta b{display:block;font-size:19px;overflow-wrap:break-word}
+  .prevstrip .pvmeta small{display:block;color:#b9cbdc;font-size:14px;margin-top:5px;line-height:1.55}
+  @media (max-width:560px){
+    .wizprog{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #ev-create .frow{flex-direction:column;gap:0}
+    #ev-create .frow .fcol{flex:1 1 auto !important;width:100%}
+    .prevstrip{gap:14px;padding:14px}
+    .prevstrip #ovPreviewStage{width:90px;height:160px}
+  }
   /* ---- v2.25 P: network signal bar ---- */
   .netbar{display:inline-flex;align-items:center;gap:7px;background:rgba(11,34,57,.55);color:#fff;
     font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22)}
@@ -579,15 +591,11 @@
         <div class="card">
           <h2 id="ev-form-title">New event</h2>
           <p class="sub">Four quick steps. At the venue, guests just tap Start — nothing to change.</p>
-          <div class="prevstrip">
-            <canvas id="ovPreviewStage" width="180" height="320"></canvas>
-            <div class="pvmeta"><b id="pv-name">Your Event</b><small id="pv-meta">Live preview — overlay, name, logo and animation update as you set them.</small></div>
-          </div>
           <div class="wizprog" id="wizprog">
-            <span data-w="1" class="on">1 · Name &amp; date</span>
+            <span data-w="1" class="on">1 · Name</span>
             <span data-w="2">2 · Overlay</span>
             <span data-w="3">3 · Animation</span>
-            <span data-w="4">4 · Video &amp; music</span>
+            <span data-w="4">4 · Video</span>
           </div>
           <div class="wizstep on" data-step="1">
             <div class="frow">
@@ -662,7 +670,7 @@
                 <span>Sparkles</span>
               </button>
             </div>
-            <p class="musicnote">Watch the live preview above — the animation plays there exactly as it will in the video.</p>
+            <p class="musicnote">Scroll down to the live preview at the bottom — the animation plays there exactly as it will in the video.</p>
           </div>
           <div class="wizstep" data-step="4">
             <div id="lenRow">
@@ -697,6 +705,10 @@
               <button class="collapsebtn" type="button">Saved tracks <span class="sum" id="col-trklib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="trk-list"></div></div>
             </div>
+          </div>
+          <div class="prevstrip">
+            <canvas id="ovPreviewStage" width="180" height="320"></canvas>
+            <div class="pvmeta"><span class="pvtitle">Live preview</span><b id="pv-name">Your Event</b><small id="pv-meta">Overlay, name, logo and animation update as you set them.</small></div>
           </div>
           <div class="btnrow">
             <button class="bigbtn ghost hidden" id="btn-wiz-back">← Back</button>
@@ -761,10 +773,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.26</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.27</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.26 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.27 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -915,7 +927,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.26 — photo booth mode + new sharing screen (v2.25 base) ================= */
+/* ================= Bilz Booth v2.27 — create-event redesign: preview at bottom, clear steps (v2.26 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1445,7 +1457,7 @@ function renderOverlayList() {
   setCollapseSummary('col-ovlib', ids.length + ' saved');
   var h = document.createElement('p');
   h.className = 'musicnote';
-  h.textContent = 'Tap Preview to pick one and see it in the live preview — it records into the video like the built-in ones.';
+  h.textContent = 'Tap Preview to pick one and see it in the live preview at the bottom — it records into the video like the built-in ones.';
   box.appendChild(h);
   if (!ids.length) {
     var e = document.createElement('div');
