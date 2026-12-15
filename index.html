@@ -443,15 +443,23 @@
   .wizstep.on{display:block}
   .wizstep label{margin-top:18px}
   .wizstep label:first-child{margin-top:4px}
-  .prevstrip{display:flex;gap:16px;align-items:center;
-    background:linear-gradient(135deg,#0b2239,#123a5e);border-radius:18px;padding:16px;margin-top:24px;
-    border:1.5px solid rgba(212,175,55,.5)}
-  .prevstrip #ovPreviewStage{width:108px;height:192px;border-radius:12px;background:#1c2733;flex:0 0 auto;margin:0}
-  .prevstrip .pvmeta{color:#fff;min-width:0}
-  .prevstrip .pvmeta .pvtitle{display:block;font-size:12px;font-weight:800;letter-spacing:.8px;
+  /* v2.30: separate previews — 360 video frame and/or photo strip/grid, centred */
+  .prevstrip{background:linear-gradient(135deg,#0b2239,#123a5e);border-radius:18px;padding:16px;margin-top:24px;
+    border:1.5px solid rgba(212,175,55,.5);text-align:center}
+  .prevstrip .pvtitle{display:block;font-size:12px;font-weight:800;letter-spacing:.8px;
     text-transform:uppercase;color:#d4af37;margin-bottom:5px}
-  .prevstrip .pvmeta b{display:block;font-size:19px;overflow-wrap:break-word}
-  .prevstrip .pvmeta small{display:block;color:#b9cbdc;font-size:14px;margin-top:5px;line-height:1.55}
+  .prevstrip #pv-name{display:block;color:#fff;font-size:19px;overflow-wrap:break-word}
+  .pvcanvases{display:flex;gap:18px;justify-content:center;align-items:flex-end;flex-wrap:wrap;margin-top:12px}
+  .pvfig{margin:0;text-align:center}
+  .pvfig figcaption{color:#b9cbdc;font-size:12px;font-weight:800;margin-top:6px}
+  .prevstrip #ovPreviewStage{width:126px;height:224px;border-radius:12px;background:#1c2733;margin:0}
+  .prevstrip #photoPreviewStage{height:224px;width:auto;max-width:224px;border-radius:8px;background:#1c2733;margin:0}
+  .prevstrip.both #ovPreviewStage{width:107px;height:190px}
+  .prevstrip.both #photoPreviewStage{height:190px;max-width:190px}
+  .prevstrip #pv-meta{display:block;color:#b9cbdc;font-size:14px;margin-top:10px;line-height:1.55}
+  .photopick{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .photopick .thumb{height:96px}
+  .photopick .thumb canvas{width:30px;height:90px}
   @media (max-width:560px){
     .wizprog span{flex:1 1 28%}
     .modepick button{padding:18px 6px}
@@ -459,8 +467,12 @@
     .modepick button .mt{font-size:16px}
     #ev-create .frow{flex-direction:column;gap:0}
     #ev-create .frow .fcol{flex:1 1 auto !important;width:100%}
-    .prevstrip{gap:14px;padding:14px}
-    .prevstrip #ovPreviewStage{width:90px;height:160px}
+    .prevstrip{padding:14px}
+    .prevstrip #ovPreviewStage{width:112px;height:200px}
+    .prevstrip #photoPreviewStage{height:200px;max-width:200px}
+    .prevstrip.both #ovPreviewStage{width:90px;height:160px}
+    .prevstrip.both #photoPreviewStage{height:160px;max-width:160px}
+    .photopick .thumb canvas{width:24px;height:72px}
   }
   /* ---- v2.25 P: network signal bar ---- */
   .netbar{display:inline-flex;align-items:center;gap:7px;background:rgba(11,34,57,.55);color:#fff;
@@ -612,7 +624,7 @@
           <div class="wizprog" id="wizprog">
             <span data-w="1" class="on">1 · Mode</span>
             <span data-w="2">2 · Name</span>
-            <span data-w="3">3 · Overlay</span>
+            <span data-w="3">3 · Design</span>
             <span data-w="4">4 · Animation</span>
             <span data-w="5">5 · Video</span>
           </div>
@@ -648,7 +660,9 @@
             </div>
           </div>
           <div class="wizstep" data-step="3">
-            <label>Overlay — pick one (built-in flowers, or your uploaded designs)</label>
+            <div id="ov360Section">
+            <p class="wizgroup">🎥 360 video overlay</p>
+            <label>Frame over the video — pick one (built-in flowers, or your uploaded designs)</label>
             <div class="ovpick" id="ovpick">
               <button class="ov sel" data-ov="bloom">
                 <span class="thumb"><canvas class="ovthumb" data-design="bloom" width="54" height="96"></canvas></span>
@@ -670,6 +684,30 @@
             <div class="collapse" id="col-ovlib">
               <button class="collapsebtn" type="button">Your overlays <span class="sum" id="col-ovlib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="ov-list"></div></div>
+            </div>
+            </div>
+            <div id="ovPhotoSection" class="hidden">
+            <p class="wizgroup">📸 Photo booth design</p>
+            <label>Strip / grid design — background, header, footer and photo borders</label>
+            <div class="ovpick photopick" id="photopick">
+              <button class="ov sel" data-photodesign="classic">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="classic" width="54" height="162"></canvas></span>
+                <span>Bilz Classic</span>
+              </button>
+              <button class="ov" data-photodesign="ivory">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="ivory" width="54" height="162"></canvas></span>
+                <span>Ivory Gold</span>
+              </button>
+              <button class="ov" data-photodesign="emerald">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="emerald" width="54" height="162"></canvas></span>
+                <span>Emerald</span>
+              </button>
+              <button class="ov" data-photodesign="midnight">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="midnight" width="54" height="162"></canvas></span>
+                <span>Midnight</span>
+              </button>
+            </div>
+            <p class="musicnote">This design is only for the photo strip / grid — separate from the 360 video overlay. The live preview at the bottom shows the exact strip or grid guests get.</p>
             </div>
           </div>
           <div class="wizstep" data-step="4">
@@ -729,9 +767,13 @@
               <div class="collapsebody"><div id="trk-list"></div></div>
             </div>
           </div>
-          <div class="prevstrip">
-            <canvas id="ovPreviewStage" width="180" height="320"></canvas>
-            <div class="pvmeta"><span class="pvtitle">Live preview</span><b id="pv-name">Your Event</b><small id="pv-meta">Overlay, name, logo and animation update as you set them.</small></div>
+          <div class="prevstrip" id="prevstrip">
+            <span class="pvtitle">Live preview</span><b id="pv-name">Your Event</b>
+            <div class="pvcanvases">
+              <figure class="pvfig" id="pv-video-wrap"><canvas id="ovPreviewStage" width="180" height="320"></canvas><figcaption>🎥 360 video</figcaption></figure>
+              <figure class="pvfig hidden" id="pv-photo-wrap"><canvas id="photoPreviewStage" width="160" height="480"></canvas><figcaption id="pv-photo-cap">📸 Photo strip</figcaption></figure>
+            </div>
+            <small id="pv-meta">Design, name, logo and animation update as you set them.</small>
           </div>
           <div class="btnrow">
             <button class="bigbtn ghost hidden" id="btn-wiz-back">← Back</button>
@@ -796,10 +838,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.29</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.30</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.29 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.30 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -950,7 +992,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.29 — mode-first create flow (v2.28 base) ================= */
+/* ================= Bilz Booth v2.30 — separate 360/photo designs + previews (v2.29 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -962,7 +1004,7 @@ var state = {
   pinAfter: null, pinReturn: '#scr-home',
   events: [], eventsLoaded: false, activeEvent: null,
   overlay: 'bloom', clip: 'video', length: 15, slowmo: false, slowmoMode: 'off', music: 'none', animation: 'none',
-  boothMode: 'video', photoTemplate: 'strip', guestMode: 'video', photoBusy: false,
+  boothMode: 'video', photoTemplate: 'strip', photoDesign: 'classic', guestMode: 'video', photoBusy: false,
   appUnlocked: false, wizStep: 1, evMode: 'create',
   editEventId: null,
   camStream: null, camOn: false, overlayBaked: true,
@@ -1022,6 +1064,19 @@ function fileExt(mime) {
 }
 function isPhoto(v) { return !!v && (v.mode === 'photo' || (v.mime || '').indexOf('image') === 0); }
 function boothModeOf(ev) { return (ev && ev.boothMode) || 'video'; }
+/* v2.30 — photo booth designs, SEPARATE from the 360 video overlays.
+   Each drives the strip/grid background, frame line, header/footer text
+   colours and photo borders — in the live preview and the real output.
+   'classic' is the original v2.26 navy/green look, so old events (no
+   photoDesign saved) look exactly as before. */
+var PHOTO_DESIGNS = {
+  classic:  { label: 'Bilz Classic', bg: ['#0b2239', '#123a5e', '#0e5c46'], frame: '#ffd23f', name: '#ffffff', date: '#ffffff', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.9)' },
+  ivory:    { label: 'Ivory Gold',   bg: ['#fff8ec', '#f7ecd7', '#f0dcba'], frame: '#c9a24b', name: '#6b4e1e', date: '#6b4e1e', brand: '#a37f2c', poseBorder: 'rgba(201,162,75,.95)' },
+  emerald:  { label: 'Emerald',      bg: ['#06392f', '#0a5c46', '#083f35'], frame: '#d4af37', name: '#ffffff', date: '#eafff3', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.9)' },
+  midnight: { label: 'Midnight',     bg: ['#0a1026', '#16224d', '#0d1836'], frame: '#c7d2e8', name: '#ffffff', date: '#e6ecfa', brand: '#c7d2e8', poseBorder: 'rgba(230,236,250,.95)' }
+};
+function photoDesignOf(ev) { return (ev && PHOTO_DESIGNS[ev.photoDesign]) ? ev.photoDesign : 'classic'; }
+function photoDesignLabel(id) { return (PHOTO_DESIGNS[id] || PHOTO_DESIGNS.classic).label; }
 function boothModeLabel(ev) { var m = boothModeOf(ev); return m === 'photo' ? '📸 Photo Booth' : (m === 'both' ? '🎥+📸 Video & Photos' : '🎥 360 Video'); }
 function videoFileName(evName, v) {
   var base = (evName || 'bilz').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
@@ -1389,6 +1444,13 @@ function overlayLabel(id) {
     return o ? '🖼️ ' + o.name : '🖼️ Custom overlay';
   }
   return 'Bloom 🌸';
+}
+/* v2.30 — the design label that matches the event's section(s). */
+function designLabelFor(ev) {
+  var m = boothModeOf(ev);
+  if (m === 'photo') return '📸 ' + photoDesignLabel(photoDesignOf(ev)) + ' ' + ((ev.photoTemplate || 'strip') === 'grid' ? 'grid' : 'strip');
+  if (m === 'both') return '🎥 ' + overlayLabel(ev.overlay) + ' • 📸 ' + photoDesignLabel(photoDesignOf(ev)) + ' ' + ((ev.photoTemplate || 'strip') === 'grid' ? 'grid' : 'strip');
+  return overlayLabel(ev.overlay);
 }
 function musicLabel(music, fileName) {
   if (!music || music === 'none') return 'None';
@@ -1817,6 +1879,17 @@ function renderThumbs() {
     ctx.fillStyle = '#1c2733'; ctx.fillRect(0, 0, cv.width, cv.height);
     drawOverlayDesign(ctx, cv.dataset.design, name, cv.width, cv.height);
   });
+  /* v2.30: photo design thumbs are mini strips from the real compose code. */
+  $$('.photothumb').forEach(function (cv) {
+    var ctx = cv.getContext('2d');
+    if (!ctx) return;
+    var mini = composePhotoTemplate([null, null, null, null], {
+      name: name, date: ($('#evDate') && $('#evDate').value) || todayISO(),
+      photoTemplate: 'strip', photoDesign: cv.dataset.photodesign
+    });
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(mini, 0, 0, cv.width, cv.height);
+  });
 }
 
 /* ================= MUSIC — uploaded MP3s only (Admin only) =================
@@ -1907,7 +1980,7 @@ async function publishEvent(ev) {
   var res = await workerFetch('/api/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
-    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', createdAt: ev.createdAt } })
+    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
 }
@@ -2010,7 +2083,7 @@ async function syncFromCloud() {
           id: cj.id || uid(), token: cj.token, name: cj.name || 'Event', date: cj.date || todayISO(),
           customer: cj.customer || '', overlay: cj.overlay || 'bloom', clip: cj.clip || 'video',
           length: cj.length || 15, slowmo: !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off'), slowmoMode: cj.slowmoMode || (cj.slowmo ? 'fast-slow-fast' : 'off'), music: 'none', musicFileName: '',
-          animation: cj.animation || 'none', boothMode: cj.boothMode || 'video', photoTemplate: cj.photoTemplate || 'strip', status: 'upcoming', createdAt: cj.createdAt || Date.now()
+          animation: cj.animation || 'none', boothMode: cj.boothMode || 'video', photoTemplate: cj.photoTemplate || 'strip', photoDesign: PHOTO_DESIGNS[cj.photoDesign] ? cj.photoDesign : 'classic', status: 'upcoming', createdAt: cj.createdAt || Date.now()
         };
         await DB.put('events', local);
         state.events.push(local);
@@ -2122,7 +2195,7 @@ async function renderHome() {
     card.innerHTML =
       '<div class="t"><div><b>' + esc(ev.name) + '</b>' +
       '<div class="meta">' + fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') +
-      '<br>' + boothModeLabel(ev) + ' • ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') +
+      '<br>' + boothModeLabel(ev) + ' • ' + designLabelFor(ev) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + (boothModeOf(ev) === 'photo' ? '' : ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video')) +
       (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') + ' • ' + n + ' video(s)</div></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span></div>' +
       '<div class="acts">' +
@@ -2347,28 +2420,72 @@ $('#btn-wiz-back').addEventListener('click', function () { wizGo(state.wizStep -
    animation update as parameters change. Animation runs on rAF only
    while the create panel is on screen. */
 var previewRaf = null;
+/* v2.30 — which design sections + previews the mode shows. 360 and Photo
+   are separate: photo-only never sees the 360 overlay picker/preview,
+   360-only never sees the photo design picker/preview, Both sees both
+   clearly labelled. */
+function refreshDesignSections() {
+  var m = state.boothMode;
+  $('#ov360Section').classList.toggle('hidden', m === 'photo');
+  $('#ovPhotoSection').classList.toggle('hidden', m === 'video');
+  $('#pv-video-wrap').classList.toggle('hidden', m === 'photo');
+  $('#pv-photo-wrap').classList.toggle('hidden', m === 'video');
+  $('#prevstrip').classList.toggle('both', m === 'both');
+  var cap = $('#pv-photo-cap');
+  if (cap) cap.textContent = state.photoTemplate === 'grid' ? '📸 Photo grid' : '📸 Photo strip';
+}
 function drawLivePreview(now) {
-  var cv = $('#ovPreviewStage'); if (!cv) return;
-  var ctx = cv.getContext('2d');
-  var W = cv.width, H = cv.height;
-  var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#33475e'); g.addColorStop(1, '#1c2733');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#c8a06a';
-  ctx.beginPath(); ctx.arc(W / 2, H * 0.44, 22, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(W / 2 - 46, H); ctx.quadraticCurveTo(W / 2, H * 0.58, W / 2 + 46, H); ctx.closePath(); ctx.fill();
   var name = ($('#evName').value || '').trim() || 'Your Event';
-  drawOverlay(ctx, state.overlay, name, W, H);
-  drawAnimation(ctx, state.animation, now || Date.now(), W, H);
+  var m = state.boothMode;
+  if (m !== 'photo') {
+    var cv = $('#ovPreviewStage');
+    if (cv) {
+      var ctx = cv.getContext('2d');
+      var W = cv.width, H = cv.height;
+      var g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#33475e'); g.addColorStop(1, '#1c2733');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#c8a06a';
+      ctx.beginPath(); ctx.arc(W / 2, H * 0.44, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(W / 2 - 46, H); ctx.quadraticCurveTo(W / 2, H * 0.58, W / 2 + 46, H); ctx.closePath(); ctx.fill();
+      drawOverlay(ctx, state.overlay, name, W, H);
+      drawAnimation(ctx, state.animation, now || Date.now(), W, H);
+    }
+  }
+  if (m !== 'video') {
+    var pcv = $('#photoPreviewStage');
+    if (pcv) {
+      /* Real strip/grid, composed by the exact output code with 4
+         placeholder poses — what the guest gets/prints. */
+      var tpl = state.photoTemplate || 'strip';
+      var tw = tpl === 'grid' ? 320 : 160, th = tpl === 'grid' ? 320 : 480;
+      if (pcv.width !== tw || pcv.height !== th) { pcv.width = tw; pcv.height = th; }
+      /* Cache the composed strip/grid — recomposing 640x1920 every
+         animation frame would jank the phone. Animation draws on top. */
+      var dateVal = $('#evDate').value || todayISO();
+      var key = tpl + '|' + state.photoDesign + '|' + name + '|' + dateVal;
+      if (!drawLivePreview._photoCache || drawLivePreview._photoKey !== key) {
+        drawLivePreview._photoCache = composePhotoTemplate([null, null, null, null], {
+          name: name, date: dateVal, photoTemplate: tpl, photoDesign: state.photoDesign
+        });
+        drawLivePreview._photoKey = key;
+      }
+      var pctx = pcv.getContext('2d');
+      pctx.drawImage(drawLivePreview._photoCache, 0, 0, tw, th);
+      drawAnimation(pctx, state.animation, now || Date.now(), tw, th);
+    }
+  }
   var pn = $('#pv-name'); if (pn) pn.textContent = name;
   var pm = $('#pv-meta');
-  if (pm) pm.textContent = overlayLabel(state.overlay) + ' • ' + animationLabel(state.animation) +
-    (state.boothMode === 'photo' ? '' :
+  if (pm) pm.textContent =
+    (m === 'photo' ? '📸 ' + photoDesignLabel(state.photoDesign) + ' ' + (state.photoTemplate === 'grid' ? '2×2 grid' : 'classic strip')
+      : m === 'both' ? '🎥 ' + overlayLabel(state.overlay) + ' • 📸 ' + photoDesignLabel(state.photoDesign) + ' ' + (state.photoTemplate === 'grid' ? '2×2 grid' : 'classic strip')
+      : '🎥 ' + overlayLabel(state.overlay)) +
+    ' • ' + animationLabel(state.animation) +
+    (m === 'photo' ? '' :
       ' • ' + (state.clip === 'loop' ? '3 sec loop' : state.length + ' sec') +
       (state.slowmoMode !== 'off' ? ' • ' + SLOWMO_MODES[state.slowmoMode] : '') +
-      (state.music && state.music !== 'none' ? ' • ♪ music' : '')) +
-    ' • ' + (state.boothMode === 'photo' ? '📸 Photo Booth' : (state.boothMode === 'both' ? '🎥+📸 Both' : '🎥 360 Video')) +
-    (state.boothMode !== 'video' ? ' • ' + (state.photoTemplate === 'grid' ? '2×2 grid' : 'classic strip') : '');
+      (state.music && state.music !== 'none' ? ' • ♪ music' : ''));
 }
 function updateLivePreview() {
   drawLivePreview(Date.now());
@@ -2407,6 +2524,13 @@ $('#ovpick').addEventListener('click', function (e) {
   state.overlay = b.dataset.ov;
   updateLivePreview();
 });
+$('#photopick').addEventListener('click', function (e) {
+  var b = e.target.closest('.ov'); if (!b) return;
+  $$('#photopick .ov').forEach(function (x) { x.classList.remove('sel'); });
+  b.classList.add('sel');
+  state.photoDesign = b.dataset.photodesign;
+  updateLivePreview();
+});
 $('#animpick').addEventListener('click', function (e) {
   var b = e.target.closest('.ov'); if (!b) return;
   $$('#animpick .ov').forEach(function (x) { x.classList.remove('sel'); });
@@ -2419,6 +2543,7 @@ $('#evName').addEventListener('input', function () {
   clearTimeout(thumbTimer);
   thumbTimer = setTimeout(function () { renderThumbs(); updateLivePreview(); }, 200);
 });
+$('#evDate').addEventListener('change', function () { updateLivePreview(); });
 segWire('#seg-clip', 'clip', function () {
   $('#lenRow').classList.toggle('hidden', state.clip === 'loop');
   updateLivePreview();
@@ -2430,9 +2555,10 @@ segWire('#seg-slowmo', 'slowmoMode', function () {
 });
 segWire('#seg-boothmode', 'boothMode', function () {
   $('#tplRow').classList.toggle('hidden', state.boothMode === 'video');
+  refreshDesignSections();
   wizGo(state.wizStep); // step count + Save row follow the mode; also refreshes preview
 });
-segWire('#seg-template', 'photoTemplate', function () { updateLivePreview(); });
+segWire('#seg-template', 'photoTemplate', function () { refreshDesignSections(); updateLivePreview(); });
 segWire('#seg-music', 'music', function () {
   Music.warm();
   if (state.music && state.music.indexOf('track:') === 0) CustomMusic.loadBuffer(state.music.slice(6)).catch(function () {});
@@ -2508,6 +2634,7 @@ function applyEventToForm(ev) {
   state.clip = ev.clip || 'video';
   state.boothMode = boothModeOf(ev);
   state.photoTemplate = ev.photoTemplate || 'strip';
+  state.photoDesign = photoDesignOf(ev);
   state.length = ev.length || 15;
   state.slowmoMode = slowmoModeOf(ev);
   state.slowmo = state.slowmoMode !== 'off';
@@ -2519,7 +2646,9 @@ function applyEventToForm(ev) {
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
   $$('#seg-boothmode button').forEach(function (x) { x.classList.toggle('sel', x.dataset.boothmode === state.boothMode); });
   $$('#seg-template button').forEach(function (x) { x.classList.toggle('sel', x.dataset.template === state.photoTemplate); });
+  $$('#photopick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.photodesign === state.photoDesign); });
   $('#tplRow').classList.toggle('hidden', state.boothMode === 'video');
+  refreshDesignSections();
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === state.music); });
   $$('#seg-slowmo button').forEach(function (x) { x.classList.toggle('sel', x.dataset.slowmo === state.slowmoMode); });
@@ -2545,13 +2674,15 @@ function clearEventForm() {
   $('#evName').value = '';
   $('#evDate').value = todayISO();
   $('#evCustomer').value = '';
-  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none'; state.boothMode = 'video'; state.photoTemplate = 'strip';
+  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none'; state.boothMode = 'video'; state.photoTemplate = 'strip'; state.photoDesign = 'classic';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === 'bloom'); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === 'none'); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === 'video'); });
   $$('#seg-boothmode button').forEach(function (x) { x.classList.toggle('sel', x.dataset.boothmode === 'video'); });
   $$('#seg-template button').forEach(function (x) { x.classList.toggle('sel', x.dataset.template === 'strip'); });
+  $$('#photopick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.photodesign === 'classic'); });
   $('#tplRow').classList.add('hidden');
+  refreshDesignSections();
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', x.dataset.len === '15'); });
   $$('#seg-music button').forEach(function (x) { x.classList.toggle('sel', x.dataset.music === 'none'); });
   $$('#seg-slowmo button').forEach(function (x) { x.classList.toggle('sel', x.dataset.slowmo === 'off'); });
@@ -2578,14 +2709,14 @@ $('#btn-ev-save').addEventListener('click', async function () {
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = $('#evCustomer').value.trim();
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
     ev.slowmo = state.slowmoMode !== 'off'; ev.slowmoMode = state.slowmoMode; ev.music = music; ev.animation = state.animation;
-    ev.boothMode = state.boothMode; ev.photoTemplate = state.photoTemplate;
+    ev.boothMode = state.boothMode; ev.photoTemplate = state.photoTemplate; ev.photoDesign = state.photoDesign;
     ev.musicFileName = music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '';
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: $('#evCustomer').value.trim(), overlay: state.overlay, clip: state.clip,
       length: state.length, slowmo: state.slowmoMode !== 'off', slowmoMode: state.slowmoMode, music: music, animation: state.animation,
-      boothMode: state.boothMode, photoTemplate: state.photoTemplate,
+      boothMode: state.boothMode, photoTemplate: state.photoTemplate, photoDesign: state.photoDesign,
       musicFileName: music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '',
       status: 'upcoming', createdAt: Date.now()
     };
@@ -2617,9 +2748,9 @@ function renderAdminEvents() {
       '<button class="collapsebtn" type="button">' + esc(ev.name) +
       '<span class="sum">' + esc(fmtDate(ev.date)) + ' • ' + esc(st.label) + '</span><span class="chev">▾</span></button>' +
       '<div class="collapsebody"><div class="rowline" style="margin-top:0"><div><b>' + esc(ev.name) + '</b><small>' +
-      fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + overlayLabel(ev.overlay) +
+      fmtDate(ev.date) + (ev.customer ? ' • ' + esc(ev.customer) : '') + ' • ' + boothModeLabel(ev) + ' • ' + designLabelFor(ev) +
       (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') +
-      ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec') +
+      (boothModeOf(ev) === 'photo' ? '' : ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec')) +
       (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') + '</small></div>' +
       '<span class="pill ' + st.cls + '">' + st.label + '</span>' +
       '<button class="mini" data-a="edit">Edit</button>' +
@@ -2711,7 +2842,7 @@ $('#btn-sync-now').addEventListener('click', async function () {
 });
 $('#btn-export-all').addEventListener('click', async function () {
   var events = state.events.map(function (ev) {
-    return { id: ev.id, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, galleryLink: galleryLink(ev), createdAt: ev.createdAt };
+    return { id: ev.id, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), galleryLink: galleryLink(ev), createdAt: ev.createdAt };
   });
   var videos = await DB.all('videos').catch(function () { return []; });
   var meta = videos.map(function (v) { return { id: v.id, eventId: v.eventId, eventName: v.eventName, createdAt: v.createdAt, overlay: v.overlay, mode: v.mode, speed: v.speed, uploaded: !!v.uploaded, remoteUrl: v.remoteUrl || '' }; });
@@ -2764,7 +2895,11 @@ function drawStage(now) {
     stageCtx.fillStyle = '#000'; stageCtx.fillRect(0, 0, 720, 1280);
   }
   stageCtx.restore();
-  drawOverlay(stageCtx, ev ? ev.overlay : 'bloom', ev ? ev.name : '', 720, 1280);
+  /* v2.30: separate designs — photo poses are clean photos (camera +
+     animation only); the strip/grid design frames them at compose time.
+     The 360 overlay frame is drawn only for video. */
+  var photoLive = state.guestMode === 'photo' && !state.recording;
+  if (!photoLive) drawOverlay(stageCtx, ev ? ev.overlay : 'bloom', ev ? ev.name : '', 720, 1280);
   var endCard = state.recording && ev && ev.clip === 'video' && (clipSeconds() - (now - state.recStart) / 1000) <= 2;
   if (!endCard) drawAnimation(stageCtx, ev ? ev.animation : 'none', now, 720, 1280);
   if (endCard) drawEndCard();
@@ -2865,8 +3000,8 @@ async function startCaptureScreen() {
   if (!ev) { show('#scr-home'); return; }
   show('#scr-capture'); // v2.16 — was missing: Next guest / Retake never left their screen
   var mLabel = (ev.music && ev.music !== 'none') ? musicLabel(ev.music, ev.musicFileName) : '';
-  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + boothModeLabel(ev) + ' • ' + overlayLabel(ev.overlay) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') + ' • ' +
-    (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '') +
+  $('#cap-lock-note').textContent = '🔒 Locked by Admin: ' + boothModeLabel(ev) + ' • ' + designLabelFor(ev) + (ev.animation && ev.animation !== 'none' ? ' • ' + animationLabel(ev.animation) : '') +
+    (boothModeOf(ev) === 'photo' ? '' : ' • ' + (ev.clip === 'loop' ? '3 sec loop' : ev.length + ' sec video') + (slowmoLabel(ev) ? ' • ' + slowmoLabel(ev) : '')) +
     (mLabel && mLabel !== 'None' ? ' • ♪ ' + mLabel : '');
   $('#camErr').classList.remove('show');
   $('#btn-cam-switch').textContent = state.facing === 'user' ? '🤳' : '🔄';
@@ -3253,9 +3388,9 @@ function openShareScreen() {
   }
 }
 
-/* ---------- v2.26 photo booth mode ----------
-   4 poses from the same stage canvas the video records (camera + overlay
-   + animation baked in), composed into a classic strip or 2x2 grid with
+/* ---------- v2.26 photo booth mode (v2.30 separate photo design) ----------
+   4 poses from the same stage canvas the video records (camera +
+   animation baked in, NO 360 overlay frame), composed into a classic strip or 2x2 grid with
    event name, Bilz medallion and date. Saved/uploaded/shared exactly like
    a video (mode:'photo', image/jpeg) so gallery, QR and backup just work. */
 function startPhotoBooth() {
@@ -3293,21 +3428,40 @@ function startPhotoBooth() {
   }
   snapPose(1);
 }
-function drawPoseCrop(ctx, shot, x, y, w, h) {
-  /* centre-crop the 720x1280 pose frame into the cell */
-  var target = w / h, src = 720 / 1280, sw, sh;
-  if (src > target) { sh = 1280; sw = 1280 * target; } else { sw = 720; sh = 720 / target; }
+function drawPoseCrop(ctx, shot, x, y, w, h, border) {
   ctx.save();
   roundRect(ctx, x, y, w, h, 14); ctx.clip();
-  ctx.drawImage(shot, (720 - sw) / 2, (1280 - sh) / 2, sw, sh, x, y, w, h);
+  if (shot) {
+    /* centre-crop the 720x1280 pose frame into the cell */
+    var target = w / h, src = 720 / 1280, sw, sh;
+    if (src > target) { sh = 1280; sw = 1280 * target; } else { sw = 720; sh = 720 / target; }
+    ctx.drawImage(shot, (720 - sw) / 2, (1280 - sh) / 2, sw, sh, x, y, w, h);
+  } else {
+    /* v2.30 placeholder pose for previews/thumbs: soft gradient + silhouette */
+    var pg = ctx.createLinearGradient(x, y, x, y + h);
+    pg.addColorStop(0, '#4a6076'); pg.addColorStop(1, '#24344a');
+    ctx.fillStyle = pg; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(232,201,160,.95)';
+    ctx.beginPath(); ctx.arc(x + w / 2, y + h * 0.42, Math.min(w, h) * 0.16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2 - w * 0.24, y + h);
+    ctx.quadraticCurveTo(x + w / 2, y + h * 0.58, x + w / 2 + w * 0.24, y + h);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.restore();
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5;
+  ctx.strokeStyle = border || 'rgba(255,255,255,.9)'; ctx.lineWidth = 5;
   roundRect(ctx, x, y, w, h, 14); ctx.stroke();
   ctx.restore();
 }
-function composePhotoTemplate(poses, ev) {
+/* v2.30 — compose the photo strip/grid from the event's PHOTO design
+   (separate from the 360 overlay). Same code for the real output, the
+   live preview and the design thumbs; poses may be null placeholders.
+   opts.animation/now draws the animation over the poses (preview only —
+   real poses already have it baked in at snap time). */
+function composePhotoTemplate(poses, ev, opts) {
   var tpl = ev.photoTemplate || 'strip';
+  var d = PHOTO_DESIGNS[photoDesignOf(ev)];
   var c = document.createElement('canvas');
   var ctx;
   if (tpl === 'grid') { c.width = 1280; c.height = 1280; }
@@ -3315,37 +3469,40 @@ function composePhotoTemplate(poses, ev) {
   ctx = c.getContext('2d');
   var W = c.width, H = c.height;
   var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0b2239'); g.addColorStop(0.55, '#123a5e'); g.addColorStop(1, '#0e5c46');
+  g.addColorStop(0, d.bg[0]); g.addColorStop(0.55, d.bg[1]); g.addColorStop(1, d.bg[2]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6;
+  ctx.strokeStyle = d.frame; ctx.lineWidth = 4;
   ctx.strokeRect(14, 14, W - 28, H - 28);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (tpl === 'grid') {
     drawMedallion(ctx, W / 2, 92, 62);
-    fitFont(ctx, ev.name, W - 140, 84, '400', SCRIPT_FONT); ctx.fillStyle = '#ffffff';
+    fitFont(ctx, ev.name, W - 140, 84, '400', SCRIPT_FONT); ctx.fillStyle = d.name;
     scriptText(ctx, ev.name, W / 2, 196);
     var cell = 520, gap = 36, x0 = (W - cell * 2 - gap) / 2, y0 = 252;
     for (var i = 0; i < 4; i++) {
-      drawPoseCrop(ctx, poses[i], x0 + (i % 2) * (cell + gap), y0 + Math.floor(i / 2) * (cell * 0.72 + gap), cell, cell * 0.72);
+      drawPoseCrop(ctx, poses[i], x0 + (i % 2) * (cell + gap), y0 + Math.floor(i / 2) * (cell * 0.72 + gap), cell, cell * 0.72, d.poseBorder);
     }
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = d.date;
     fitFont(ctx, fmtDate(ev.date) + '  •  Bilz Entertainments', W - 120, 40, '700', "-apple-system, 'Segoe UI', sans-serif");
     ctx.fillText(fmtDate(ev.date) + '  •  Bilz Entertainments', W / 2, H - 58);
   } else {
     drawMedallion(ctx, W / 2, 104, 72);
-    fitFont(ctx, ev.name, W - 80, 72, '400', SCRIPT_FONT); ctx.fillStyle = '#ffffff';
+    fitFont(ctx, ev.name, W - 80, 72, '400', SCRIPT_FONT); ctx.fillStyle = d.name;
     scriptText(ctx, ev.name, W / 2, 224);
     var pw = W - 96, ph = 348, py = 282, pgap = 26;
-    for (var j = 0; j < 4; j++) drawPoseCrop(ctx, poses[j], 48, py + j * (ph + pgap), pw, ph);
-    ctx.fillStyle = '#fff';
+    for (var j = 0; j < 4; j++) drawPoseCrop(ctx, poses[j], 48, py + j * (ph + pgap), pw, ph, d.poseBorder);
+    ctx.fillStyle = d.date;
     fitFont(ctx, fmtDate(ev.date), W - 90, 38, '700', "-apple-system, 'Segoe UI', sans-serif");
     ctx.fillText(fmtDate(ev.date), W / 2, H - 108);
-    ctx.fillStyle = '#ffd23f';
+    ctx.fillStyle = d.brand;
     fitFont(ctx, 'Bilz Entertainments', W - 90, 34, '800', "-apple-system, 'Segoe UI', sans-serif");
     ctx.fillText('Bilz Entertainments', W / 2, H - 58);
   }
-  /* Custom overlay PNG frames the template when one is set. */
-  if (ev.overlay && ev.overlay.indexOf('custom:') === 0) drawCustomOverlay(ctx, ev.overlay.slice(7), W, H);
+  if (opts && opts.animation && opts.animation !== 'none') {
+    drawAnimation(ctx, opts.animation, opts.now || Date.now(), W, H);
+  }
+  /* v2.30: the custom 360 overlay PNG no longer frames photo output —
+     separate means separate. Photo output uses its photo design only. */
   return c;
 }
 async function finishPhotoBooth(poses) {
@@ -3358,7 +3515,7 @@ async function finishPhotoBooth(poses) {
   if (!blob) { toast('Photos did not save — please try again'); startCaptureScreen(); return; }
   var v = {
     id: uid(), eventId: ev.id, eventName: ev.name, createdAt: Date.now(),
-    overlay: ev.overlay, mode: 'photo', template: ev.photoTemplate || 'strip',
+    overlay: ev.overlay, mode: 'photo', template: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev),
     speed: 'normal', mime: 'image/jpeg', blob: blob, uploaded: 0, remoteUrl: ''
   };
   try { await DB.put('videos', v); bumpStat(ev.id, 'videos'); }
@@ -3812,6 +3969,7 @@ DB.open().then(async function () {
   }
   try { localStorage.removeItem('bilzbooth_event'); } catch (e) {}
   $('#evDate').value = todayISO();
+  refreshDesignSections();
   renderThumbs();
   renderOverlayPicker();
   renderMusicSeg();
