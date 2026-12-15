@@ -457,7 +457,9 @@
   .prevstrip.both #ovPreviewStage{width:107px;height:190px}
   .prevstrip.both #photoPreviewStage{height:190px;max-width:190px}
   .prevstrip #pv-meta{display:block;color:#b9cbdc;font-size:14px;margin-top:10px;line-height:1.55}
-  .photopick{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .photopick{grid-template-columns:repeat(5,minmax(0,1fr))} /* v2.31: 4 built-ins + My template */
+  .photopick .ov.hidden{display:none}
+  #photoTplNote.warn{color:#b3541e;font-weight:700}
   .photopick .thumb{height:96px}
   .photopick .thumb canvas{width:30px;height:90px}
   @media (max-width:560px){
@@ -472,6 +474,7 @@
     .prevstrip #photoPreviewStage{height:200px;max-width:200px}
     .prevstrip.both #ovPreviewStage{width:90px;height:160px}
     .prevstrip.both #photoPreviewStage{height:160px;max-width:160px}
+    .photopick{grid-template-columns:repeat(3,minmax(0,1fr))}
     .photopick .thumb canvas{width:24px;height:72px}
   }
   /* ---- v2.25 P: network signal bar ---- */
@@ -706,7 +709,16 @@
                 <span class="thumb"><canvas class="photothumb" data-photodesign="midnight" width="54" height="162"></canvas></span>
                 <span>Midnight</span>
               </button>
+              <button class="ov hidden" data-photodesign="custom" id="photoTplPick">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="custom" width="54" height="162"></canvas></span>
+                <span>My template</span>
+              </button>
             </div>
+            <div class="btnrow">
+              <label class="bigbtn ghost" id="btn-photo-tpl-pick" for="photoTplFile">⬆ Upload your template</label>
+              <button class="bigbtn ghost hidden" type="button" id="btn-photo-tpl-remove">Remove template</button>
+            </div>
+            <p class="musicnote" id="photoTplNote">Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. Your template stays on this device.</p>
             <p class="musicnote">This design is only for the photo strip / grid — separate from the 360 video overlay. The live preview at the bottom shows the exact strip or grid guests get.</p>
             </div>
           </div>
@@ -838,10 +850,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.30</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.31</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.30 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.31 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -988,11 +1000,12 @@
 
 <div id="printArea"></div>
 <input type="file" id="overlayFile" accept="image/png" class="fileinput">
+<input type="file" id="photoTplFile" accept="image/png" class="fileinput">
 <input type="file" id="trackFile" accept=".mp3,.m4a,.wav,.aac,audio/mpeg,audio/mp4,audio/*" class="fileinput">
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.30 — separate 360/photo designs + previews (v2.29 base) ================= */
+/* ================= Bilz Booth v2.31 — custom photo template upload (v2.30 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1073,7 +1086,12 @@ var PHOTO_DESIGNS = {
   classic:  { label: 'Bilz Classic', bg: ['#0b2239', '#123a5e', '#0e5c46'], frame: '#ffd23f', name: '#ffffff', date: '#ffffff', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.9)' },
   ivory:    { label: 'Ivory Gold',   bg: ['#fff8ec', '#f7ecd7', '#f0dcba'], frame: '#c9a24b', name: '#6b4e1e', date: '#6b4e1e', brand: '#a37f2c', poseBorder: 'rgba(201,162,75,.95)' },
   emerald:  { label: 'Emerald',      bg: ['#06392f', '#0a5c46', '#083f35'], frame: '#d4af37', name: '#ffffff', date: '#eafff3', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.9)' },
-  midnight: { label: 'Midnight',     bg: ['#0a1026', '#16224d', '#0d1836'], frame: '#c7d2e8', name: '#ffffff', date: '#e6ecfa', brand: '#c7d2e8', poseBorder: 'rgba(230,236,250,.95)' }
+  midnight: { label: 'Midnight',     bg: ['#0a1026', '#16224d', '#0d1836'], frame: '#c7d2e8', name: '#ffffff', date: '#e6ecfa', brand: '#c7d2e8', poseBorder: 'rgba(230,236,250,.95)' },
+  /* v2.31 — 'custom' = Billy's uploaded transparent PNG template, drawn
+     over the full strip/grid. Colours here are the Bilz Classic base
+     underneath (shows through transparent areas, and is the fallback
+     when no template is uploaded on this device). */
+  custom:   { label: 'My template',  bg: ['#0b2239', '#123a5e', '#0e5c46'], frame: '#ffd23f', name: '#ffffff', date: '#ffffff', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.9)' }
 };
 function photoDesignOf(ev) { return (ev && PHOTO_DESIGNS[ev.photoDesign]) ? ev.photoDesign : 'classic'; }
 function photoDesignLabel(id) { return (PHOTO_DESIGNS[id] || PHOTO_DESIGNS.classic).label; }
@@ -1508,6 +1526,63 @@ var CustomOverlays = {
     });
   }
 };
+/* ================= CUSTOM PHOTO TEMPLATE (v2.31) =================
+   Billy designs his own strip/grid frame (transparent PNG) and uploads
+   it in the Photo booth design section. Stored device-only in IndexedDB
+   under its OWN meta key ('photoTemplateCustom') — never mixed with the
+   360 custom overlays store. Drawn over the full strip/grid output in
+   composePhotoTemplate, so preview and real output match exactly.
+   If an event uses 'custom' but this device has no upload (synced from
+   another device), output falls back to Bilz Classic — never blank. */
+var CustomPhotoTemplate = {
+  cache: null, // {name, width, height, size, blob, img, url, rev}
+  load: async function () {
+    var row = null;
+    try { row = await DB.get('meta', 'photoTemplateCustom'); } catch (e) {}
+    if (row && row.blob) await this._cacheRow(row);
+    refreshPhotoTemplateUI();
+  },
+  _cacheRow: function (row) {
+    var self = this;
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(row.blob);
+      var img = new Image();
+      img.onload = function () {
+        self.cache = { name: row.name, width: row.width, height: row.height, size: row.size, blob: row.blob, img: img, url: url, rev: row.rev || 0 };
+        res();
+      };
+      img.onerror = function () {
+        self.cache = { name: row.name, width: row.width, height: row.height, size: row.size, blob: row.blob, img: null, url: url, rev: row.rev || 0 };
+        res();
+      };
+      img.src = url;
+    });
+  },
+  has: function () { return !!(this.cache && this.cache.img); }
+};
+/* Show/hide the My-template pick + Remove button, and the fallback note
+   when 'custom' is selected but nothing is uploaded on this device. */
+function refreshPhotoTemplateUI() {
+  var pick = $('#photoTplPick'), rm = $('#btn-photo-tpl-remove'), note = $('#photoTplNote');
+  if (!pick) return;
+  var has = CustomPhotoTemplate.has();
+  pick.classList.toggle('hidden', !has && state.photoDesign !== 'custom');
+  if (rm) rm.classList.toggle('hidden', !has);
+  if (note) {
+    if (state.photoDesign === 'custom' && !has) {
+      note.classList.add('warn');
+      note.innerHTML = '⚠ <b>My template</b> is selected, but no template is uploaded on <b>this device</b> yet — photos will use <b>Bilz Classic</b> until you upload your transparent PNG (Strip 640×1920, Grid 1280×1280) here.';
+    } else if (has) {
+      note.classList.remove('warn');
+      var t = CustomPhotoTemplate.cache;
+      var exact = (t.width === 640 && t.height === 1920) || (t.width === 1280 && t.height === 1280);
+      note.innerHTML = '✓ <b>' + esc(t.name) + '</b> saved on this device (' + t.width + '×' + t.height + (exact ? ', exact size' : ' — stretched to fit the strip / grid') + '). Upload again to replace it. Transparent PNG: Strip 640×1920, Grid 1280×1280, photo areas transparent.';
+    } else {
+      note.classList.remove('warn');
+      note.innerHTML = 'Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. Your template stays on this device.';
+    }
+  }
+}
 async function deleteOverlay(id) {
   var o = CustomOverlays.cache[id];
   if (!o) return;
@@ -2370,6 +2445,7 @@ function openAdmin(tab, editId) {
   renderAdminJobs();
   renderOverlayPicker();
   renderMusicSeg();
+  refreshPhotoTemplateUI();
   renderOverlayList();
   renderMusicList();
   $('#setWorkerUrl').value = state.workerUrl;
@@ -2463,7 +2539,7 @@ function drawLivePreview(now) {
       /* Cache the composed strip/grid — recomposing 640x1920 every
          animation frame would jank the phone. Animation draws on top. */
       var dateVal = $('#evDate').value || todayISO();
-      var key = tpl + '|' + state.photoDesign + '|' + name + '|' + dateVal;
+      var key = tpl + '|' + state.photoDesign + '|' + name + '|' + dateVal + '|' + (CustomPhotoTemplate.cache ? CustomPhotoTemplate.cache.rev : 0);
       if (!drawLivePreview._photoCache || drawLivePreview._photoKey !== key) {
         drawLivePreview._photoCache = composePhotoTemplate([null, null, null, null], {
           name: name, date: dateVal, photoTemplate: tpl, photoDesign: state.photoDesign
@@ -2529,6 +2605,7 @@ $('#photopick').addEventListener('click', function (e) {
   $$('#photopick .ov').forEach(function (x) { x.classList.remove('sel'); });
   b.classList.add('sel');
   state.photoDesign = b.dataset.photodesign;
+  refreshPhotoTemplateUI();
   updateLivePreview();
 });
 $('#animpick').addEventListener('click', function (e) {
@@ -2599,6 +2676,43 @@ $('#overlayFile').addEventListener('change', async function () {
     toast('Overlay saved ✓');
   } catch (e) { toast('Could not read that PNG'); }
 });
+/* ---------- Custom photo template upload (v2.31, Photo section) ----------
+   Native <label for="photoTplFile">, same as the 360 overlay upload —
+   no programmatic .click(), which the iPhone home-screen app blocks.
+   Uploading replaces any previous template and selects My template. */
+$('#photoTplFile').addEventListener('change', async function () {
+  var f = this.files && this.files[0]; if (!f) return;
+  this.value = '';
+  var name = f.name.replace(/\.png$/i, '');
+  if (f.type && f.type !== 'image/png') { toast('Please upload a transparent PNG template'); return; }
+  if (f.size > 8 * 1024 * 1024) { toast('That PNG is too large — please keep it under 8 MB'); return; }
+  if (f.size > 5 * 1024 * 1024) toast('⚠ Large file (' + fmtSize(f.size) + ') — over the 5 MB guide. It still works, but may be slow.');
+  try {
+    var dims = await readImageSize(f);
+    var row = { key: 'photoTemplateCustom', name: name, blob: f, width: dims.w, height: dims.h, size: f.size, rev: Date.now(), createdAt: Date.now() };
+    await DB.put('meta', row);
+    if (CustomPhotoTemplate.cache && CustomPhotoTemplate.cache.url) { try { URL.revokeObjectURL(CustomPhotoTemplate.cache.url); } catch (e) {} }
+    await CustomPhotoTemplate._cacheRow(row);
+    state.photoDesign = 'custom';
+    $$('#photopick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.photodesign === 'custom'); });
+    refreshPhotoTemplateUI(); renderThumbs(); updateLivePreview();
+    var exact = (dims.w === 640 && dims.h === 1920) || (dims.w === 1280 && dims.h === 1280);
+    toast(exact ? 'Template saved ✓ — selected' : 'Template saved ✓ — ' + dims.w + '×' + dims.h + ', stretched to fit');
+  } catch (e) { toast('Could not read that PNG'); }
+});
+$('#btn-photo-tpl-remove').addEventListener('click', async function () {
+  if (!CustomPhotoTemplate.cache) return;
+  if (!confirm('Remove your uploaded photo template from this device? Events using My template will show Bilz Classic until you upload again.')) return;
+  try { await DB.del('meta', 'photoTemplateCustom'); } catch (e) {}
+  if (CustomPhotoTemplate.cache.url) { try { URL.revokeObjectURL(CustomPhotoTemplate.cache.url); } catch (e) {} }
+  CustomPhotoTemplate.cache = null;
+  if (state.photoDesign === 'custom') {
+    state.photoDesign = 'classic';
+    $$('#photopick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.photodesign === 'classic'); });
+  }
+  refreshPhotoTemplateUI(); renderThumbs(); updateLivePreview();
+  toast('Template removed');
+});
 /* ---------- Custom track upload (Admin → Events → More options) ---------- */
 $('#trackFile').addEventListener('change', async function () {
   var f = this.files && this.files[0]; if (!f) return;
@@ -2647,6 +2761,7 @@ function applyEventToForm(ev) {
   $$('#seg-boothmode button').forEach(function (x) { x.classList.toggle('sel', x.dataset.boothmode === state.boothMode); });
   $$('#seg-template button').forEach(function (x) { x.classList.toggle('sel', x.dataset.template === state.photoTemplate); });
   $$('#photopick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.photodesign === state.photoDesign); });
+  refreshPhotoTemplateUI();
   $('#tplRow').classList.toggle('hidden', state.boothMode === 'video');
   refreshDesignSections();
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', +x.dataset.len === state.length); });
@@ -2681,6 +2796,7 @@ function clearEventForm() {
   $$('#seg-boothmode button').forEach(function (x) { x.classList.toggle('sel', x.dataset.boothmode === 'video'); });
   $$('#seg-template button').forEach(function (x) { x.classList.toggle('sel', x.dataset.template === 'strip'); });
   $$('#photopick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.photodesign === 'classic'); });
+  refreshPhotoTemplateUI();
   $('#tplRow').classList.add('hidden');
   refreshDesignSections();
   $$('#seg-len button').forEach(function (x) { x.classList.toggle('sel', x.dataset.len === '15'); });
@@ -3502,7 +3618,13 @@ function composePhotoTemplate(poses, ev, opts) {
     drawAnimation(ctx, opts.animation, opts.now || Date.now(), W, H);
   }
   /* v2.30: the custom 360 overlay PNG no longer frames photo output —
-     separate means separate. Photo output uses its photo design only. */
+     separate means separate. Photo output uses its photo design only.
+     v2.31: the uploaded PHOTO template (photoDesign 'custom') draws
+     over the full strip/grid last — same code for preview, thumbs and
+     real output. No upload on this device = Bilz Classic base above. */
+  if (photoDesignOf(ev) === 'custom' && CustomPhotoTemplate.has()) {
+    ctx.drawImage(CustomPhotoTemplate.cache.img, 0, 0, W, H);
+  }
   return c;
 }
 async function finishPhotoBooth(poses) {
@@ -3949,6 +4071,7 @@ DB.open().then(async function () {
   await loadEvents();
   await purgeOrphanVideos(); // v2.5: clear orphan videos before first render/flush
   await CustomOverlays.loadAll();
+  await CustomPhotoTemplate.load();
   await CustomMusic.loadAll();
   // Migrate a v1.1 event (kept in localStorage) into the events store.
   if (!state.events.length) {
