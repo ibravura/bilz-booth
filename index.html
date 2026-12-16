@@ -1058,10 +1058,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.38</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.39</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.38 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.39 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2786,7 +2786,7 @@ async function renderHome() {
       '</div>';
     (function (evRef, cardRef) {
       cardRef.querySelector('.go').addEventListener('click', function () { startEvent(evRef); });
-      cardRef.querySelector('.link').addEventListener('click', function () { copyText(galleryLink(evRef), 'Gallery link copied — send it to the customer'); });
+      cardRef.querySelector('.link').addEventListener('click', function () { copyText(shortShareText('Your videos', galleryLink(evRef)), 'Gallery link copied — send it to the customer'); });
       cardRef.querySelector('.edit').addEventListener('click', function () { openAdmin('events', evRef.id); });
     })(ev, card);
     list.appendChild(card);
@@ -3427,7 +3427,7 @@ async function renderAdminJobs() {
       '<button class="mini" data-a="dl">⬇ All</button>' +
       '<button class="mini danger" data-a="del">Delete</button></div></div>';
     (function (evRef, rowRef) {
-      rowRef.querySelector('[data-a="copy"]').addEventListener('click', function () { copyText(galleryLink(evRef), 'Gallery link copied'); });
+      rowRef.querySelector('[data-a="copy"]').addEventListener('click', function () { copyText(shortShareText('Your videos', galleryLink(evRef)), 'Gallery link copied'); });
       rowRef.querySelector('[data-a="regen"]').addEventListener('click', async function () {
         if (!confirm('Make a new gallery link for "' + evRef.name + '"? The old link will stop working.')) return;
         evRef.token = genToken();
@@ -4184,9 +4184,15 @@ function shareLinkFor(v) {
   var ev = state.activeEvent;
   return ev ? singleVideoLink(ev, v) : videoLink(v);
 }
+/* v2.39: short share text only, link once (Billy: writeup too long). */
+function shortShareText(label, link, uploaded) {
+  var t = '🎉 ' + label + ': ' + link + '\n@bilz_entertainments';
+  if (uploaded === false) t += '\n(Still uploading — try again shortly)';
+  return t;
+}
+function shareTitle(v) { return isPhoto(v) ? 'Your photo 🎉' : 'Your 360 video 🎉'; }
 function shareText(v) {
-  var what = isPhoto(v) ? 'My photos' : 'My 360 video';
-  return what + ' from ' + v.eventName + ' 🎉 — view and download: ' + shareLinkFor(v) + ' (Bilz Entertainments • bilzentertainments.com • @bilz_entertainments)';
+  return shortShareText(isPhoto(v) ? 'Your photo' : 'Your 360 video', shareLinkFor(v), !!v.uploaded);
 }
 function drawGalleryQR() {
   var ev = state.activeEvent;
@@ -4212,10 +4218,11 @@ function drawGalleryQR() {
 async function shareVia(kind) {
   var v = state.lastVideo; if (!v) return;
   var text = shareText(v);
-  var title = (isPhoto(v) ? 'My photos — ' : 'My 360 video — ') + v.eventName;
+  var title = shareTitle(v);
   if (navigator.share) {
     try {
-      await navigator.share({ title: title, text: text, url: shareLinkFor(v) });
+      /* text only — passing url too duplicated the link in WhatsApp */
+      await navigator.share({ title: title, text: text });
       bumpStat(v.eventId, 'shares');
       return;
     } catch (e) { if (e && e.name === 'AbortError') return; /* fall through to direct link */ }
@@ -4324,7 +4331,7 @@ async function renderGallery() {
       }
       if (!file) { toast('That video is not on this device'); return; }
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: (photo ? 'My photos — ' : 'My 360 video — ') + v.eventName }); bumpStat(ev.id, 'shares'); renderGallery(); } catch (e) {}
+        try { await navigator.share({ files: [file], title: shareTitle(v) }); bumpStat(ev.id, 'shares'); renderGallery(); } catch (e) {}
       } else { toast('Sharing is not available here — use Save'); }
     });
     card.querySelector('.dl2').addEventListener('click', function () { downloadVideo(ev, v); bumpStat(ev.id, 'shares'); renderGallery(); });
@@ -4345,9 +4352,7 @@ async function renderGallery() {
    supported (link shown as still-uploading until backup lands). */
 var galPlayer = null; /* { ev, v, url, ownUrl } */
 function galShareText(ev, v) {
-  var what = isPhoto(v) ? 'My photos' : 'My 360 video';
-  return what + ' from ' + (v.eventName || ev.name) + ' 🎉 — view and download: ' + singleVideoLink(ev, v) +
-    ' (Bilz Entertainments • bilzentertainments.com • @bilz_entertainments)';
+  return shortShareText(isPhoto(v) ? 'Your photo' : 'Your 360 video', singleVideoLink(ev, v), !!v.uploaded);
 }
 function openVideoPlayer(ev, v) {
   closeVideoPlayer();
@@ -4397,7 +4402,7 @@ async function galShareVia(kind) {
   if (!galPlayer) return;
   var ev = galPlayer.ev, v = galPlayer.v;
   var photo = isPhoto(v);
-  var title = (photo ? 'My photos — ' : 'My 360 video — ') + (v.eventName || ev.name);
+  var title = shareTitle(v);
   /* Not backed up yet: send the file itself where the device allows. */
   if (!v.uploaded && v.blob && navigator.canShare) {
     var file = blobToFile(ev, v);
@@ -4426,14 +4431,14 @@ $('#btn-vid-dl').addEventListener('click', function () {
 });
 $('#btn-vid-copy').addEventListener('click', function () {
   if (!galPlayer) return;
-  copyText(singleVideoLink(galPlayer.ev, galPlayer.v),
+  copyText(galShareText(galPlayer.ev, galPlayer.v),
     galPlayer.v.uploaded ? 'Video link copied — send it to the customer' : 'Link copied — works once uploading finishes');
   galBumpShare(galPlayer.ev);
 });
 $('#btn-gal-back').addEventListener('click', function () { startCaptureScreen(); });
 $('#btn-gal-copylink').addEventListener('click', function () {
   if (!state.activeEvent) return;
-  copyText(galleryLink(state.activeEvent), 'Gallery link copied — send it to the customer');
+  copyText(shortShareText('Your videos', galleryLink(state.activeEvent)), 'Gallery link copied — send it to the customer');
 });
 $('#btn-slideshow').addEventListener('click', startSlideshow);
 $('#btn-end-event').addEventListener('click', function () { pinGate(function () { endEvent(); }, '#scr-gallery'); });
@@ -4521,7 +4526,7 @@ function guestCard(item, evName) {
       var file = new File([blob], fname, { type: blob.type || item.mime || 'video/mp4' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         toast(photo ? 'In the menu that opens, tap Save Image' : 'In the menu that opens, tap Save Video');
-        await navigator.share({ files: [file], title: (photo ? 'My photos — ' : 'My 360 video — ') + evName });
+        await navigator.share({ files: [file], title: photo ? 'Your photo 🎉' : 'Your 360 video 🎉' });
         return;
       }
     } catch (e) { /* fall through to the plain download link */ }
