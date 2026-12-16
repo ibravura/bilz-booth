@@ -1056,10 +1056,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.40</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.41</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.40 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.41 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2098,6 +2098,56 @@ function scriptText(ctx, text, x, y) {
   ctx.fillText(text, x, y);
   ctx.restore();
 }
+/* v2.41 — event name readable over any clothes/background: bold sans
+   (not thin script), wrapped to max 2 lines, white/gold on a dark
+   translucent pill with a strong outline. Billy Dec 16: script name
+   was unreadable over a jacket. */
+var BOLD_FONT = "-apple-system, 'Segoe UI', Roboto, sans-serif";
+function nameLines(ctx, name, maxW, basePx) {
+  var words = String(name || 'Your Event').trim().split(/\s+/), px = basePx, lines;
+  while (px >= 26) {
+    ctx.font = '900 ' + px + 'px ' + BOLD_FONT;
+    lines = []; var cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(t).width <= maxW || !cur) cur = t;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    if (lines.length <= 2 && lines.every(function (l) { return ctx.measureText(l).width <= maxW; })) break;
+    px -= 4;
+  }
+  ctx.font = '900 ' + px + 'px ' + BOLD_FONT;
+  return { lines: lines.slice(0, 2), px: px };
+}
+function drawNamePill(ctx, name, cx, cy, maxW, basePx, fill) {
+  var r = nameLines(ctx, name, maxW - 56, basePx);
+  var lineH = r.px * 1.12, tw = 0;
+  r.lines.forEach(function (l) { tw = Math.max(tw, ctx.measureText(l).width); });
+  var pw = Math.min(maxW, tw + 56), ph = lineH * r.lines.length + 34;
+  ctx.save();
+  ctx.fillStyle = 'rgba(5,18,32,0.68)';
+  roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, Math.min(34, ph / 2)); ctx.fill();
+  ctx.strokeStyle = 'rgba(212,175,55,0.85)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.font = '900 ' + r.px + 'px ' + BOLD_FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = fill || '#ffffff';
+  r.lines.forEach(function (l, i) {
+    loudText(ctx, l, cx, cy + (i - (r.lines.length - 1) / 2) * lineH);
+  });
+  ctx.restore();
+  return ph;
+}
+/* bold name for photo strip/grid (solid design background) */
+function boldNameText(ctx, name, cx, cy, maxW, basePx, fill) {
+  var r = nameLines(ctx, name, maxW, basePx), lineH = r.px * 1.12;
+  ctx.save();
+  ctx.font = '900 ' + r.px + 'px ' + BOLD_FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = fill;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+  r.lines.forEach(function (l, i) { ctx.fillText(l, cx, cy + (i - (r.lines.length - 1) / 2) * lineH); });
+  ctx.restore();
+}
 /* v2.25 L — logo medallion: SAME outer size as before, but the words are
    real text under the fan mark (the baked-in tiny text blurred), the disc
    is translucent navy (no white circle) and the whole medallion is
@@ -2155,43 +2205,37 @@ function drawOverlayDesign(ctx, design, name, W, H) {
     });
     ctx.globalAlpha = 1;
     drawFlower(ctx, 70, 60, 26, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 650, 60, 26, '#7b5cff', '#ffd23f');
+    drawFlower(ctx, 545, 52, 20, '#7b5cff', '#ffd23f');
     drawFlower(ctx, 40, 180, 18, '#ff8a3d', '#ffffff');
     drawFlower(ctx, 680, 180, 18, '#00c2cb', '#ffffff');
     drawFlower(ctx, 70, 1000, 22, '#ff4d8d', '#ffd23f');
     drawFlower(ctx, 650, 1000, 22, '#00c86f', '#ffd23f');
-    drawMedallion(ctx, 360, 150, 140);
-    ctx.fillStyle = 'rgba(11,34,57,0.45)';
-    ctx.fillRect(0, 1060, 720, 220);
-    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1060, 720, 3);
-    fitFont(ctx, evName, 660, 94, '400', SCRIPT_FONT);
-    ctx.fillStyle = '#ffffff';
-    scriptText(ctx, evName, 360, 1170);
+    drawMedallion(ctx, 640, 82, 50); /* v2.41 signature size, corner */
+    ctx.fillStyle = 'rgba(11,34,57,0.55)';
+    ctx.fillRect(0, 1040, 720, 240);
+    ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1040, 720, 3);
+    drawNamePill(ctx, evName, 360, 1160, 660, 60, '#ffffff');
   } else if (design === 'garden') {
     // Garden: gold frame, flower garland along the bottom, logo pill top, serif event name.
     var cols = ['#ff4d8d', '#ffd23f', '#ff8a3d', '#7b5cff', '#00c86f'];
-    for (var i = 0; i < 7; i++) drawFlower(ctx, 90 + i * 90, 1205, 20, cols[i % cols.length], '#ffffff');
+    for (var i = 0; i < 7; i++) drawFlower(ctx, 90 + i * 90, 1242, 17, cols[i % cols.length], '#ffffff');
     drawFlower(ctx, 60, 110, 22, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 660, 110, 22, '#7b5cff', '#ffd23f');
-    drawMedallion(ctx, 360, 138, 96);
-    fitFont(ctx, evName, 660, 90, '400', SCRIPT_FONT);
-    ctx.fillStyle = '#ffd23f';
-    scriptText(ctx, evName, 360, 1110);
+    drawFlower(ctx, 545, 56, 19, '#7b5cff', '#ffd23f');
+    drawMedallion(ctx, 640, 82, 50);
+    drawNamePill(ctx, evName, 360, 1128, 660, 60, '#ffd23f');
   } else { /* tropical */
     // Tropical: bright gradient border, big hibiscus flowers, glowing event name.
-    ctx.fillStyle = 'rgba(11,34,57,0.45)';
-    ctx.fillRect(0, 1040, 720, 190);
+    ctx.fillStyle = 'rgba(11,34,57,0.55)';
+    ctx.fillRect(0, 1020, 720, 230);
     ctx.fillStyle = '#d4af37'; ctx.fillRect(0, 1040, 720, 3);
     drawFlower(ctx, 80, 80, 34, '#ff4d8d', '#ffd23f');
-    drawFlower(ctx, 640, 80, 34, '#ffd23f', '#ff4d8d');
+    drawFlower(ctx, 532, 62, 26, '#ffd23f', '#ff4d8d');
     drawFlower(ctx, 150, 150, 20, '#ffffff', '#ff8a3d');
     drawFlower(ctx, 570, 150, 20, '#ffffff', '#7b5cff');
     drawFlower(ctx, 80, 1150, 30, '#00c86f', '#ffd23f');
     drawFlower(ctx, 640, 1150, 30, '#ff4d8d', '#ffffff');
-    drawMedallion(ctx, 360, 130, 110);
-    fitFont(ctx, evName, 660, 94, '400', SCRIPT_FONT);
-    ctx.fillStyle = '#ffffff';
-    scriptText(ctx, evName, 360, 1135);
+    drawMedallion(ctx, 640, 82, 50);
+    drawNamePill(ctx, evName, 360, 1135, 660, 60, '#ffffff');
   }
   ctx.restore();
 }
@@ -4115,8 +4159,7 @@ function composePhotoTemplate(poses, ev, opts) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (tpl === 'grid') {
     drawMedallion(ctx, W / 2, 92, 62);
-    fitFont(ctx, ev.name, W - 140, 84, '400', SCRIPT_FONT); ctx.fillStyle = d.name;
-    scriptText(ctx, ev.name, W / 2, 196);
+    boldNameText(ctx, ev.name, W / 2, 196, W - 140, 64, d.name);
     var cell = 520, gap = 36, x0 = (W - cell * 2 - gap) / 2, y0 = 252;
     for (var i = 0; i < 4; i++) {
       drawPoseCrop(ctx, poses[i], x0 + (i % 2) * (cell + gap), y0 + Math.floor(i / 2) * (cell * 0.72 + gap), cell, cell * 0.72, d.poseBorder);
@@ -4126,8 +4169,7 @@ function composePhotoTemplate(poses, ev, opts) {
     ctx.fillText(fmtDate(ev.date) + '  •  Bilz Entertainments', W / 2, H - 58);
   } else {
     drawMedallion(ctx, W / 2, 104, 72);
-    fitFont(ctx, ev.name, W - 80, 72, '400', SCRIPT_FONT); ctx.fillStyle = d.name;
-    scriptText(ctx, ev.name, W / 2, 224);
+    boldNameText(ctx, ev.name, W / 2, 224, W - 80, 54, d.name);
     var pw = W - 96, ph = 348, py = 282, pgap = 26;
     for (var j = 0; j < 4; j++) drawPoseCrop(ctx, poses[j], 48, py + j * (ph + pgap), pw, ph, d.poseBorder);
     ctx.fillStyle = d.date;
