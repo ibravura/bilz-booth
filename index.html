@@ -978,6 +978,41 @@
   @media (prefers-reduced-motion:reduce){
     body::before,body::after,.bigbtn::after,.tapbtn{animation:none!important}
   }
+
+  /* ---- v2.50: GENERAL CLEANUP (Billy Dec 16) — centered/justified
+     buttons, good spacing, borders removed where not needed.
+     Visual only: no layout flow, sizes of touch targets kept. ---- */
+  .bigbtn{display:flex;align-items:center;justify-content:center;text-align:center;
+    border:0!important;margin-left:auto;margin-right:auto}
+  .bigbtn.ghost{border:0!important;box-shadow:0 3px 14px rgba(11,34,57,.10)}
+  .btnrow{display:flex;gap:12px;justify-content:center;align-items:stretch}
+  .btnrow .bigbtn{flex:1 1 0;width:auto;margin-top:0}
+  .btnrow label.bigbtn{flex:1 1 0}
+  .sharebtn{justify-content:center;text-align:center;border:0!important}
+  .sharebtn.dl{border:0!important;box-shadow:0 3px 14px rgba(11,34,57,.10)}
+  .seg,.tabs,.evmode{border:0!important}
+  .seg button,.seg label,.tabs button,.evmodebtn{flex:1 1 0;text-align:center;
+    display:flex;align-items:center;justify-content:center}
+  .modepick button{flex-direction:column}
+  .card,.collapse,.empty,.notebar{border:0!important}
+  .hero{text-align:center}
+  .topbar{gap:12px;padding:4px 2px}
+  .linkbtn{border:0;background:none}
+  .wrap{gap:0}
+  .stats{gap:12px}
+  .stat{border:0!important}
+  .ovpick{justify-content:center}
+  .collapsebtn{border:0!important}
+  input,select,textarea{border:1px solid rgba(11,34,57,.14)}
+  .foot{padding:14px 8px 4px}
+  .musicnote{text-align:center}
+  .card label{text-align:center}
+  .pincancel{border:0!important}
+  .pad button{border:0!important}
+  .choicebtn,.tapbtn{border:0!important}
+  .modebadge,.netbar{border:0!important}
+  .qrbox{border:0!important}
+  #scr-share .bigbtn{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1015,7 +1050,6 @@
     </div>
     <div class="hero" style="padding:16px">
       <h1 style="font-size:26px">📊 Dashboard</h1>
-      <p>Your booth at a glance — real numbers from this device.</p>
     </div>
     <div class="stats">
       <div class="stat s1" id="tile-events"><b id="dash-events">0</b><span>Events</span></div>
@@ -1023,8 +1057,6 @@
       <div class="stat s3" id="tile-backed"><b id="dash-backed">0</b><span>Backed up</span></div>
     </div>
     <div id="dash-rows"></div>
-    <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth<br>
-      info@bilzentertainments.com • @bilz_entertainments</div>
   </div>
 </section>
 
@@ -1038,7 +1070,6 @@
     </div>
     <div class="hero">
       <h1>🎉 Bilz Booth</h1>
-      <p>360 photo booth — point, tap, share.</p>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px;flex:0 0 auto;align-items:center">
       <span class="modebadge local" id="home-mode-badge">📱 Local mode</span>
@@ -1049,8 +1080,6 @@
     <div class="empty hidden" id="home-empty">
       <b>No events yet</b>Tap Admin to set up your first event.
     </div>
-    <div class="foot"><b>Bilz Entertainments</b> • 360 Photo Booth<br>
-      info@bilzentertainments.com • @bilz_entertainments</div>
   </div>
 </section>
 
@@ -1098,7 +1127,7 @@
         <div id="ev-create">
         <div class="card">
           <h2 id="ev-form-title">New event</h2>
-          <p class="sub">First pick 360, Photo Booth, or Both — then set it up. At the venue, guests just tap Start.</p>
+          <p class="sub">Pick a mode, then set it up.</p>
           <div class="wizprog" id="wizprog">
             <span data-w="1" class="on">1 · Mode</span>
             <span data-w="2">2 · Name</span>
@@ -1113,7 +1142,6 @@
               <button data-boothmode="photo"><span class="mic">📸</span><span class="mt">Photo Booth</span><span class="md">4 poses, strip or grid, print</span></button>
               <button data-boothmode="both"><span class="mic">🎉</span><span class="mt">Both</span><span class="md">360 video + photo booth</span></button>
             </div>
-            <p class="musicnote" style="text-align:center">Pick one, then tap Next — the setup follows your choice.</p>
           </div>
           <div class="wizstep" data-step="2">
             <div class="frow">
@@ -1132,13 +1160,13 @@
                 <button class="sel green" data-template="strip">🎞️ Classic strip</button>
                 <button data-template="grid">▦ 2×2 grid</button>
               </div>
-              <p class="musicnote">4 poses, printed as a 4×6 (strip prints two side by side). Guests also get the QR + sharing screen.</p>
+              <p class="musicnote">4 poses • 4×6 print • QR sharing.</p>
             </div>
           </div>
           <div class="wizstep" data-step="3">
             <div id="ov360Section">
             <p class="wizgroup">🎥 360 video overlay</p>
-            <label>Frame over the video — pick one (built-in flowers, or your uploaded designs)</label>
+            <label>Pick a frame</label>
             <div class="ovpick" id="ovpick">
               <button class="ov sel" data-ov="bloom">
                 <span class="thumb"><canvas class="ovthumb" data-design="bloom" width="54" height="96"></canvas></span>
@@ -1156,7 +1184,7 @@
             <div class="btnrow">
               <label class="bigbtn ghost" id="btn-ov-pick" for="overlayFile">⬆ Upload your own PNG</label>
             </div>
-            <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. With backup on, the overlay an event uses syncs to your other devices with that event.</p>
+            <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280. Syncs with the event when backup is on.</p>
             <div class="collapse" id="col-ovlib">
               <button class="collapsebtn" type="button">Your overlays <span class="sum" id="col-ovlib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="ov-list"></div></div>
@@ -1164,7 +1192,7 @@
             </div>
             <div id="ovPhotoSection" class="hidden">
             <p class="wizgroup">📸 Photo booth design</p>
-            <label>Strip / grid design — background, header, footer and photo borders</label>
+            <label>Pick a design</label>
             <div class="ovpick photopick" id="photopick">
               <button class="ov sel" data-photodesign="classic">
                 <span class="thumb"><canvas class="photothumb" data-photodesign="classic" width="54" height="162"></canvas></span>
@@ -1192,11 +1220,10 @@
               <button class="bigbtn ghost hidden" type="button" id="btn-photo-tpl-remove">Remove template</button>
             </div>
             <p class="musicnote" id="photoTplNote">Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. With backup on, the template syncs to your other devices with the event.</p>
-            <p class="musicnote">This design is only for the photo strip / grid — separate from the 360 video overlay. The live preview at the bottom shows the exact strip or grid guests get.</p>
             </div>
           </div>
           <div class="wizstep" data-step="4">
-            <label>Animation — pick one (drawn over the video / photos, like the overlays)</label>
+            <label>Pick an animation</label>
             <div class="ovpick" id="animpick">
               <button class="ov sel" data-anim="none">
                 <span class="thumb" style="font-size:34px;line-height:96px">🚫</span>
@@ -1215,7 +1242,6 @@
                 <span>Sparkles</span>
               </button>
             </div>
-            <p class="musicnote">Scroll down to the live preview at the bottom — the animation plays there exactly as guests will see it.</p>
           </div>
           <div class="wizstep" data-step="5">
             <p class="wizgroup">🎥 360 video settings</p>
@@ -1240,13 +1266,13 @@
               <button data-slowmo="fast-slow-fast">Fast→Slow→Fast</button>
               <button data-slowmo="fast-slow-fast-slow">Fast→Slow→Fast→Slow</button>
             </div>
-            <p class="musicnote">Slow-mo version is made in the background after recording (video only, no sound) — guests never wait for it.</p>
+            <p class="musicnote">Made in the background — guests never wait.</p>
             <label>Music (plays in the video)</label>
             <div class="seg" id="seg-music">
               <label id="btn-music-upload" for="trackFile">⬆ Upload MP3</label>
             </div>
             <p class="musicnote" id="musicNote">No music — upload your own MP3 to add a song to the video.</p>
-            <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. With backup on, the track an event uses syncs to your other devices with that event.</p>
+            <p class="musicnote" id="trkUploadNote">MP3, ~30 sec ideal. Syncs with the event when backup is on.</p>
             <div class="collapse" id="col-trklib">
               <button class="collapsebtn" type="button">Saved tracks <span class="sum" id="col-trklib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="trk-list"></div></div>
@@ -1258,7 +1284,7 @@
               <figure class="pvfig" id="pv-video-wrap"><canvas id="ovPreviewStage" width="180" height="320"></canvas><figcaption>🎥 360 video</figcaption></figure>
               <figure class="pvfig hidden" id="pv-photo-wrap"><canvas id="photoPreviewStage" width="160" height="480"></canvas><figcaption id="pv-photo-cap">📸 Photo strip</figcaption></figure>
             </div>
-            <small id="pv-meta">Design, name, logo and animation update as you set them.</small>
+            <small id="pv-meta"></small>
           </div>
           <div class="btnrow">
             <button class="bigbtn ghost hidden" id="btn-wiz-back">← Back</button>
@@ -1279,11 +1305,10 @@
     <!-- Admin: Jobs & Backup -->
     <div class="adminpanel" id="tab-jobs">
       <div class="adminscroll">
-        <div class="notebar" id="backup-note">📱 <b>Local mode.</b> Videos are stored on this device only. Set up the backup Worker (Admin → Settings) so every video is also saved online and the customer gallery works from anywhere.</div>
+        <div class="notebar" id="backup-note">📱 <b>Local mode.</b> Set up backup in Settings so videos also save online.</div>
         <div class="collapse" id="col-backup">
           <button class="collapsebtn" type="button">Backup <span class="sum" id="col-backup-sum">Not set up</span><span class="chev">▾</span></button>
           <div class="collapsebody">
-            <p class="sub" id="backup-sub">Videos upload to your Cloudflare Worker + R2 bucket when online. Anything recorded offline is queued and sent later.</p>
             <div class="rowline" style="margin-top:0">
               <div><b>Backup status</b><small id="backup-status">Not set up yet</small></div>
               <button class="mini go" id="btn-sync-now">Sync now</button>
@@ -1308,14 +1333,14 @@
             <input type="url" id="setWorkerUrl" value="https://bilz-booth-backup.ibrahimbiliamin02.workers.dev" placeholder="https://bilz-booth-backup.ibrahimbiliamin02.workers.dev" autocomplete="off">
             <label for="setAdminKey">Admin key (Worker secret)</label>
             <input type="password" id="setAdminKey" placeholder="The ADMIN_KEY you set in Cloudflare" autocomplete="off">
-            <p class="musicnote">The admin key is stored only on this device. It is never put in the app code and never sent to guests.</p>
+            <p class="musicnote">Stored only on this device. Never sent to guests.</p>
             <button class="bigbtn" id="btn-save-conn">✓ Save connection</button>
           </div>
         </div>
         <div class="collapse" id="col-pin">
           <button class="collapsebtn" type="button">Change Admin PIN <span class="sum" id="col-pin-sum"></span><span class="chev">▾</span></button>
           <div class="collapsebody">
-            <p class="sub">The PIN protects the app at launch, Admin, event setup and deleting jobs.</p>
+            <p class="sub">Protects launch, Admin and deleting jobs.</p>
             <p class="warnline hidden" id="pinDefaultWarn">⚠ Your PIN is still the default — change it for security.</p>
             <label for="setPinNew">New 4-digit PIN</label>
             <input type="password" id="setPinNew" placeholder="e.g. 4821" maxlength="4" inputmode="numeric" autocomplete="off">
@@ -1323,10 +1348,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.49</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.50</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.49 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.50 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1361,7 +1386,6 @@
           <button class="choicebtn vid" id="btn-choice-video">🎥 360 Video<small>Spin &amp; shine</small></button>
           <button class="choicebtn pic" id="btn-choice-photo">📸 Photo Booth<small>4 fun poses</small></button>
         </div>
-        <p style="font-size:14px;opacity:.85">Bilz Entertainments • 360 Photo Booth</p>
       </div>
     </div>
     <div class="camerr" id="camErr">
@@ -1371,7 +1395,7 @@
     <div class="startwrap" id="startWrap">
       <div class="capmeta"><b id="cap-event-name">Event</b> • <span id="cap-event-date"></span></div>
       <div><span class="netbar lvl0" data-netbar></span></div>
-      <div class="locknote" id="cap-lock-note">🔒 Settings locked by Admin — just tap Start</div>
+      <div class="locknote" id="cap-lock-note"></div>
     </div>
   </div>
 </section>
@@ -1395,18 +1419,14 @@
           <canvas id="qrCanvas" width="232" height="232"></canvas>
           <small id="qr-sub" class="hidden"></small>
         </div>
-        <button class="sharebtn wa" id="btn-share-wa"><span>WhatsApp<small>Send it to your phone</small></span></button>
-        <button class="sharebtn mail" id="btn-share-mail"><span>Email<small>Send it to your inbox</small></span></button>
-        <button class="sharebtn sms" id="btn-share-sms"><span>Text message<small>Send it by SMS</small></span></button>
-        <button class="sharebtn dl" id="btn-share-dl"><span>Download<small>Save the file</small></span></button>
-        <button class="sharebtn print hidden" id="btn-share-print"><span>🖨️ Print<small>Instant 4×6 print</small></span></button>
+        <button class="sharebtn wa" id="btn-share-wa"><span>WhatsApp</span></button>
+        <button class="sharebtn mail" id="btn-share-mail"><span>Email</span></button>
+        <button class="sharebtn sms" id="btn-share-sms"><span>Text message</span></button>
+        <button class="sharebtn dl" id="btn-share-dl"><span>Download</span></button>
+        <button class="sharebtn print hidden" id="btn-share-print"><span>🖨️ Print</span></button>
       </div>
     </div>
     <button class="bigbtn party" id="btn-next-guest">🎥 Next guest</button>
-    <div class="bookrow">
-      <img src="qr-book.png" alt="QR to book Bilz">
-      <div><b>Book Bilz for your next party</b><span>bilzentertainments.com • @bilz_entertainments</span></div>
-    </div>
   </div>
 </section>
 
@@ -1426,7 +1446,7 @@
       <div class="stat s2"><b id="stat-shares">0</b><span>Shares</span></div>
       <div class="stat s3"><b id="stat-backed">0</b><span>Backed up</span></div>
     </div>
-    <div id="gal-empty" class="empty"><b>No videos yet</b>Tap the big start button on the camera screen to record the first one.</div>
+    <div id="gal-empty" class="empty"><b>No videos yet</b>Record the first one on the camera screen.</div>
     <div class="grid" id="gal-grid"></div>
     <button class="bigbtn" id="btn-gal-copylink" style="background:linear-gradient(135deg,var(--green),var(--teal))">🔗 Copy gallery link</button>
     <button class="bigbtn" id="btn-slideshow" style="background:linear-gradient(135deg,var(--purple),var(--pink))">▶ Play slideshow</button>
@@ -1465,8 +1485,7 @@
         <span>Videos appear here as guests record them.</span>
       </div>
     </div>
-    <div class="foot" style="color:#8fa6bb"><b style="color:#5b6b7d">Bilz Entertainments</b> • 360 Photo Booth<br>
-      bilzentertainments.com • @bilz_entertainments • Book Bilz for your next party</div>
+    <div class="foot" style="color:#8fa6bb"><b style="color:#5b6b7d">Bilz Entertainments</b> • @bilz_entertainments</div>
   </div>
 </section>
 
