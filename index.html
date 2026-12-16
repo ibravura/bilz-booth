@@ -893,9 +893,9 @@
         <div class="collapse" id="col-conn">
           <button class="collapsebtn" type="button">Backup connection <span class="sum" id="col-conn-sum">Not set up</span><span class="chev">▾</span></button>
           <div class="collapsebody">
-            <p class="sub">Your Cloudflare Worker URL (from SETUP.md). Leave empty to stay in local mode.</p>
+            <p class="sub">Worker URL is prefilled — just paste your admin key once on this device.</p>
             <label for="setWorkerUrl">Worker URL</label>
-            <input type="url" id="setWorkerUrl" placeholder="https://bilz-booth-backup.<name>.workers.dev" autocomplete="off">
+            <input type="url" id="setWorkerUrl" value="https://bilz-booth-backup.ibrahimbiliamin02.workers.dev" placeholder="https://bilz-booth-backup.ibrahimbiliamin02.workers.dev" autocomplete="off">
             <label for="setAdminKey">Admin key (Worker secret)</label>
             <input type="password" id="setAdminKey" placeholder="The ADMIN_KEY you set in Cloudflare" autocomplete="off">
             <p class="musicnote">The admin key is stored only on this device. It is never put in the app code and never sent to guests.</p>
@@ -913,10 +913,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.34</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.35</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.34 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.35 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1067,7 +1067,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.34 — bigger QR, no text in QR card (v2.33 base) ================= */
+/* ================= Bilz Booth v2.35 — bigger QR, no text in QR card (v2.33 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -2142,7 +2142,7 @@ function buildAudioTrack() {
    The app never holds secrets. The Worker URL and the admin key live only on
    this device (Admin → Settings). Until the Worker is set up, the app runs in
    clearly-labelled local mode: videos stay on-device in IndexedDB. */
-function workerConfigured() { return !!state.workerUrl; }
+function workerConfigured() { return !!(state.workerUrl && state.adminKey); }
 /* v2.18 — default gallery host. The gallery read is PUBLIC (no admin
    key), so the Worker URL is baked in: any guest phone opening a gallery
    link can fetch it with no setup on their phone. Uploads and publishing
@@ -2307,15 +2307,15 @@ async function updateBackupUI() {
   var badge = $('#home-sync-badge');
   var note = $('#backup-note');
   var sub = $('#backup-status');
-  if (!state.workerUrl) {
+  if (!workerConfigured()) {
     $('#home-mode-badge').textContent = '📱 Local mode';
     $('#home-mode-badge').className = 'modebadge local';
     badge.style.display = 'none';
     note.className = 'notebar';
-    note.innerHTML = '📱 <b>Local mode.</b> Videos are stored on this device only. Set up the backup Worker (Admin → Settings) so every video is also saved online and the customer gallery works from anywhere.';
+    note.innerHTML = '📱 <b>Backup not on yet.</b> Worker URL is prefilled — paste your admin key once in Admin → Settings so every video is also saved online and the customer gallery works from anywhere.';
     sub.textContent = 'Not set up yet — ' + all.length + ' video(s) on this device.';
     setCollapseSummary('col-backup', 'Local mode');
-    setCollapseSummary('col-conn', 'Not set up');
+    setCollapseSummary('col-conn', 'Admin key needed');
     return;
   }
   setCollapseSummary('col-conn', 'Connected');
@@ -2503,12 +2503,12 @@ async function renderDashboard() {
   }
   dashRow('Upcoming events', upcoming.length + ' event(s) coming up', 'View', function () { renderHome(); show('#scr-home'); });
   dashRow('Past events', past.length + ' completed or past event(s)', 'View', function () { renderHome(); show('#scr-home'); });
-  if (state.workerUrl) {
+  if (workerConfigured()) {
     dashRow('Backup status', pending > 0 ? 'Backup on — ' + backed + ' backed up, ' + pending + ' waiting to upload.' : 'Backup on — every video is backed up.', pending > 0 ? 'Sync now' : '', function () {
       adminEntry('jobs', null, '#scr-dashboard');
     });
   } else {
-    dashRow('Backup status', 'Local mode — videos live on this device only. Set up the Cloudflare backup in Admin → Settings.', 'Set up', function () {
+    dashRow('Backup status', 'Backup not on yet — Worker URL is prefilled, paste your admin key once in Admin → Settings.', 'Set up', function () {
       adminEntry('settings', null, '#scr-dashboard');
     });
   }
@@ -3047,7 +3047,7 @@ async function downloadAllVideos(ev) {
   }
 }
 $('#btn-sync-now').addEventListener('click', async function () {
-  if (!state.workerUrl) { toast('Backup is not set up — add the Worker URL in Settings'); return; }
+  if (!workerConfigured()) { toast('Backup is not on yet — paste your admin key in Admin → Settings'); return; }
   toast('Syncing…');
   var r = await flushQueue().catch(function () { return { done: 0, pending: 0 }; });
   var s = await syncFromCloud().catch(function () { return { ok: false }; });
@@ -3078,7 +3078,7 @@ $('#btn-export-all').addEventListener('click', async function () {
 $('#btn-save-conn').addEventListener('click', function () {
   var url = $('#setWorkerUrl').value.trim();
   var key = $('#setAdminKey').value.trim();
-  state.workerUrl = url.replace(/\/$/, '');
+  state.workerUrl = (url || DEFAULT_WORKER_URL).replace(/\/$/, '');
   state.adminKey = key;
   try {
     localStorage.setItem('bilzbooth_worker_url', state.workerUrl);
@@ -3091,7 +3091,7 @@ $('#btn-save-conn').addEventListener('click', function () {
   if (state.workerUrl) {
     state.events.forEach(function (ev) { publishEvent(ev).catch(function () {}); });
   }
-  toast(state.workerUrl ? 'Backup connection saved ✓' : 'Local mode — no backup connection');
+  toast(state.adminKey ? 'Backup connection saved ✓' : 'Worker URL saved — paste your admin key to turn backup on');
 });
 $('#btn-save-pin').addEventListener('click', async function () {
   var pin = $('#setPinNew').value.trim();
@@ -4172,7 +4172,7 @@ function migrateOverlay(old) {
 }
 DB.open().then(async function () {
   try {
-    state.workerUrl = (localStorage.getItem('bilzbooth_worker_url') || '').replace(/\/$/, '');
+    state.workerUrl = ((localStorage.getItem('bilzbooth_worker_url') || '') || DEFAULT_WORKER_URL).replace(/\/$/, '');
     state.adminKey = localStorage.getItem('bilzbooth_admin_key') || '';
     /* v2.0: front camera is the default; remember a switch to rear. */
     var f = localStorage.getItem('bilzbooth_facing');
