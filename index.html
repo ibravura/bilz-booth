@@ -672,6 +672,45 @@
   @media (prefers-reduced-motion:reduce){
     .attract::before,.attract::after,.stage .count,.tapbtn{animation:none!important}
   }
+
+  /* ---- v2.38: tonight's videos — real portrait thumbnails + tap to
+     play/share. Grid rows size to content (the flex grid was squashing
+     cards into dark wide pills); thumb is a fixed 9/16 portrait crop. ---- */
+  #gal-grid{grid-auto-rows:max-content;align-content:start}
+  .vcard{display:flex;flex-direction:column;cursor:pointer}
+  .vthumb{position:relative;width:100%;aspect-ratio:9/16;overflow:hidden;background:#14213d;flex:0 0 auto}
+  .vthumb video,.vthumb img{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;display:block;background:#14213d}
+  .vthumb .playic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;
+    background:rgba(7,13,36,.55);border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;
+    display:flex;align-items:center;justify-content:center;padding-left:4px;pointer-events:none;
+    box-shadow:0 8px 24px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+  .vthumb .timelab{position:absolute;left:8px;bottom:8px;background:rgba(7,13,36,.72);color:#fff;
+    font-size:12px;font-weight:800;padding:4px 9px;border-radius:999px;pointer-events:none}
+  .vthumb .backlab{position:absolute;right:8px;top:8px;background:rgba(0,200,111,.9);color:#fff;
+    font-size:11px;font-weight:900;padding:4px 8px;border-radius:999px;pointer-events:none}
+  .vthumb .backlab.wait{background:rgba(255,170,0,.92)}
+  /* Player modal */
+  .vidmodal{position:fixed;inset:0;z-index:70;background:rgba(4,8,20,.88);display:none;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  .vidmodal.open{display:block}
+  .vidmodal .sheet{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:16px 16px 28px;display:flex;flex-direction:column;align-items:center}
+  .vidmodal .closebtn{align-self:flex-end;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);
+    border-radius:999px;padding:10px 18px;font-weight:900;font-size:15px;flex:0 0 auto}
+  .vidmodal video,.vidmodal img.poster{width:min(88vw,380px);max-height:52dvh;aspect-ratio:9/16;object-fit:cover;
+    border-radius:20px;background:#000;margin-top:12px;box-shadow:0 22px 54px rgba(0,0,0,.6);flex:0 0 auto}
+  .vidmodal img.poster{object-fit:contain}
+  .vidmodal .pmeta{color:#fff;text-align:center;margin-top:14px;flex:0 0 auto}
+  .vidmodal .pmeta b{font-size:18px}
+  .vidmodal .pmeta small{display:block;opacity:.85;margin-top:3px;font-size:13px}
+  .vidmodal .upnote{color:#ffe9a8;font-size:13px;font-weight:700;text-align:center;margin-top:8px;max-width:420px}
+  .vidmodal .prow{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92vw,460px);margin-top:14px;flex:0 0 auto}
+  .vidmodal .prow .sharebtn{margin-top:0;justify-content:center;text-align:center;padding:13px 10px}
+  .vidmodal .prow .sharebtn.copy{background:#fff;color:var(--navy)}
+  .vidmodal .pqr{background:#fff;border-radius:20px;padding:10px;margin-top:14px;text-align:center;flex:0 0 auto;
+    box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  .vidmodal .pqr canvas{display:block;width:min(52vw,210px);height:auto;aspect-ratio:1/1}
+  .vidmodal .pqr small{display:block;color:var(--muted);font-size:12px;font-weight:700;margin-top:6px;max-width:210px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -1019,10 +1058,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.37</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.38</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.37 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.38 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1165,6 +1204,29 @@
       bilzentertainments.com • @bilz_entertainments • Book Bilz for your next party</div>
   </div>
 </section>
+
+
+<!-- ============ v2.38 VIDEO PLAYER (tonight's videos: tap to play/share) ============ -->
+<div class="vidmodal" id="vidModal" role="dialog" aria-modal="true" aria-label="Video player">
+  <div class="sheet" id="vidSheet">
+    <button class="closebtn" id="btn-vid-close" type="button">✕ Close</button>
+    <video id="vidPlayer" playsinline controls loop></video>
+    <img id="vidPoster" class="poster hidden" alt="Your photos">
+    <div class="pmeta"><b id="vid-title">Video</b><small id="vid-sub"></small></div>
+    <div class="upnote hidden" id="vid-upnote">⏳ Still uploading — the link works once backup finishes. Download / share the file works now.</div>
+    <div class="prow">
+      <button class="sharebtn wa" id="btn-vid-wa" type="button"><span>WhatsApp</span></button>
+      <button class="sharebtn mail" id="btn-vid-mail" type="button"><span>Email</span></button>
+      <button class="sharebtn sms" id="btn-vid-sms" type="button"><span>Text message</span></button>
+      <button class="sharebtn dl" id="btn-vid-dl" type="button"><span>Download</span></button>
+      <button class="sharebtn copy" id="btn-vid-copy" type="button" style="grid-column:1/-1"><span>🔗 Copy link</span></button>
+    </div>
+    <div class="pqr" role="img" aria-label="QR code — scan to open this video">
+      <canvas id="vidQr" width="232" height="232"></canvas>
+      <small id="vid-qr-sub">Scan to open this video</small>
+    </div>
+  </div>
+</div>
 
 <div id="printArea"></div>
 <input type="file" id="overlayFile" accept="image/png" class="fileinput">
@@ -4233,13 +4295,23 @@ async function renderGallery() {
     var url = v.remoteUrl || URL.createObjectURL(v.blob);
     var ovName = overlayLabel(v.overlay);
     var photo = isPhoto(v);
+    /* v2.38: portrait thumb with a real poster frame (#t=0.5 + seek on
+       metadata), play icon + time label. Tap opens the player modal. */
     card.innerHTML =
-      (photo ? '<img src="' + url + '" alt="Photo strip">' : '<video src="' + url + '" playsinline muted loop preload="metadata"></video>') +
+      '<div class="vthumb">' +
+      (photo ? '<img src="' + url + '" alt="Photo strip">' : '<video src="' + url + '#t=0.5" playsinline muted preload="metadata"></video>') +
+      '<span class="playic">' + (photo ? '🖼' : '▶') + '</span>' +
+      '<span class="timelab">' + fmtTime(v.createdAt) + '</span>' +
+      '<span class="backlab' + (v.uploaded ? '' : ' wait') + '">' + (v.uploaded ? '✓' : '⏳') + '</span></div>' +
       '<div class="meta"><b>' + (photo ? '📸 Photos' : (v.mode === 'loop' ? '🔁 Loop' : '📹 Video')) + (v.speed === 'slow' ? ' 🐢' : '') + ' • ' + fmtTime(v.createdAt) + '</b>' +
       '<small>' + ovName + ' overlay • ' + (v.uploaded ? '✓ Backed up' : '⏳ On this device') + '</small></div>' +
       '<div class="acts"><button class="sh">Share</button><button class="dl2">Save</button><button class="del">✕</button></div>';
     var vid = card.querySelector('video');
-    if (vid) vid.addEventListener('click', function () { if (vid.paused) vid.play(); else vid.pause(); });
+    if (vid) vid.addEventListener('loadedmetadata', function () {
+      try { if (vid.duration && isFinite(vid.duration) && vid.duration > 0.6) vid.currentTime = 0.5; } catch (e) {}
+    });
+    card.querySelector('.vthumb').addEventListener('click', function () { openVideoPlayer(ev, v); });
+    card.querySelector('.meta').addEventListener('click', function () { openVideoPlayer(ev, v); });
     card.querySelector('.sh').addEventListener('click', async function () {
       var file = null;
       if (v.blob) { file = blobToFile(ev, v); }
@@ -4265,6 +4337,99 @@ async function renderGallery() {
     grid.appendChild(card);
   });
 }
+
+/* ---------- v2.38: tap a video in tonight's grid to play + resend ----------
+   Reuses the single-video guest link (?g=token&v=id) and QR helper from
+   the sharing screen. Local-only videos: Download always works, and
+   WhatsApp/Email/Text share the actual file via the native sheet where
+   supported (link shown as still-uploading until backup lands). */
+var galPlayer = null; /* { ev, v, url, ownUrl } */
+function galShareText(ev, v) {
+  var what = isPhoto(v) ? 'My photos' : 'My 360 video';
+  return what + ' from ' + (v.eventName || ev.name) + ' 🎉 — view and download: ' + singleVideoLink(ev, v) +
+    ' (Bilz Entertainments • bilzentertainments.com • @bilz_entertainments)';
+}
+function openVideoPlayer(ev, v) {
+  closeVideoPlayer();
+  var url = v.remoteUrl || (v.blob ? URL.createObjectURL(v.blob) : '');
+  if (!url) { toast('That video is not on this device'); return; }
+  galPlayer = { ev: ev, v: v, url: url, ownUrl: !v.remoteUrl };
+  var photo = isPhoto(v);
+  var pv = $('#vidPlayer'), pi = $('#vidPoster');
+  if (photo) {
+    pv.classList.add('hidden'); pv.pause(); pv.removeAttribute('src');
+    pi.src = url; pi.classList.remove('hidden');
+  } else {
+    pi.classList.add('hidden'); pi.removeAttribute('src');
+    pv.classList.remove('hidden');
+    pv.src = url; pv.muted = false; pv.volume = 1;
+    pv.play().catch(function () { /* controls are there — tap play */ });
+  }
+  $('#vid-title').textContent = (photo ? '📸 Photos' : (v.mode === 'loop' ? '🔁 Loop' : '📹 Video')) +
+    (v.speed === 'slow' ? ' 🐢 Slow-mo' : '') + ' • ' + fmtTime(v.createdAt);
+  $('#vid-sub').textContent = (v.eventName || ev.name) + ' • ' + overlayLabel(v.overlay) + ' overlay • ' +
+    (v.uploaded ? '✓ Backed up' : '⏳ On this device');
+  $('#vid-upnote').classList.toggle('hidden', !!v.uploaded);
+  var link = singleVideoLink(ev, v);
+  var sub = $('#vid-qr-sub');
+  try {
+    BilzQR.drawQR($('#vidQr'), link, '#0b2239', '#ffffff');
+    sub.textContent = v.uploaded ? 'Scan to open this video' : 'Scan once uploading finishes';
+  } catch (e) {
+    var g = $('#vidQr').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 232, 232);
+    sub.textContent = link;
+  }
+  $('#vidModal').classList.add('open');
+}
+function closeVideoPlayer() {
+  var pv = $('#vidPlayer');
+  if (pv) { try { pv.pause(); } catch (e) {} pv.removeAttribute('src'); try { pv.load(); } catch (e) {} }
+  var pi = $('#vidPoster'); if (pi) pi.removeAttribute('src');
+  if (galPlayer && galPlayer.ownUrl) URL.revokeObjectURL(galPlayer.url);
+  galPlayer = null;
+  var m = $('#vidModal'); if (m) m.classList.remove('open');
+}
+function galBumpShare(ev) {
+  var s = bumpStat(ev.id, 'shares');
+  var el = $('#stat-shares'); if (el) el.textContent = s.shares;
+}
+async function galShareVia(kind) {
+  if (!galPlayer) return;
+  var ev = galPlayer.ev, v = galPlayer.v;
+  var photo = isPhoto(v);
+  var title = (photo ? 'My photos — ' : 'My 360 video — ') + (v.eventName || ev.name);
+  /* Not backed up yet: send the file itself where the device allows. */
+  if (!v.uploaded && v.blob && navigator.canShare) {
+    var file = blobToFile(ev, v);
+    if (navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: title }); galBumpShare(ev); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+  }
+  var text = galShareText(ev, v);
+  if (!v.uploaded) toast('Still uploading — link works once backup finishes');
+  var href = kind === 'wa' ? 'https://wa.me/?text=' + encodeURIComponent(text)
+    : kind === 'mail' ? 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(text)
+    : 'sms:?&body=' + encodeURIComponent(text);
+  galBumpShare(ev);
+  window.location.href = href;
+}
+$('#btn-vid-close').addEventListener('click', closeVideoPlayer);
+$('#vidModal').addEventListener('click', function (e) { if (e.target === this || e.target.id === 'vidSheet') closeVideoPlayer(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && galPlayer) closeVideoPlayer(); });
+$('#btn-vid-wa').addEventListener('click', function () { galShareVia('wa'); });
+$('#btn-vid-mail').addEventListener('click', function () { galShareVia('mail'); });
+$('#btn-vid-sms').addEventListener('click', function () { galShareVia('sms'); });
+$('#btn-vid-dl').addEventListener('click', function () {
+  if (!galPlayer) return;
+  downloadVideo(galPlayer.ev, galPlayer.v); galBumpShare(galPlayer.ev);
+});
+$('#btn-vid-copy').addEventListener('click', function () {
+  if (!galPlayer) return;
+  copyText(singleVideoLink(galPlayer.ev, galPlayer.v),
+    galPlayer.v.uploaded ? 'Video link copied — send it to the customer' : 'Link copied — works once uploading finishes');
+  galBumpShare(galPlayer.ev);
+});
 $('#btn-gal-back').addEventListener('click', function () { startCaptureScreen(); });
 $('#btn-gal-copylink').addEventListener('click', function () {
   if (!state.activeEvent) return;
