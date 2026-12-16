@@ -964,19 +964,16 @@
   .foot{color:#b7c9dc;text-shadow:0 2px 10px rgba(0,0,0,.5)}
   .foot b{color:#ffe9a8}
 
-  /* ---- v2.48: ONLY the "B" (Billy Dec 16: "Use only the B then,
+  /* ---- v2.49: ONLY the "B", absolutely clean (Billy Dec 16: "Use only the B then,
      to make it clean and pro"). The B is the deep-green fan mark of
      logo.png, cropped in CSS at x136 y124 w192 h208 of 1170x458 —
-     no wordmark, no added text, no medallion, no plate. Transparent
-     on the dark aurora, subtle gold ring/glow. Layout/logic untouched. ---- */
+     no wordmark, no added text, no medallion, no plate, NO border/ring/glow/shadow/rounded box (Billy Dec 16: borders around the B are ugly). Transparent
+     on the dark aurora, just the crisp deep-green mark. Layout/logic untouched. ---- */
   .bmark{background-image:url(logo.png);background-repeat:no-repeat;
     background-size:609.375% 220.192%;background-position:13.905% 49.6%;
     flex:0 0 auto}
-  .topbar .logo.bmark{width:37px;height:40px;border-radius:9px;
-    box-shadow:inset 0 0 0 1px rgba(246,211,101,.45),0 4px 14px rgba(0,0,0,.35)}
-  .pinlogo{width:118px;height:128px;margin:0 auto;border-radius:26px;
-    box-shadow:inset 0 0 0 1.5px rgba(246,211,101,.55),
-      0 18px 44px rgba(0,0,0,.45),0 0 34px rgba(0,200,111,.28)}
+  .topbar .logo.bmark{width:37px;height:40px;border:0;outline:0;border-radius:0;box-shadow:none;filter:none;background-color:transparent}
+  .pinlogo{width:118px;height:128px;margin:0 auto;border:0;outline:0;border-radius:0;box-shadow:none;filter:none;background-color:transparent}
   @media (max-height:720px){.pinlogo{width:92px;height:100px}}
   @media (prefers-reduced-motion:reduce){
     body::before,body::after,.bigbtn::after,.tapbtn{animation:none!important}
@@ -1326,10 +1323,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.48</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.49</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.48 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.49 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
