@@ -528,6 +528,44 @@
     #scr-share .sharepreview video,#scr-share .sharepreview img{width:min(72vw,300px);height:auto}
     #scr-share .sharepreview img.strip{width:min(46vw,190px)}
   }
+
+  /* ---- v2.33: sharing fits ONE screen — no scrolling past the video.
+     Preview left, QR + share buttons right (even on phone portrait),
+     Next guest + book row below, all sized in dvh so it fits phone
+     and iPad. Keeps v2.32: nothing overlaps, QR never blocks Next. */
+  #scr-share{overflow:hidden}
+  #scr-share .wrap{flex:1;min-height:0;height:100%;justify-content:center}
+  #scr-share .saved{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:0}
+  #scr-share .saved .tick{font-size:30px}
+  #scr-share .saved h2{font-size:24px;margin:0}
+  #scr-share .saved p{font-size:14px;margin:0;width:100%}
+  #scr-share .sharerow{flex:1 1 auto;min-height:0;flex-direction:row;align-items:stretch;gap:12px;margin-top:10px}
+  #scr-share .sharepreview{flex:0 1 44%;justify-content:center;min-height:0}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    width:auto;height:min(100%,58dvh);max-width:100%;aspect-ratio:9/16}
+  #scr-share .sharepreview img.strip{aspect-ratio:1/3}
+  #scr-share .sharepreview img.grid{aspect-ratio:1/1}
+  #scr-share .speednote{margin-top:6px;min-height:0;font-size:12px}
+  #scr-share .sharecol{flex:1 1 56%;justify-content:center;min-height:0;max-width:460px}
+  #scr-share .qrbox{padding:8px}
+  #scr-share .qrbox canvas{width:min(17dvh,140px);height:min(17dvh,140px)}
+  #scr-share .qrbox p{font-size:14px;margin-top:5px}
+  #scr-share .qrbox small{font-size:11px}
+  #scr-share .sharebtn{padding:9px 14px;margin-top:7px;font-size:16px;justify-content:center;text-align:center}
+  #scr-share .sharebtn small{font-size:11px}
+  #btn-next-guest{padding:12px;margin-top:10px;font-size:19px}
+  #scr-share .bookrow{padding:6px 10px;margin-top:8px}
+  #scr-share .bookrow img{width:38px;height:38px}
+  @media (max-height:720px){
+    #scr-share .saved .tick{display:none}
+    #scr-share .saved h2{font-size:20px}
+    #scr-share .saved p{font-size:12px}
+    #scr-share .qrbox canvas{width:min(14dvh,110px);height:min(14dvh,110px)}
+    #scr-share .sharebtn{padding:7px 10px;margin-top:6px;font-size:15px}
+    #scr-share .sharebtn small{display:none}
+    #btn-next-guest{padding:10px;font-size:17px}
+    #scr-share .bookrow{display:none}
+  }
 </style>
 </head>
 <body>
@@ -875,10 +913,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.32</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.33</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.32 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.33 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1030,7 +1068,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.32 — sharing-screen overlap fix (v2.31 base) ================= */
+/* ================= Bilz Booth v2.33 — music from second 0 + one-screen sharing (v2.32 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -2037,6 +2075,38 @@ function allowSoundInSilentMode() {
 /* Re-assert on every playback start (preview, gallery video, track
    preview): cheap, and it covers videos built later as HTML strings. */
 document.addEventListener('play', function () { allowSoundInSilentMode(); }, true);
+/* v2.33 — music from second 0. A test clip had 10.5s of exact silence
+   before the song: the source started before the recorder, and/or the
+   MP3 itself opens with a silent intro. Fixes: preload during the
+   countdown, skip leading silence in the buffer, and start the source
+   only when the recorder starts. */
+var _musicLeadCache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+function musicLeadOffset(buf) {
+  if (!buf) return 0;
+  if (_musicLeadCache && _musicLeadCache.has(buf)) return _musicLeadCache.get(buf);
+  var offset = 0;
+  try {
+    var maxSamples = Math.min(buf.length, Math.floor(15 * buf.sampleRate));
+    var first = -1;
+    for (var ch = 0; ch < buf.numberOfChannels && first < 0; ch++) {
+      var data = buf.getChannelData(ch);
+      for (var i = 0; i < maxSamples; i += 64) {
+        if (Math.abs(data[i]) > 0.01) { first = i; break; }
+      }
+    }
+    if (first > 0) offset = Math.max(0, first / buf.sampleRate - 0.03);
+    if (offset >= buf.duration - 0.1) offset = 0;
+  } catch (e) { offset = 0; }
+  if (_musicLeadCache) _musicLeadCache.set(buf, offset);
+  return offset;
+}
+function preloadEventMusic() {
+  var ev = state.activeEvent;
+  if (ev && ev.music && ev.music.indexOf('track:') === 0 &&
+      !CustomMusic.buffers[ev.music.slice(6)]) {
+    CustomMusic.loadBuffer(ev.music.slice(6)).catch(function () {});
+  }
+}
 function buildAudioTrack() {
   // v2.14 — the mic is NEVER recorded: with no song the clip is silent;
   // with a song, only the song is the audio. Venue noise stays out.
@@ -2051,10 +2121,21 @@ function buildAudioTrack() {
   try {
     var dest = ac.createMediaStreamDestination();
     var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+    var offset = musicLeadOffset(buf);
+    src.loopStart = offset; src.loopEnd = buf.duration;
     var g = ac.createGain(); g.gain.value = 0.5;
-    src.connect(g); g.connect(dest); src.start();
+    src.connect(g); g.connect(dest);
     Music._src = src;
-    return dest.stream.getAudioTracks()[0] || null;
+    var track = dest.stream.getAudioTracks()[0] || null;
+    if (!track) return null;
+    var started = false;
+    return {
+      track: track,
+      start: function () {
+        if (started) return; started = true;
+        try { src.start(0, offset); } catch (e) {}
+      }
+    };
   } catch (e) { return null; }
 }
 
@@ -3195,6 +3276,7 @@ $('#btn-cam-switch').addEventListener('click', switchCamera);
 $('#btn-cam-retry').addEventListener('click', startCaptureScreen);
 function guestStart(mode) {
   Music.warm(); // unlock audio on this tap — the countdown runs on a timer, not a gesture
+  if (mode !== 'photo') preloadEventMusic(); // v2.33 — decode song during countdown
   state.guestMode = mode;
   $('#attract').classList.remove('show');
   if (mode === 'photo') startPhotoBooth();
@@ -3217,6 +3299,7 @@ function pickMime() {
 }
 function startCountdown() {
   if (state.recording || state.photoBusy || !state.camOn) { if (!state.camOn) toast('Camera is not ready yet'); return; }
+  preloadEventMusic(); // v2.33 — buffer ready before recording starts
   var cd = $('#countdown'), n = COUNTDOWN;
   cd.textContent = n; cd.classList.add('show'); beep(660, 0.15);
   var iv = setInterval(function () {
@@ -3235,29 +3318,33 @@ async function startRecording() {
      so resume it here and wait; and make sure the selected track's audio
      is decoded before the recorder starts, otherwise buildAudioTrack
      finds no buffer and the video is silent. */
-  try { var ac0 = Music.ac(); if (ac0) await ac0.resume(); } catch (e) {}
+  try {
+    var ac0 = Music.ac();
+    if (ac0 && ac0.state !== 'running') {
+      await Promise.race([ac0.resume(),
+        new Promise(function (r) { setTimeout(r, 1500); })]);
+    }
+  } catch (e) {} // if still suspended, record anyway — music starts when audio unlocks
   if (ev.music && ev.music.indexOf('track:') === 0 && !CustomMusic.buffers[ev.music.slice(6)]) {
     try { await CustomMusic.loadBuffer(ev.music.slice(6)); } catch (e) {}
   }
   var dur = clipSeconds() * 1000;
   var stream;
+  var audio = buildAudioTrack(); // v2.33 — track in stream now, source starts with recorder
   if (state.overlayBaked) {
     stream = stageCanvas.captureStream(30);
-    var at = buildAudioTrack();
-    if (at) stream.addTrack(at);
   } else {
     // No canvas capture on this device: camera video only — never the mic
     // (v2.14: silent unless a song is attached, song only if there is one).
     var vt = state.camStream.getVideoTracks()[0];
     stream = new MediaStream(vt ? [vt] : []);
-    var at2 = buildAudioTrack();
-    if (at2) stream.addTrack(at2);
   }
+  if (audio && audio.track) stream.addTrack(audio.track);
   var mime = pickMime();
   var rec;
   try {
     rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 });
-  } catch (e) { toast('Recording is not supported on this device'); return; }
+  } catch (e) { Music.stopSrc(); toast('Recording is not supported on this device'); return; }
   var chunks = [];
   rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = function () { finishRecording(new Blob(chunks, { type: rec.mimeType || 'video/mp4' })); };
@@ -3271,7 +3358,13 @@ async function startRecording() {
     $('#progBar').style.width = Math.min(100, el / dur * 100) + '%';
     if (left <= 0) { clearInterval(state.recTimer); try { rec.stop(); } catch (e) {} }
   }, 100);
-  try { rec.start(250); } catch (e) { state.recording = false; toast('Could not start recording'); }
+  try {
+    rec.start(250);
+    if (audio) audio.start(); // v2.33 — music from second 0, synced to recorder
+  } catch (e) {
+    state.recording = false; Music.stopSrc();
+    toast('Could not start recording');
+  }
   state._rec = rec;
 }
 /* v2.0 — play the finish-screen preview WITH sound. The video element
