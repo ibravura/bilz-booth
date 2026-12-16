@@ -964,38 +964,23 @@
   .foot{color:#b7c9dc;text-shadow:0 2px 10px rgba(0,0,0,.5)}
   .foot b{color:#ffe9a8}
 
-  /* ---- v2.46: original Bilz logo back (Billy Dec 16: "I like the
-     first logo than this" — white badge removed). PIN front page uses
-     the original circled medallion mark (same as drawMedallion on the
-     overlays): green fan cropped from transparent logo.png
-     (x136 y124 w192 h208 of 1170x458) + white "Bilz" + gold
-     "Entertainments" on a navy disc with gold ring/glow. No white box.
-     Top bars: same fan + wordmark lockup, clear on the dark aurora.
-     Layout/PIN/logic untouched. ---- */
-  .fan{overflow:hidden;aspect-ratio:192/208;flex:0 0 auto}
-  .fan img{display:block;width:609.38%;max-width:none;height:auto;opacity:1;
-    transform:translate(-11.62%,-27.07%);
-    filter:drop-shadow(0 3px 10px rgba(0,200,111,.45))}
-  .pinmedal{--ms:min(168px,52vw);width:var(--ms);height:var(--ms);margin:0 auto;
-    border-radius:50%;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;text-align:center;
-    background:radial-gradient(circle at 50% 32%,rgba(18,58,94,.88),rgba(11,34,57,.82) 72%);
-    border:2.5px solid rgba(212,175,55,.95);
-    box-shadow:0 0 34px rgba(246,211,101,.45),0 22px 48px rgba(0,0,0,.5),
-      inset 0 1px 0 rgba(255,255,255,.22)}
-  .pinmedal .fan{width:calc(var(--ms)*.42)}
-  .pinmedal .pm-name{color:#fff;font-weight:900;line-height:1.05;
-    font-size:calc(var(--ms)*.205);letter-spacing:.2px;margin-top:calc(var(--ms)*.015)}
-  .pinmedal .pm-sub{color:#ffd23f;font-weight:800;line-height:1.1;
-    font-size:calc(var(--ms)*.08)}
-  @media (max-height:720px){.pinmedal{--ms:min(130px,46vw)}}
-  .topbar .logo.lockup{display:flex;align-items:center;gap:7px;height:40px;
-    width:auto;flex:0 0 auto;background:none;box-shadow:none;padding:0}
-  .topbar .logo.lockup .fan{height:36px}
-  .lk-text{line-height:1;text-align:left}
-  .lk-text b{display:block;color:#fff;font-size:21px;font-weight:900;letter-spacing:.2px}
-  .lk-text span{display:block;color:#ffd23f;font-size:9.5px;font-weight:800;
-    letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+  /* ---- v2.47: ORIGINAL full logo restored (Billy Dec 16: "I liked
+     the one that was here before... deep green logo with the black
+     text. That was simple and cool"). Whole logo.png lockup exactly
+     as before — deep green fan + black "Bilz Entertainments", uncropped,
+     no added text, no medallion, no fan-only crop. Simple cream plate
+     behind the logo only, so the black text reads on the dark aurora.
+     Layout/logic untouched. ---- */
+  .topbar .logo.orig{display:flex;align-items:center;height:40px;flex:0 0 auto;
+    background:#fffdf4;border-radius:10px;padding:2px 8px;
+    box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  .topbar .logo.orig img{height:36px;width:auto;display:block;filter:none}
+  .pinlogo{display:flex;align-items:center;justify-content:center;
+    width:min(300px,80vw);margin:0 auto;background:#fffdf4;
+    border-radius:18px;padding:6px 14px;
+    box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  .pinlogo img{display:block;width:100%;height:auto}
+  @media (max-height:720px){.pinlogo{width:min(240px,72vw)}}
   @media (prefers-reduced-motion:reduce){
     body::before,body::after,.bigbtn::after,.tapbtn{animation:none!important}
   }
@@ -1010,7 +995,7 @@
 <section class="screen active" id="scr-welcome">
   <div class="wrap">
     <div class="topbar">
-      <div class="logo lockup" role="img" aria-label="Bilz Entertainments"><div class="fan"><img src="logo.png" alt=""></div><div class="lk-text"><b>Bilz</b><span>Entertainments</span></div></div>
+      <div class="logo orig"><img src="logo.png" alt="Bilz Entertainments"></div>
       <button class="linkbtn" id="btn-welcome-admin">🔒 Admin</button>
     </div>
     <div class="netrow"><span class="netbar lvl0" data-netbar></span></div>
@@ -1031,7 +1016,7 @@
   <div class="wrap wide">
     <div class="topbar">
       <button class="linkbtn light" id="btn-dash-home">← Home</button>
-      <div class="logo lockup" role="img" aria-label="Bilz Entertainments"><div class="fan"><img src="logo.png" alt=""></div><div class="lk-text"><b>Bilz</b><span>Entertainments</span></div></div>
+      <div class="logo orig"><img src="logo.png" alt="Bilz Entertainments"></div>
       <button class="linkbtn" id="btn-dash-admin">🔒 Admin</button>
     </div>
     <div class="hero" style="padding:16px">
@@ -1054,7 +1039,7 @@
   <div class="wrap wide">
     <div class="topbar">
       <button class="linkbtn light" id="btn-home-welcome">← Home</button>
-      <div class="logo lockup" role="img" aria-label="Bilz Entertainments"><div class="fan"><img src="logo.png" alt=""></div><div class="lk-text"><b>Bilz</b><span>Entertainments</span></div></div>
+      <div class="logo orig"><img src="logo.png" alt="Bilz Entertainments"></div>
       <button class="linkbtn" id="btn-home-admin">🔒 Admin</button>
     </div>
     <div class="hero">
@@ -1079,7 +1064,7 @@
 <section class="screen" id="scr-pin">
   <div class="pinwrap">
     <div style="text-align:center;color:#fff">
-      <div class="pinmedal" role="img" aria-label="Bilz Entertainments"><div class="fan"><img src="logo.png" alt=""></div><div class="pm-name">Bilz</div><div class="pm-sub">Entertainments</div></div>
+      <div class="pinlogo"><img src="logo.png" alt="Bilz Entertainments"></div>
       <h2 style="margin:8px 0 0;font-size:26px" id="pinTitle">Admin PIN</h2>
       <p style="margin:6px 0 0;opacity:.85;font-size:15px" id="pinSub">Enter your 4-digit PIN to open Admin.</p>
       <p class="warnline hidden" id="pinLockNote" style="margin:6px 0 0;font-size:14px"></p>
@@ -1344,10 +1329,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.46</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.47</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.46 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.47 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
