@@ -566,6 +566,112 @@
     #btn-next-guest{padding:10px;font-size:17px}
     #scr-share .bookrow{display:none}
   }
+
+  /* ---- v2.37: premium visual refresh (CSS only — no layout/logic change).
+     Deep navy, gradient title, glass pills, soft-shadow cards. Sizes,
+     positions and order are untouched; sharing one-screen rules above
+     still govern every dimension on that screen. ---- */
+  html,body{background:
+    radial-gradient(900px 520px at 85% -10%,rgba(0,200,111,.20),transparent 60%),
+    radial-gradient(800px 500px at -10% 110%,rgba(123,92,255,.22),transparent 60%),
+    linear-gradient(160deg,#070d24 0%,#0b1026 38%,#14213d 72%,#0d3b2e 100%)}
+  .screen.active::before{background:linear-gradient(90deg,#00c86f,#ffd166,#ff6b9d,#7b5cff,#00c2cb);
+    box-shadow:0 2px 10px rgba(255,107,157,.35)}
+  .hero{background:linear-gradient(135deg,rgba(11,16,38,.92) 0%,rgba(20,33,61,.94) 55%,rgba(13,59,46,.94) 100%);
+    border:1px solid rgba(255,255,255,.14);border-bottom:3px solid rgba(212,175,55,.75);
+    box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
+  .hero h1{background:linear-gradient(90deg,#ffd166 0%,#ff6b9d 48%,#4ecdc4 100%);
+    -webkit-background-clip:text;background-clip:text;color:#fff;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 2px 10px rgba(255,107,157,.28))}
+  .hero p{color:#e8f1f8;opacity:1}
+  .modebadge,.netbar{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 16px rgba(0,0,0,.22);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .modebadge.local{background:rgba(255,210,63,.20);color:#ffe9a8}
+  .modebadge.backed{background:rgba(0,200,111,.24);color:#c9f7dd}
+  .evcard{background:rgba(255,255,255,.98);border-radius:20px;border:1px solid rgba(255,255,255,.65);
+    box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .evcard .acts .go{background:linear-gradient(90deg,#00c853,#00bfa5);
+    box-shadow:0 10px 24px rgba(0,200,111,.42)}
+  .pill.active{background:linear-gradient(90deg,#ff416c,#ff4b2b);
+    box-shadow:0 6px 16px rgba(255,65,108,.45)}
+  .pill.today{background:linear-gradient(90deg,#00c853,#00bfa5)}
+  .card,.collapse{background:rgba(255,255,255,.98);border:1px solid rgba(255,255,255,.6);
+    border-top:3px solid rgba(212,175,55,.65);box-shadow:0 18px 44px rgba(0,0,0,.38)}
+  .rowline{box-shadow:0 8px 22px rgba(0,0,0,.16)}
+  input[type=text],input[type=date],input[type=password],input[type=url]{
+    background:#f4f7fb;border-color:#d9e3ee;box-shadow:inset 0 1px 3px rgba(11,34,57,.06)}
+  input[type=text]:focus,input[type=date]:focus,input[type=password]:focus,input[type=url]:focus{
+    border-color:#00c86f;box-shadow:0 0 0 4px rgba(0,200,111,.18)}
+  .bigbtn{background:linear-gradient(90deg,#00c853,#00bfa5);
+    box-shadow:0 12px 28px rgba(0,200,111,.45)}
+  .bigbtn.party{background:linear-gradient(90deg,#ff416c,#ff8a3d 60%,#ffd166);
+    box-shadow:0 12px 28px rgba(255,65,108,.45)}
+  .bigbtn.ghost{background:rgba(255,255,255,.97);box-shadow:0 10px 26px rgba(0,0,0,.28)}
+  .bigbtn.navy{background:linear-gradient(135deg,#1b2f52,#0b1026)}
+  .tabs{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.20);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .tabs button.sel{box-shadow:0 6px 16px rgba(0,0,0,.30)}
+  .stat{box-shadow:0 14px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.25)}
+  .foot{color:#a9bfd2}.foot b{color:#e8f1f8}
+  /* PIN — same premium glass */
+  #scr-pin{background:
+    radial-gradient(700px 460px at 50% -8%,rgba(255,107,157,.20),transparent 62%),
+    radial-gradient(700px 500px at 50% 112%,rgba(0,200,111,.18),transparent 62%)}
+  .pad button{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.24);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.26);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .pad button:active{background:rgba(0,200,111,.38)}
+  .pindots i{border-color:rgba(255,255,255,.65)}
+  .pindots i.f{background:linear-gradient(135deg,#ffd166,#ff6b9d);border-color:transparent;
+    box-shadow:0 0 14px rgba(255,107,157,.65)}
+  .pincancel{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.28)}
+  /* Capture / attract — subtle CSS sparkles, tap target unchanged */
+  #scr-capture{background:linear-gradient(165deg,#070d24 0%,#14213d 42%,#3d2a6e 76%,#6e2a52 100%)}
+  .stage{box-shadow:0 22px 54px rgba(0,0,0,.58),0 0 0 1px rgba(255,255,255,.14)}
+  .attract{background:linear-gradient(160deg,rgba(7,13,36,.90),rgba(61,42,110,.86) 58%,rgba(110,42,82,.84))}
+  .attract::before,.attract::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+    background:
+      radial-gradient(circle at 12% 18%,#ffd166 0 3px,transparent 4px),
+      radial-gradient(circle at 84% 14%,#4ecdc4 0 3px,transparent 4px),
+      radial-gradient(circle at 72% 82%,#ff6b9d 0 4px,transparent 5px),
+      radial-gradient(circle at 20% 86%,#fff 0 2px,transparent 3px),
+      radial-gradient(circle at 50% 8%,#fff 0 2px,transparent 3px),
+      radial-gradient(circle at 92% 55%,#ffd166 0 2px,transparent 3px),
+      radial-gradient(circle at 6% 58%,#4ecdc4 0 3px,transparent 4px);
+    animation:bilzTwinkle 2.6s ease-in-out infinite alternate}
+  .attract::after{transform:rotate(180deg);animation-delay:1.3s;opacity:.35}
+  @keyframes bilzTwinkle{from{opacity:.25}to{opacity:.65}}
+  .attract h2{text-shadow:0 4px 24px rgba(0,0,0,.55)}
+  .tapbtn{background:linear-gradient(135deg,#ff416c,#ff8a3d 58%,#ffd166);
+    box-shadow:0 0 0 12px rgba(255,255,255,.16),0 0 44px rgba(255,107,157,.55),0 20px 44px rgba(0,0,0,.48)}
+  .choicebtn{box-shadow:0 20px 44px rgba(0,0,0,.50),inset 0 1px 0 rgba(255,255,255,.28)}
+  .startbtn{box-shadow:0 16px 38px rgba(0,0,0,.48),0 0 30px rgba(0,200,111,.45)}
+  /* Countdown — glowing ring, number size/position unchanged */
+  .stage .count{text-shadow:0 0 34px rgba(255,209,102,.75),0 8px 34px rgba(0,0,0,.65);
+    animation:bilzCountPulse 1s ease-in-out infinite}
+  .stage .count::before{content:"";position:absolute;left:50%;top:50%;
+    width:min(64vw,300px);height:min(64vw,300px);transform:translate(-50%,-50%);
+    border-radius:50%;border:4px solid rgba(255,209,102,.75);
+    box-shadow:0 0 0 10px rgba(255,107,157,.14),0 0 46px rgba(255,107,157,.55),
+      inset 0 0 46px rgba(78,205,196,.28);pointer-events:none}
+  @keyframes bilzCountPulse{50%{transform:scale(1.045)}}
+  /* Sharing — premium dark, QR card white; every size from v2.33/34 kept */
+  #scr-share{background:
+    radial-gradient(820px 520px at 88% -10%,rgba(255,107,157,.26),transparent 60%),
+    radial-gradient(760px 520px at -12% 112%,rgba(0,200,111,.22),transparent 60%),
+    linear-gradient(165deg,#070d24 0%,#14213d 48%,#3d2a6e 82%,#6e2a52 100%)}
+  #scr-share .saved h2{text-shadow:0 4px 22px rgba(0,0,0,.55)}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    box-shadow:0 22px 54px rgba(0,0,0,.58),0 0 0 1px rgba(255,255,255,.16)}
+  #scr-share .qrbox{background:#fff;border-radius:20px;
+    box-shadow:0 18px 44px rgba(0,0,0,.45)}
+  #scr-share .sharebtn{box-shadow:0 12px 28px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.28)}
+  #scr-share .bookrow{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.20);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  @media (prefers-reduced-motion:reduce){
+    .attract::before,.attract::after,.stage .count,.tapbtn{animation:none!important}
+  }
 </style>
 </head>
 <body>
@@ -913,10 +1019,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.36</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.37</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.36 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.37 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
