@@ -1,5 +1,5 @@
 /**
- * Bilz Booth — backup + hosted gallery Worker (v1.2)
+ * Bilz Booth — backup + hosted gallery Worker (v2.36 asset sync)
  *
  * Deploy in Cloudflare (see SETUP.md). Bindings / secrets:
  *   - R2 bucket binding, variable name: BILZ_R2  (bucket: bilz-booth-videos)
@@ -9,6 +9,8 @@
  * Storage layout in R2 (nothing is public — every route goes through this Worker):
  *   events/<token>.json        event metadata (name, date, customer, settings)
  *   videos/<token>/<id>.mp4    the video file (custom metadata: createdAt, mode, speed)
+ *   assets/<token>/<kind>      v2.36: event overlay/music/photoTemplate file
+ *                              (Admin key only — never public, never guest)
  *
  * Gallery links use the event's unguessable token. Regenerating the token in the
  * app publishes the event under the new token; the old token stops resolving.
@@ -57,6 +59,17 @@ function extFor(file) {
   return t.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
 }
 
+/* v2.12: simple per-IP rate limiting (per-isolate memory). */
+const RL = new Map();
+function rateLimited(ip, key, max, windowMs) {
+  const now = Date.now();
+  const k = (ip || 'unknown') + ':' + key;
+  const rec = RL.get(k);
+  if (!rec || now - rec.start > windowMs) { RL.set(k, { start: now, count: 1 }); return false; }
+  rec.count += 1;
+  return rec.count > max;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -76,6 +89,19 @@ export default {
     }
     if (!R2) return json({ ok: false, error: 'R2 bucket not bound (BILZ_R2)' }, 500, origin);
 
+    // ---- v2.12 rate limits (per IP, per minute) ----
+    const ip = request.headers.get('CF-Connecting-IP') || '';
+    if (path === '/api/upload' && request.method === 'POST' && rateLimited(ip, 'upload', 20, 60000))
+      return json({ ok: false, error: 'too many requests' }, 429, origin);
+    if (path === '/api/gallery' && request.method === 'GET' && rateLimited(ip, 'gallery', 60, 60000))
+      return json({ ok: false, error: 'too many requests' }, 429, origin);
+    if (path === '/api/events' && request.method === 'POST' && rateLimited(ip, 'events', 30, 60000))
+      return json({ ok: false, error: 'too many requests' }, 429, origin);
+    if (path === '/api/asset' && request.method === 'POST' && rateLimited(ip, 'asset-up', 30, 60000))
+      return json({ ok: false, error: 'too many requests' }, 429, origin);
+    if (path === '/api/asset' && request.method === 'GET' && rateLimited(ip, 'asset-down', 60, 60000))
+      return json({ ok: false, error: 'too many requests' }, 429, origin);
+
     // ---- health ----
     if (path === '/api/health') return json({ ok: true }, 200, origin);
 
@@ -91,6 +117,14 @@ export default {
         customer: ev.customer || '', overlay: ev.overlay || 'bloom',
         length: ev.length || 15, slowmo: !!ev.slowmo, clip: ev.clip || 'video',
         createdAt: ev.createdAt || Date.now(),
+        // v2.36 additive: keep the rest of the event setup so another
+        // device syncs the same event (music ref + asset fingerprints).
+        // Older app versions simply ignore these extra fields.
+        slowmoMode: ev.slowmoMode || '', animation: ev.animation || 'none',
+        boothMode: ev.boothMode || 'video', photoTemplate: ev.photoTemplate || 'strip',
+        photoDesign: ev.photoDesign || 'classic',
+        music: ev.music || 'none', musicFileName: ev.musicFileName || '',
+        assetRev: (ev.assetRev && typeof ev.assetRev === 'object') ? ev.assetRev : {},
       }), { httpMetadata: { contentType: 'application/json' } });
       return json({ ok: true }, 200, origin);
     }
@@ -124,7 +158,10 @@ export default {
       if (!token) return json({ ok: false, error: 'token required' }, 400, origin, true);
       const meta = await R2.get('events/' + token + '.json');
       if (!meta) return json({ ok: false, error: 'gallery not found' }, 404, origin, true);
-      const event = await meta.json();
+      const stored = await meta.json();
+      // v2.36: music ref + asset fingerprints are operator setup, not
+      // guest data — keep them out of the public gallery response.
+      const { music, musicFileName, assetRev, ...event } = stored;
       const listed = await R2.list({ prefix: 'videos/' + token + '/' });
       const videos = [];
       for (const obj of listed.objects || []) {
@@ -173,6 +210,13 @@ export default {
         for (const obj of listed.objects || []) await R2.delete(obj.key);
         cursor = listed.truncated ? listed.cursor : undefined;
       } while (cursor);
+      // v2.36: the event's synced overlay/music/template go with it.
+      cursor = undefined;
+      do {
+        const listed = await R2.list({ prefix: 'assets/' + token + '/', cursor });
+        for (const obj of listed.objects || []) await R2.delete(obj.key);
+        cursor = listed.truncated ? listed.cursor : undefined;
+      } while (cursor);
       return json({ ok: true }, 200, origin);
     }
 
@@ -188,6 +232,70 @@ export default {
       }
       jobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       return json({ ok: true, jobs }, 200, origin);
+    }
+
+    // ---- shared settings (Admin only) — v2.22: the Admin PIN record ----
+    // Only the salt + hash travel, never the PIN itself. A changed PIN beats
+    // the default; the latest change wins (see syncPinFromCloud in the app).
+    if (path === '/api/settings' && request.method === 'GET') {
+      if (!adminOk(request)) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+      const got = await R2.get('settings.json');
+      if (!got) return json({ ok: true, settings: null }, 200, origin);
+      try { return json({ ok: true, settings: await got.json() }, 200, origin); }
+      catch { return json({ ok: true, settings: null }, 200, origin); }
+    }
+    if (path === '/api/settings' && request.method === 'POST') {
+      if (!adminOk(request)) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: 'bad json' }, 400, origin); }
+      const st = (body && body.settings) || {};
+      if (!st.pinHash || !st.pinSalt) return json({ ok: false, error: 'pin required' }, 400, origin);
+      await R2.put('settings.json', JSON.stringify({ pinSalt: st.pinSalt, pinHash: st.pinHash, updatedAt: st.updatedAt || Date.now() }), { httpMetadata: { contentType: 'application/json' } });
+      return json({ ok: true }, 200, origin);
+    }
+
+    // ---- v2.36 event assets: custom overlay / music / photo template ----
+    // Admin key ONLY (header). Guests never reach these; gallery/video
+    // routes above are untouched. One file per kind per event token:
+    //   assets/<token>/overlay | music | photoTemplate
+    // Display metadata (name/size/dims/duration/rev) rides in query
+    // params on upload and response headers on download, so the app can
+    // rebuild its local library record exactly.
+    if (path === '/api/asset' && (request.method === 'POST' || request.method === 'GET')) {
+      if (!adminOk(request)) return json({ ok: false, error: 'unauthorized' }, 401, origin);
+      const token = String(url.searchParams.get('token') || '');
+      const kind = String(url.searchParams.get('kind') || '');
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) return json({ ok: false, error: 'bad token' }, 400, origin);
+      if (kind !== 'overlay' && kind !== 'music' && kind !== 'photoTemplate')
+        return json({ ok: false, error: 'bad kind' }, 400, origin);
+      const key = 'assets/' + token + '/' + kind;
+      if (request.method === 'POST') {
+        const buf = await request.arrayBuffer();
+        if (!buf || !buf.byteLength) return json({ ok: false, error: 'empty body' }, 400, origin);
+        if (buf.byteLength > 25 * 1024 * 1024) return json({ ok: false, error: 'too large' }, 413, origin);
+        const meta = {};
+        for (const k of ['name', 'rev', 'width', 'height', 'duration']) {
+          const v = url.searchParams.get(k);
+          if (v) meta[k] = String(v).slice(0, 200);
+        }
+        await R2.put(key, buf, {
+          httpMetadata: { contentType: request.headers.get('Content-Type') || 'application/octet-stream' },
+          customMetadata: meta,
+        });
+        return json({ ok: true, key, size: buf.byteLength }, 200, origin);
+      }
+      const obj = await R2.get(key);
+      if (!obj) return json({ ok: false, error: 'asset not found' }, 404, origin);
+      const headers = new Headers(cors(origin, false));
+      obj.writeHttpMetadata(headers);
+      headers.set('etag', obj.httpEtag);
+      headers.set('Cache-Control', 'private, no-store');
+      const cm = obj.customMetadata || {};
+      for (const k of ['name', 'rev', 'width', 'height', 'duration']) {
+        if (cm[k]) headers.set('X-Asset-' + k, cm[k]);
+      }
+      headers.set('Access-Control-Expose-Headers', 'X-Asset-name, X-Asset-rev, X-Asset-width, X-Asset-height, X-Asset-duration, Content-Type');
+      return new Response(obj.body, { headers });
     }
 
     return json({ ok: false, error: 'not found' }, 404, origin);

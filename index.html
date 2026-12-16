@@ -746,7 +746,7 @@
             <div class="btnrow">
               <label class="bigbtn ghost" id="btn-ov-pick" for="overlayFile">⬆ Upload your own PNG</label>
             </div>
-            <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. Your uploads stay on this device.</p>
+            <p class="musicnote" id="ovUploadNote">Transparent PNG, 720×1280 (9:16) works best — other sizes are stretched to fit. With backup on, the overlay an event uses syncs to your other devices with that event.</p>
             <div class="collapse" id="col-ovlib">
               <button class="collapsebtn" type="button">Your overlays <span class="sum" id="col-ovlib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="ov-list"></div></div>
@@ -781,7 +781,7 @@
               <label class="bigbtn ghost" id="btn-photo-tpl-pick" for="photoTplFile">⬆ Upload your template</label>
               <button class="bigbtn ghost hidden" type="button" id="btn-photo-tpl-remove">Remove template</button>
             </div>
-            <p class="musicnote" id="photoTplNote">Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. Your template stays on this device.</p>
+            <p class="musicnote" id="photoTplNote">Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. With backup on, the template syncs to your other devices with the event.</p>
             <p class="musicnote">This design is only for the photo strip / grid — separate from the 360 video overlay. The live preview at the bottom shows the exact strip or grid guests get.</p>
             </div>
           </div>
@@ -836,7 +836,7 @@
               <label id="btn-music-upload" for="trackFile">⬆ Upload MP3</label>
             </div>
             <p class="musicnote" id="musicNote">No music — upload your own MP3 to add a song to the video.</p>
-            <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. Saved tracks stay on this device.</p>
+            <p class="musicnote" id="trkUploadNote">MP3, about 30 seconds is ideal — a longer track plays from the start, a shorter one loops. With backup on, the track an event uses syncs to your other devices with that event.</p>
             <div class="collapse" id="col-trklib">
               <button class="collapsebtn" type="button">Saved tracks <span class="sum" id="col-trklib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="trk-list"></div></div>
@@ -913,10 +913,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.35</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.36</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.35 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.36 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1067,7 +1067,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.35 — bigger QR, no text in QR card (v2.33 base) ================= */
+/* ================= Bilz Booth v2.36 — bigger QR, no text in QR card (v2.33 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -1471,6 +1471,8 @@ async function saveEvent(ev) {
   if (i >= 0) state.events[i] = ev; else state.events.push(ev);
   sortEvents(state.events);
   if (state.workerUrl) publishEvent(ev).catch(function () {});
+  /* v2.36: overlay/music/template follow the event — background only. */
+  syncEventAssets(ev).catch(function () {});
 }
 async function deleteEventCompletely(ev) {
   var vs = [];
@@ -1486,6 +1488,8 @@ async function deleteEventCompletely(ev) {
     }
   } catch (e) {}
   await DB.del('events', ev.id);
+  try { await DB.del('meta', 'photoTemplateEvent:' + ev.token); } catch (e) {}
+  if (CustomPhotoTemplate.eventCache) delete CustomPhotoTemplate.eventCache[ev.token];
   state.events = state.events.filter(function (x) { return x.id !== ev.id; });
   if (state.activeEvent && state.activeEvent.id === ev.id) state.activeEvent = null;
   if (state.workerUrl) deleteEventRemote(ev).catch(function () {});
@@ -1597,12 +1601,45 @@ var CustomOverlays = {
    If an event uses 'custom' but this device has no upload (synced from
    another device), output falls back to Bilz Classic — never blank. */
 var CustomPhotoTemplate = {
-  cache: null, // {name, width, height, size, blob, img, url, rev}
+  cache: null, // global upload {name, width, height, size, blob, img, url, rev}
+  eventCache: {}, // v2.36: token -> same shape, templates synced per event
   load: async function () {
     var row = null;
     try { row = await DB.get('meta', 'photoTemplateCustom'); } catch (e) {}
     if (row && row.blob) await this._cacheRow(row);
+    /* v2.36: per-event templates downloaded from the cloud. */
+    try {
+      var rows = await DB.all('meta');
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].key && rows[i].key.indexOf('photoTemplateEvent:') === 0 && rows[i].blob) {
+          await this._cacheEventRow(rows[i].key.slice(19), rows[i]);
+        }
+      }
+    } catch (e) {}
     refreshPhotoTemplateUI();
+  },
+  _cacheEventRow: function (token, row) {
+    var self = this;
+    return new Promise(function (res) {
+      var url = URL.createObjectURL(row.blob);
+      var img = new Image();
+      img.onload = function () {
+        self.eventCache[token] = { name: row.name, width: row.width, height: row.height, size: row.size, blob: row.blob, img: img, url: url, rev: row.rev || 0 };
+        res();
+      };
+      img.onerror = function () {
+        self.eventCache[token] = { name: row.name, width: row.width, height: row.height, size: row.size, blob: row.blob, img: null, url: url, rev: row.rev || 0 };
+        res();
+      };
+      img.src = url;
+    });
+  },
+  /* The template image for an event: its own synced copy first, then the
+     global upload (exactly the pre-v2.36 behaviour). */
+  imgFor: function (ev) {
+    var own = ev && ev.token && this.eventCache[ev.token];
+    if (own && own.img) return own.img;
+    return this.has() ? this.cache.img : null;
   },
   _cacheRow: function (row) {
     var self = this;
@@ -1641,7 +1678,7 @@ function refreshPhotoTemplateUI() {
       note.innerHTML = '✓ <b>' + esc(t.name) + '</b> saved on this device (' + t.width + '×' + t.height + (exact ? ', exact size' : ' — stretched to fit the strip / grid') + '). Upload again to replace it. Transparent PNG: Strip 640×1920, Grid 1280×1280, photo areas transparent.';
     } else {
       note.classList.remove('warn');
-      note.innerHTML = 'Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. Your template stays on this device.';
+      note.innerHTML = 'Design your own strip / grid frame and upload it as a <b>transparent PNG</b> — <b>Strip 640×1920</b>, <b>Grid 1280×1280</b>. Leave the photo areas transparent so the 4 poses show through; your frame, header and footer art draws over the top. Other sizes are stretched to fit. With backup on, the template syncs to your other devices with the event.';
     }
   }
 }
@@ -2160,7 +2197,7 @@ async function publishEvent(ev) {
   var res = await workerFetch('/api/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
-    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), createdAt: ev.createdAt } })
+    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), music: ev.music || 'none', musicFileName: ev.musicFileName || '', assetRev: ev.assetRev || {}, createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
 }
@@ -2234,6 +2271,182 @@ async function deleteEventRemote(ev) {
     body: JSON.stringify({ token: ev.token })
   });
 }
+/* ================= v2.36 — EVENT ASSET SYNC (overlay / music / photo template) =================
+   Before v2.36 a custom overlay, track or photo template lived only on the
+   device it was uploaded on, so the same event on another phone showed
+   "Custom overlay" with no picture behind it. Now, when backup is set up,
+   the files an event actually uses travel with the event through the
+   Worker (Admin key only — guests never see them):
+     upload   — on event save / Sync now, in the background, once per file
+                fingerprint (id + size + name), never blocking save/start;
+     download — on sync / event open / start, only when the referenced
+                file is missing on this device.
+   Overlays and tracks are library records keyed by id, so a downloaded
+   file is stored under the SAME id the event references — no other
+   event's file is touched. The photo template was one global file, so a
+   downloaded template is stored per event (meta 'photoTemplateEvent:<token>')
+   and composePhotoTemplate prefers the event's own copy, falling back to
+   the global upload exactly as before.
+   Every failure is silent and leaves today's behaviour in place: missing
+   overlay → Bloom, missing track → silent, missing template → Bilz Classic. */
+var assetSyncBusy = {};   // token -> true while that event's assets sync
+var assetSyncFailAt = {}; // token|kind -> last failed download (retry throttle)
+function assetFingerprint(kind, rec) {
+  if (!rec) return '';
+  return kind + ':' + (rec.id || rec.rev || '') + ':' + (rec.size || (rec.blob && rec.blob.size) || 0) + ':' + (rec.name || '');
+}
+/* The custom files this event references, with the local record if present. */
+function eventAssetRefs(ev) {
+  var refs = [];
+  if (ev.overlay && ev.overlay.indexOf('custom:') === 0) {
+    var oid = ev.overlay.slice(7);
+    refs.push({ kind: 'overlay', id: oid, rec: CustomOverlays.cache[oid] || null });
+  }
+  if (ev.music && ev.music.indexOf('track:') === 0) {
+    var mid = ev.music.slice(6);
+    refs.push({ kind: 'music', id: mid, rec: CustomMusic.cache[mid] || null });
+  }
+  if (photoDesignOf(ev) === 'custom') {
+    var own = (CustomPhotoTemplate.eventCache && ev.token && CustomPhotoTemplate.eventCache[ev.token]) || null;
+    refs.push({ kind: 'photoTemplate', id: '', rec: own || CustomPhotoTemplate.cache || null, source: own ? 'event' : (CustomPhotoTemplate.cache ? 'global' : '') });
+  }
+  return refs;
+}
+/* Record fingerprints of locally-present assets on the event so publish
+   carries them and other devices know what to expect. Local DB only —
+   never recurses into saveEvent. */
+async function refreshAssetRev(ev, allowTemplate) {
+  var refs = eventAssetRefs(ev), rev = {}, changed = false;
+  refs.forEach(function (r) {
+    if (!r.rec || !r.rec.blob) return;
+    /* The global photo template may belong to a different event — only
+       claim it as this event's fingerprint on an explicit event save,
+       when it is the event's own copy, or when it already matches. */
+    if (r.kind === 'photoTemplate' && r.source === 'global' && !allowTemplate &&
+        (!ev.assetRev || ev.assetRev.photoTemplate !== assetFingerprint(r.kind, r.rec))) return;
+    rev[r.kind] = assetFingerprint(r.kind, r.rec);
+  });
+  var old = ev.assetRev || {};
+  Object.keys(rev).forEach(function (k) { if (old[k] !== rev[k]) changed = true; });
+  if (changed) {
+    ev.assetRev = Object.assign({}, old, rev);
+    try { await DB.put('events', ev); } catch (e) {}
+  }
+  return ev.assetRev || {};
+}
+async function uploadEventAsset(ev, ref) {
+  var rec = ref.rec;
+  var q = '?token=' + encodeURIComponent(ev.token) + '&kind=' + ref.kind +
+    '&name=' + encodeURIComponent(rec.name || '') +
+    '&rev=' + encodeURIComponent(assetFingerprint(ref.kind, rec)) +
+    (rec.width ? '&width=' + rec.width : '') + (rec.height ? '&height=' + rec.height : '') +
+    (rec.duration ? '&duration=' + rec.duration : '');
+  var res = await workerFetch('/api/asset' + q, {
+    method: 'POST',
+    headers: { 'Content-Type': (rec.blob && rec.blob.type) || 'application/octet-stream', 'X-Admin-Key': state.adminKey },
+    body: rec.blob
+  });
+  if (!res.ok) throw new Error('asset upload ' + res.status);
+}
+async function downloadEventAsset(ev, ref) {
+  var res = await workerFetch('/api/asset?token=' + encodeURIComponent(ev.token) + '&kind=' + ref.kind, {
+    headers: { 'X-Admin-Key': state.adminKey }
+  });
+  if (!res.ok) throw new Error('asset download ' + res.status);
+  var blob = await res.blob();
+  if (!blob || !blob.size) throw new Error('empty asset');
+  var name = res.headers.get('X-Asset-name') || (ref.kind === 'music' ? (ev.musicFileName || 'Synced track') : 'Synced ' + ref.kind);
+  var width = parseInt(res.headers.get('X-Asset-width') || '0', 10) || 0;
+  var height = parseInt(res.headers.get('X-Asset-height') || '0', 10) || 0;
+  var duration = parseFloat(res.headers.get('X-Asset-duration') || '0') || 0;
+  if (ref.kind === 'overlay') {
+    if (!width || !height) { try { var d1 = await readImageSize(blob); width = d1.w; height = d1.h; } catch (e) {} }
+    var orow = { id: ref.id, name: name, blob: blob, width: width, height: height, size: blob.size, createdAt: Date.now() };
+    await DB.put('overlays', orow);
+    await CustomOverlays._cacheRow(orow);
+    renderOverlayList(); renderOverlayPicker();
+  } else if (ref.kind === 'music') {
+    var mrow = { id: ref.id, name: name, blob: blob, duration: duration, size: blob.size, createdAt: Date.now() };
+    await DB.put('music', mrow);
+    CustomMusic.cache[ref.id] = mrow;
+    delete CustomMusic.buffers[ref.id];
+    renderMusicList(); renderMusicSeg();
+    if (state.activeEvent && state.activeEvent.id === ev.id) preloadEventMusic();
+  } else if (ref.kind === 'photoTemplate') {
+    if (!width || !height) { try { var d2 = await readImageSize(blob); width = d2.w; height = d2.h; } catch (e) {} }
+    var trow = { key: 'photoTemplateEvent:' + ev.token, name: name, blob: blob, width: width, height: height, size: blob.size, rev: Date.now(), createdAt: Date.now() };
+    await DB.put('meta', trow);
+    await CustomPhotoTemplate._cacheEventRow(ev.token, trow);
+    /* If this device has no global template yet, adopt it there too so the
+       edit-form preview/note match. Never overwrite an existing global. */
+    if (!CustomPhotoTemplate.cache) {
+      var grow = { key: 'photoTemplateCustom', name: name, blob: blob, width: width, height: height, size: blob.size, rev: trow.rev, createdAt: Date.now() };
+      try { await DB.put('meta', grow); await CustomPhotoTemplate._cacheRow(grow); } catch (e) {}
+    }
+    refreshPhotoTemplateUI(); renderThumbs();
+  }
+}
+/* Sync one event's assets both ways. Best-effort and silent: returns how
+   many files moved. Safe to call often — fingerprints + throttles keep it
+   from re-uploading a multi-MB track or hammering a 404. */
+async function syncEventAssets(ev, opts) {
+  if (!ev || !ev.token || !workerConfigured() || !navigator.onLine) return 0;
+  if (assetSyncBusy[ev.token]) return 0;
+  assetSyncBusy[ev.token] = true;
+  var moved = 0;
+  try {
+    await refreshAssetRev(ev, !!(opts && opts.allowTemplateUpload));
+    var refs = eventAssetRefs(ev);
+    for (var i = 0; i < refs.length; i++) {
+      var ref = refs[i];
+      try {
+        /* A global template that does not match this event's fingerprint
+           is some other event's file: download this event's copy instead
+           of uploading over the cloud one. */
+        var templateMismatch = ref.kind === 'photoTemplate' && ref.source === 'global' &&
+          !(opts && opts.allowTemplateUpload) && ev.assetRev && ev.assetRev.photoTemplate &&
+          ev.assetRev.photoTemplate !== assetFingerprint(ref.kind, ref.rec);
+        if (ref.rec && ref.rec.blob && !templateMismatch) {
+          var fp = assetFingerprint(ref.kind, ref.rec);
+          ev._assetUploaded = ev._assetUploaded || {};
+          if (ev._assetUploaded[ref.kind] !== fp) {
+            await uploadEventAsset(ev, ref);
+            ev._assetUploaded[ref.kind] = fp;
+            try { await DB.put('events', ev); } catch (e) {}
+            moved++;
+          }
+        } else {
+          var fk = ev.token + '|' + ref.kind;
+          if (assetSyncFailAt[fk] && Date.now() - assetSyncFailAt[fk] < 5 * 60 * 1000) continue;
+          await downloadEventAsset(ev, ref);
+          delete assetSyncFailAt[fk];
+          /* It came from the cloud, so this device never re-uploads it. */
+          var refs2 = eventAssetRefs(ev);
+          for (var j = 0; j < refs2.length; j++) {
+            if (refs2[j].kind === ref.kind && refs2[j].rec) {
+              ev._assetUploaded = ev._assetUploaded || {};
+              ev._assetUploaded[ref.kind] = assetFingerprint(ref.kind, refs2[j].rec);
+            }
+          }
+          try { await DB.put('events', ev); } catch (e) {}
+          moved++;
+        }
+      } catch (e) {
+        if (!ref.rec || templateMismatch) assetSyncFailAt[ev.token + '|' + ref.kind] = Date.now();
+      }
+    }
+    if (moved) { try { await publishEvent(ev); } catch (e) {} }
+  } catch (e) {} finally { delete assetSyncBusy[ev.token]; }
+  return moved;
+}
+async function syncAllEventAssets() {
+  var total = 0;
+  for (var i = 0; i < state.events.length; i++) {
+    try { total += await syncEventAssets(state.events[i]); } catch (e) {}
+  }
+  return total;
+}
+
 /* v2.22 — sync from cloud: the backup only ever sent UP, so each phone
    only showed the events made on that phone. The Worker already lists every
    published job (GET /api/jobs, admin key). Pull that list down and merge it
@@ -2262,12 +2475,28 @@ async function syncFromCloud() {
         local = {
           id: cj.id || uid(), token: cj.token, name: cj.name || 'Event', date: cj.date || todayISO(),
           customer: cj.customer || '', overlay: cj.overlay || 'bloom', clip: cj.clip || 'video',
-          length: cj.length || 15, slowmo: !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off'), slowmoMode: cj.slowmoMode || (cj.slowmo ? 'fast-slow-fast' : 'off'), music: 'none', musicFileName: '',
+          length: cj.length || 15, slowmo: !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off'), slowmoMode: cj.slowmoMode || (cj.slowmo ? 'fast-slow-fast' : 'off'),
+          music: (cj.music && cj.music.indexOf('track:') === 0) ? cj.music : 'none', musicFileName: cj.musicFileName || '',
+          assetRev: (cj.assetRev && typeof cj.assetRev === 'object') ? cj.assetRev : {},
           animation: cj.animation || 'none', boothMode: cj.boothMode || 'video', photoTemplate: cj.photoTemplate || 'strip', photoDesign: PHOTO_DESIGNS[cj.photoDesign] ? cj.photoDesign : 'classic', status: 'upcoming', createdAt: cj.createdAt || Date.now()
         };
         await DB.put('events', local);
         state.events.push(local);
         addedEvents++;
+      } else {
+        /* v2.36: local still wins, but fill setup gaps an older sync left
+           behind (music ref / asset fingerprints) so its files can sync. */
+        var gapFilled = false;
+        if ((!local.music || local.music === 'none') && cj.music && cj.music.indexOf('track:') === 0) {
+          local.music = cj.music; local.musicFileName = cj.musicFileName || ''; gapFilled = true;
+        }
+        if (cj.assetRev && typeof cj.assetRev === 'object') {
+          local.assetRev = local.assetRev || {};
+          Object.keys(cj.assetRev).forEach(function (k) {
+            if (!local.assetRev[k]) { local.assetRev[k] = cj.assetRev[k]; gapFilled = true; }
+          });
+        }
+        if (gapFilled) { try { await DB.put('events', local); } catch (e) {} }
       }
       var gal = null;
       try { gal = await fetchRemoteGallery(cj.token); } catch (e) {}
@@ -2287,7 +2516,11 @@ async function syncFromCloud() {
       }
     }
     sortEvents(state.events);
-    return { ok: true, addedEvents: addedEvents, addedVideos: addedVideos, pinChanged: pinChanged };
+    /* v2.36: pull any overlay/music/template this device is missing and
+       push any it has that the cloud has not seen yet. Best-effort. */
+    var addedAssets = 0;
+    try { addedAssets = await syncAllEventAssets(); } catch (e) {}
+    return { ok: true, addedEvents: addedEvents, addedVideos: addedVideos, pinChanged: pinChanged, addedAssets: addedAssets };
   } catch (e) {
     return { ok: false, reason: 'net' };
   } finally { syncInFlight = false; }
@@ -2394,6 +2627,9 @@ async function renderHome() {
 }
 function startEvent(ev) {
   state.activeEvent = ev;
+  /* v2.36: fetch this event's overlay/music/template if missing here —
+     background only, never delays the guest screen. */
+  syncEventAssets(ev).catch(function () {});
   Music.warm(); // unlock audio on this tap, so the recording has sound
   if (ev.music && ev.music.indexOf('track:') === 0) CustomMusic.loadBuffer(ev.music.slice(6)).catch(function () {});
   if (ev.status !== 'done') { ev.status = 'active'; saveEvent(ev).catch(function () {}); }
@@ -2849,7 +3085,6 @@ function applyEventToForm(ev) {
   $('#evCustomer').value = ev.customer || '';
   state.overlay = ev.overlay || 'bloom';
   state.animation = ev.animation || 'none';
-  if (state.overlay.indexOf('custom:') === 0 && !CustomOverlays.cache[state.overlay.slice(7)]) state.overlay = 'bloom';
   state.clip = ev.clip || 'video';
   state.boothMode = boothModeOf(ev);
   state.photoTemplate = ev.photoTemplate || 'strip';
@@ -2859,7 +3094,6 @@ function applyEventToForm(ev) {
   state.slowmo = state.slowmoMode !== 'off';
   state.music = (ev.music === 'file') ? 'none' : (ev.music || 'none');
   if (state.music !== 'none' && state.music.indexOf('track:') !== 0) state.music = 'none'; // legacy built-in loop — plays silent now
-  if (state.music.indexOf('track:') === 0 && !CustomMusic.cache[state.music.slice(6)]) state.music = 'none';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === state.animation); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === state.clip); });
@@ -2883,6 +3117,11 @@ function loadEventIntoForm(id) {
   state.editEventId = id;
   $('#ev-form-title').textContent = 'Edit event';
   applyEventToForm(ev);
+  /* v2.36: if this event's files are not on this device yet, pull them
+     and refresh the form once they land (only if still editing it). */
+  syncEventAssets(ev).then(function (moved) {
+    if (moved && state.editEventId === id) applyEventToForm(ev);
+  }).catch(function () {});
 }
 function scrollAdminTop() {
   var sc = document.querySelector('#tab-events .adminscroll');
@@ -2943,6 +3182,9 @@ $('#btn-ev-save').addEventListener('click', async function () {
     };
   }
   await saveEvent(ev);
+  /* v2.36: an explicit save claims the current global photo template as
+     this event's, so it uploads with the event. */
+  syncEventAssets(ev, { allowTemplateUpload: true }).catch(function () {});
   clearEventForm();
   renderAdminEvents();
   renderHome();
@@ -3051,7 +3293,7 @@ $('#btn-sync-now').addEventListener('click', async function () {
   toast('Syncing…');
   var r = await flushQueue().catch(function () { return { done: 0, pending: 0 }; });
   var s = await syncFromCloud().catch(function () { return { ok: false }; });
-  if (s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.pinChanged)) {
+  if (s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.pinChanged || s.addedAssets > 0)) {
     renderHome(); renderAdminJobs();
     toast('Synced ✓ — ' + s.addedEvents + ' job(s) and ' + s.addedVideos + ' video(s) pulled from the cloud' + (s.pinChanged ? ' • Admin PIN synced' : ''));
   } else if (s.ok) {
@@ -3739,8 +3981,9 @@ function composePhotoTemplate(poses, ev, opts) {
      v2.31: the uploaded PHOTO template (photoDesign 'custom') draws
      over the full strip/grid last — same code for preview, thumbs and
      real output. No upload on this device = Bilz Classic base above. */
-  if (photoDesignOf(ev) === 'custom' && CustomPhotoTemplate.has()) {
-    ctx.drawImage(CustomPhotoTemplate.cache.img, 0, 0, W, H);
+  if (photoDesignOf(ev) === 'custom') {
+    var tplImg = CustomPhotoTemplate.imgFor(ev);
+    if (tplImg) ctx.drawImage(tplImg, 0, 0, W, H);
   }
   return c;
 }
@@ -4225,7 +4468,7 @@ DB.open().then(async function () {
   }
   flushQueue().catch(function () {});
   syncFromCloud().then(function (s) {
-    if (s && s.ok && (s.addedEvents > 0 || s.addedVideos > 0)) renderHome();
+    if (s && s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.addedAssets > 0)) renderHome();
   }).catch(function () {});
 }).catch(function () {
   toast('Storage is not available on this browser');
