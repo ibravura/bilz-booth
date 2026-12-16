@@ -547,10 +547,10 @@
   #scr-share .sharepreview img.grid{aspect-ratio:1/1}
   #scr-share .speednote{margin-top:6px;min-height:0;font-size:12px}
   #scr-share .sharecol{flex:1 1 56%;justify-content:center;min-height:0;max-width:460px}
+  /* v2.34: QR bigger, no text inside the card (Billy). */
   #scr-share .qrbox{padding:8px}
-  #scr-share .qrbox canvas{width:min(17dvh,140px);height:min(17dvh,140px)}
-  #scr-share .qrbox p{font-size:14px;margin-top:5px}
-  #scr-share .qrbox small{font-size:11px}
+  #scr-share .qrbox canvas{width:min(100%,32dvh,280px);height:auto;aspect-ratio:1/1}
+  #scr-share .qrbox small{font-size:11px;overflow-wrap:anywhere}
   #scr-share .sharebtn{padding:9px 14px;margin-top:7px;font-size:16px;justify-content:center;text-align:center}
   #scr-share .sharebtn small{font-size:11px}
   #btn-next-guest{padding:12px;margin-top:10px;font-size:19px}
@@ -560,7 +560,7 @@
     #scr-share .saved .tick{display:none}
     #scr-share .saved h2{font-size:20px}
     #scr-share .saved p{font-size:12px}
-    #scr-share .qrbox canvas{width:min(14dvh,110px);height:min(14dvh,110px)}
+    #scr-share .qrbox canvas{width:min(100%,24dvh,200px)}
     #scr-share .sharebtn{padding:7px 10px;margin-top:6px;font-size:15px}
     #scr-share .sharebtn small{display:none}
     #btn-next-guest{padding:10px;font-size:17px}
@@ -913,10 +913,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.33</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.34</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.33 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.34 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -981,10 +981,9 @@
         <div class="speednote" id="speedNote"></div>
       </div>
       <div class="sharecol">
-        <div class="qrbox">
+        <div class="qrbox" role="img" aria-label="QR code — scan to open your video">
           <canvas id="qrCanvas" width="232" height="232"></canvas>
-          <p id="qr-title">Scan to open your video</p>
-          <small id="qr-sub">Just your video — scan to view and download it</small>
+          <small id="qr-sub" class="hidden"></small>
         </div>
         <button class="sharebtn wa" id="btn-share-wa"><span>WhatsApp<small>Send it to your phone</small></span></button>
         <button class="sharebtn mail" id="btn-share-mail"><span>Email<small>Send it to your inbox</small></span></button>
@@ -1068,7 +1067,7 @@
 <script src="qr.js"></script>
 <script>
 'use strict';
-/* ================= Bilz Booth v2.33 — music from second 0 + one-screen sharing (v2.32 base) ================= */
+/* ================= Bilz Booth v2.34 — bigger QR, no text in QR card (v2.33 base) ================= */
 var $ = function (s) { return document.querySelector(s); };
 var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -3786,20 +3785,14 @@ function drawGalleryQR() {
   /* v2.19 — the Saved-screen QR is for THIS video only, so a guest scans
      and gets just their own video, not the whole event gallery. */
   var link = v ? singleVideoLink(ev, v) : galleryLink(ev);
-  var title = $('#qr-title');
+  var sub = $('#qr-sub');
   try {
     BilzQR.drawQR(c, link, '#0b2239', '#ffffff');
-    if (title) title.textContent = v ? (isPhoto(v) ? 'Scan to open your photos' : 'Scan to open your video') : 'Scan to open the event gallery';
-    $('#qr-sub').textContent = v
-      ? (isPhoto(v) ? 'Just your photos — scan to view and download' : 'Just your video — scan to view and download it')
-      : (state.workerUrl
-        ? 'Your video is in the gallery — view and download it there'
-        : 'Opens the gallery on this device — ask the operator to send your video too');
+    if (sub) { sub.textContent = ''; sub.classList.add('hidden'); }
   } catch (e) {
     // QR failed (e.g. link too long) — never leave a blank box: show the link itself.
     var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    if (title) title.textContent = v ? (isPhoto(v) ? 'Scan to open your photos' : 'Scan to open your video') : 'Scan to open the event gallery';
-    $('#qr-sub').textContent = link;
+    if (sub) { sub.textContent = link; sub.classList.remove('hidden'); }
   }
 }
 /* v2.26 — WhatsApp / Email / Text share the guest link. Native share
