@@ -1047,6 +1047,24 @@
     #scr-share .sharebtn{height:60px;border-radius:18px}
     #scr-share .sharebtn svg{width:30px;height:30px}
   }
+
+  /* ---- v2.52: QR AS BIG AS POSSIBLE (Billy Dec 16: "Make QR code
+     bigger if possible"). QR card padding trimmed to a clean minimum
+     (quiet zone is built into the QR drawing), columns rebalanced
+     52/48 -> 46/54 so the QR fills its column on phone, and the old
+     44dvh/420px cap replaced by the real height budget (screen minus
+     title, icon row and Next guest) so iPad uses the full height.
+     Preview stays big, columns aligned, icons + Next guest unchanged,
+     one screen, no scroll. ---- */
+  #scr-share .wrap{padding:8px 10px 10px}
+  #scr-share .sharerow{gap:12px;margin-top:10px}
+  #scr-share .sharepreview{flex:1 1 46%}
+  #scr-share .sharecol{flex:1 1 54%;gap:10px}
+  #scr-share .qrbox{padding:6px;min-height:0;border-radius:16px}
+  #scr-share .qrbox canvas{width:min(100%,calc(100dvh - 320px),560px)}
+  @media (max-height:720px){
+    #scr-share .qrbox canvas{width:min(100%,calc(100dvh - 285px),460px)}
+  }
 </style>
 </head>
 <body>
@@ -1382,10 +1400,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.51</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.52</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.51 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.52 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1450,7 +1468,7 @@
       </div>
       <div class="sharecol">
         <div class="qrbox" role="img" aria-label="QR code — scan to open your video">
-          <canvas id="qrCanvas" width="232" height="232"></canvas>
+          <canvas id="qrCanvas" width="696" height="696"></canvas>
           <small id="qr-sub" class="hidden"></small>
         </div>
         <div class="shareicons" id="shareIcons">
