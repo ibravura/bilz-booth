@@ -1143,6 +1143,55 @@
     #scr-share .sharerow{gap:22px}
     #scr-share .saved h2{font-size:36px}
   }
+
+  /* ---- v2.56: SHARING LAYOUT (Billy approved mockup Dec 17,
+     sharing-qr-shorter.png) — Saved! title only, preview wide/tall
+     left, vertical circle icons right aligned to preview, QR big
+     square under preview (centred, shorter), classic clean green B
+     (login-page .bmark, no border/plate) right of QR, Next guest
+     full-width bottom, whole screen, one screen no scroll. ---- */
+  #scr-share .saved p,#scr-share .speednote{display:none!important}
+  #scr-share .saved{justify-content:center;text-align:center}
+  #scr-share .sharerow{flex:1 1 auto;min-height:0;width:min(100%,calc(100dvh * .68));
+    margin:10px auto 0;display:grid;gap:12px;align-items:stretch;
+    grid-template-columns:minmax(0,1fr) clamp(76px,18vw,150px);
+    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"preview icons" "bottom bottom"}
+  #scr-share .sharepreview{grid-area:preview;min-height:0;min-width:0;
+    display:flex;align-items:center;justify-content:center}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    height:100%;width:auto;max-width:100%;max-height:100%;
+    aspect-ratio:9/14;object-fit:cover;border-radius:24px;flex:none}
+  #scr-share .sharepreview img.strip{aspect-ratio:1/3;object-fit:contain}
+  #scr-share .sharepreview img.grid{aspect-ratio:1/1;object-fit:contain}
+  #scr-share .shareicons{grid-area:icons;min-height:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:space-evenly;gap:8px}
+  #scr-share .sharebtn{flex:none;width:clamp(58px,9dvh,96px);height:clamp(58px,9dvh,96px);
+    aspect-ratio:1/1;border-radius:50%;padding:0;margin:0;
+    display:flex;align-items:center;justify-content:center}
+  #scr-share .shareicons.hasprint .sharebtn{width:clamp(50px,7.4dvh,82px);height:clamp(50px,7.4dvh,82px)}
+  #scr-share .sharebtn svg{width:52%;height:52%}
+  #scr-share .sharebottom{grid-area:bottom;display:grid;align-items:center;gap:12px;
+    grid-template-columns:minmax(0,1fr) clamp(96px,24vw,170px)}
+  #scr-share .qrbox{flex:none;justify-self:center;width:min(82%,32dvh,420px);
+    aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+    padding:8px;margin:0;border-radius:20px}
+  #scr-share .qrbox canvas{width:100%;height:100%;aspect-ratio:1/1}
+  #scr-share .shareb{justify-self:center;width:min(100%,clamp(84px,16dvh,150px));
+    aspect-ratio:192/208;border:0;outline:0;border-radius:0;box-shadow:none;
+    filter:none;background-color:transparent}
+  #scr-share .bigbtn{flex:none;margin-top:12px;position:relative;z-index:1}
+  @media (max-height:760px){
+    #scr-share .saved h2{font-size:24px}
+    #scr-share .sharerow{margin-top:8px;gap:10px}
+    #scr-share .qrbox{width:min(82%,30dvh,360px);padding:6px}
+    #scr-share .sharebtn{width:clamp(52px,8dvh,68px);height:clamp(52px,8dvh,68px)}
+    #scr-share .shareicons.hasprint .sharebtn{width:clamp(46px,6.8dvh,60px);height:clamp(46px,6.8dvh,60px)}
+    #scr-share .bigbtn{margin-top:8px}
+  }
+  @media (min-width:900px){
+    #scr-share .saved h2{font-size:36px}
+  }
 </style>
 </head>
 <body>
@@ -1478,10 +1527,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.55</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.56</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.55 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.56 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1544,11 +1593,6 @@
         <img id="shareImg" class="hidden" alt="Your photo strip">
         <div class="speednote" id="speedNote"></div>
       </div>
-      <div class="sharecol">
-        <div class="qrbox" role="img" aria-label="QR code — scan to open your video">
-          <canvas id="qrCanvas" width="696" height="696"></canvas>
-          <small id="qr-sub" class="hidden"></small>
-        </div>
         <div class="shareicons" id="shareIcons">
           <button class="sharebtn wa" id="btn-share-wa" type="button" aria-label="Share on WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5Z"/><path fill="#fff" stroke="none" d="M9.2 7.6c.2-.5.5-.5.8-.5h.6c.2 0 .4 0 .6.5l.7 1.7c.1.2 0 .4-.1.6l-.5.6c.6 1.1 1.5 2 2.6 2.6l.6-.5c.2-.1.4-.2.6-.1l1.7.7c.5.2.5.4.5.6v.6c0 .3 0 .6-.5.8-2.9 1.2-7.6-3.5-6.4-6.4.2-.5.5-.5.8-.5Z" transform="translate(-.7 .2) scale(.96)"/></svg></button>
           <button class="sharebtn mail" id="btn-share-mail" type="button" aria-label="Share by email" title="Email"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg></button>
@@ -1556,6 +1600,12 @@
           <button class="sharebtn dl" id="btn-share-dl" type="button" aria-label="Download" title="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M4.5 17.5v1A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5v-1"/></svg></button>
           <button class="sharebtn print hidden" id="btn-share-print" type="button" aria-label="Print" title="Print"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M7 13h10v7H7z"/></svg></button>
         </div>
+      <div class="sharebottom">
+        <div class="qrbox" role="img" aria-label="QR code — scan to open your video">
+          <canvas id="qrCanvas" width="696" height="696"></canvas>
+          <small id="qr-sub" class="hidden"></small>
+        </div>
+        <div class="shareb bmark" role="img" aria-label="Bilz Entertainments"></div>
       </div>
     </div>
     <button class="bigbtn party" id="btn-next-guest">🎥 Next guest</button>
