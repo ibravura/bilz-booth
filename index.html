@@ -1241,6 +1241,66 @@
     #scr-share.photo-share .sharepreview{padding:8px}
     #scr-share.photo-share .sharepreview img.grid{width:min(100%,calc(100dvh - 340px))}
   }
+  /* ---- v2.58: SHARING FIT FIX (Billy Dec 17 screenshot: preview huge/
+     cropped, QR white square overlapping a second rounded card behind
+     it, B cropped at right edge, Next guest overflow, page scrolls —
+     "Whats behind the qr code?").
+     Cause: stacked legacy sharing CSS let the QR canvas (696px
+     intrinsic) and preview size from intrinsic dimensions inside
+     grid/flex tracks with min-width/min-height:auto, and .wrap
+     height:100% + the top gradient bar pushed content past one
+     screen, so the .scroll screen scrolled and columns overflowed.
+     Fix: explicit one-screen height budget, minmax(0,...) tracks,
+     min-width/min-height:0 everywhere, canvas contained inside ONE
+     QR card (clean gold rounded border, overflow hidden), B sized
+     inside its column, Next guest width:100%. Photo sharing same. ---- */
+  #scr-share{overflow:hidden!important;padding-left:10px;padding-right:10px}
+  #scr-share .wrap{width:100%;max-width:860px;height:auto;flex:1 1 auto;
+    min-height:0;min-width:0;padding:2px 2px 4px;justify-content:flex-start}
+  #scr-share .saved{flex:none}
+  #scr-share .saved h2{font-size:clamp(24px,4dvh,36px);line-height:1.05;margin:0}
+  #scr-share .sharerow{flex:1 1 auto;min-height:0;min-width:0;width:100%;
+    margin:8px auto 0;display:grid;gap:10px;align-items:stretch;
+    grid-template-columns:minmax(0,1fr) clamp(64px,17vw,112px);
+    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"preview icons" "bottom bottom"}
+  #scr-share .sharepreview{grid-area:preview;min-height:0;min-width:0;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    height:100%;width:auto;max-width:100%;max-height:100%;min-height:0;min-width:0;
+    aspect-ratio:9/14;object-fit:cover;border-radius:22px;flex:none;display:block}
+  #scr-share .sharepreview img.strip{aspect-ratio:1/3;object-fit:contain}
+  #scr-share .sharepreview img.grid{aspect-ratio:1/1;object-fit:contain}
+  #scr-share.photo-share .sharepreview{padding:8px;min-height:0;min-width:0;overflow:hidden}
+  #scr-share.photo-share .sharepreview img.strip{height:100%;width:auto;max-width:100%;max-height:100%}
+  #scr-share.photo-share .sharepreview img.grid{height:100%;width:auto;max-width:100%;max-height:100%}
+  #scr-share .shareicons{grid-area:icons;min-height:0;min-width:0;display:flex;
+    flex-direction:column;align-items:center;justify-content:space-evenly;gap:6px}
+  #scr-share .sharebtn{flex:none;width:min(100%,clamp(52px,8.4dvh,84px));
+    height:auto;aspect-ratio:1/1;border-radius:50%;padding:0;margin:0;
+    display:flex;align-items:center;justify-content:center}
+  #scr-share .shareicons.hasprint .sharebtn{width:min(100%,clamp(46px,7dvh,72px))}
+  #scr-share .sharebtn svg{width:52%;height:52%}
+  #scr-share .sharebottom{grid-area:bottom;min-width:0;display:grid;align-items:center;gap:10px;
+    grid-template-columns:minmax(0,1fr) clamp(72px,21vw,140px)}
+  /* ONE QR card: gold classic rounded border, canvas contained inside */
+  #scr-share .qrbox{flex:none;justify-self:center;min-width:0;overflow:hidden;
+    width:min(100%,54vw,27dvh,340px);aspect-ratio:1/1;margin:0;padding:7px;
+    display:flex;align-items:center;justify-content:center;border-radius:20px;
+    background:linear-gradient(170deg,#ffffff,#fffaf0);
+    border:3px solid #d4af37!important;
+    box-shadow:0 14px 34px rgba(0,0,0,.45),inset 0 0 0 1px rgba(212,175,55,.35)}
+  #scr-share .qrbox canvas{display:block;width:100%!important;height:auto!important;
+    max-width:100%;max-height:100%;aspect-ratio:1/1;border-radius:12px}
+  #scr-share .shareb{justify-self:center;min-width:0;width:min(100%,clamp(64px,14dvh,124px));
+    aspect-ratio:192/208;border:0;outline:0;border-radius:0;box-shadow:none;
+    filter:none;background-color:transparent}
+  #scr-share .bigbtn{flex:none;width:100%;max-width:100%;margin:10px auto 0;
+    padding:13px 16px;position:relative;z-index:1}
+  @media (min-width:700px){
+    #scr-share .qrbox{width:min(100%,34vw,30dvh,380px)}
+    #scr-share .sharerow{gap:16px}
+  }
 </style>
 </head>
 <body>
@@ -1576,10 +1636,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.57</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.58</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.57 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.58 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
