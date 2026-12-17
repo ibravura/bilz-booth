@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#05081c">
+<meta name="theme-color" content="#121830">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Bilz Booth">
@@ -1359,6 +1359,255 @@
   @media (min-width:700px){
     #scr-gallery #gal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
+
+  /* ---- v2.60: PRO THEME — NAVY + GOLD (Billy Dec 17: consistent
+     colour/theme app-wide, "more pro looking not like clown").
+     Theme 1 from bilz-3-themes.png. CSS/visual only: no layout,
+     size, position, order or logic change. One navy background,
+     navy cards, gold accents + primary buttons, white text, muted
+     secondary text. Green only for the B mark / success / WhatsApp;
+     muted red only for danger + recording. Rainbow gradients,
+     aurora orbs, sparkles and sheen removed app-wide (PIN, welcome,
+     dashboard, create, camera, sharing, gallery, admin, guest).
+     Overlay designs and video/photo content untouched. ---- */
+  :root{color-scheme:dark;
+    --navy:#121830; --navy2:#1a2142; --navy3:#232c52;
+    --gold:#d4af37; --gold2:#e8c46a;
+    --green:#2ecc8c; --green2:#2ecc8c;
+    --pink:#d4af37; --purple:#232c52; --orange:#d4af37;
+    --yellow:#e8c46a; --teal:#232c52; --violet:#232c52; --rose:#d4af37;
+    --ink:#f5f5f8; --card:#1a2142; --muted:#a7b0c4;
+    --line:rgba(212,175,55,.28); --danger:#e5484d;
+  }
+  html,body{background:#121830;color:#f5f5f8}
+  body::before,body::after{display:none!important;content:none!important}
+  ::selection{background:rgba(212,175,55,.45);color:#fff}
+  .screen{background:#121830;color:#f5f5f8}
+  .screen.active::before{background:#d4af37;box-shadow:none}
+  .linkbtn{color:#a7b0c4;text-shadow:none}
+  .linkbtn.light{color:#f5f5f8}
+  .linkbtn:active{color:#e8c46a}
+  .foot{color:#a7b0c4;text-shadow:none}
+  .foot b{color:#f5f5f8}
+  .cust .foot{color:#a7b0c4!important}
+  .cust .foot b{color:#f5f5f8!important}
+
+  /* Hero / headings — solid navy, white + gold, no gradient text */
+  .hero{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.35);border-bottom:3px solid #d4af37;
+    box-shadow:0 14px 36px rgba(0,0,0,.38)}
+  .hero:after{display:none!important;content:none!important}
+  .hero h1,.attract h2,#scr-share .saved h2,.custhead h1{
+    background:none;-webkit-background-clip:border-box;background-clip:border-box;
+    color:#f5f5f8;-webkit-text-fill-color:#f5f5f8;filter:none;text-shadow:none}
+  .hero p{color:#a7b0c4;opacity:1}
+  .card h2,.empty b{background:none;-webkit-background-clip:border-box;background-clip:border-box;
+    color:#f5f5f8;-webkit-text-fill-color:#f5f5f8}
+  label{color:#e8c46a}
+  .card .sub,.musicnote,.evcard .meta,.rowline small,.vcard .meta small,
+  .custcard .cmeta small,.camerr p,.empty{color:#a7b0c4}
+  .musicnote b,.empty b{color:#f5f5f8}
+  details.more summary{color:#f5f5f8}
+
+  /* Cards — one navy card colour everywhere */
+  .card,.collapse,.evcard,.rowline,.collapsebtn,.vcard,.custcard,.empty,.camerr{
+    background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.22);
+    box-shadow:0 14px 36px rgba(0,0,0,.36)}
+  .card,.collapse{border-top:3px solid rgba(212,175,55,.65)}
+  .collapse .collapsebody .card{background:transparent;box-shadow:none}
+  .collapsebody .rowline{background:#121830;box-shadow:none}
+  .collapsebtn .sum,.collapsebtn .chev{color:#a7b0c4}
+  .prevstrip{background:#121830;border:1px solid rgba(212,175,55,.4);filter:none}
+  .prevstrip .pvtitle{color:#e8c46a}
+  .prevstrip #pv-name{color:#f5f5f8}
+  .prevstrip #pv-meta,.pvfig figcaption{color:#a7b0c4}
+  .libthumb{background:#232c52;box-shadow:none}
+  .libthumb.audio{background:#232c52}
+
+  /* Inputs / segmented / wizard / pickers */
+  input[type=text],input[type=date],input[type=password],input[type=url],select,textarea{
+    background:#121830;color:#f5f5f8;border:1px solid rgba(212,175,55,.3);box-shadow:none}
+  input::placeholder,textarea::placeholder{color:#7e89a3}
+  input[type=text]:focus,input[type=date]:focus,input[type=password]:focus,input[type=url]:focus,
+  select:focus,textarea:focus{border-color:#d4af37;box-shadow:0 0 0 3px rgba(212,175,55,.25);outline:none}
+  .seg,.tabs{background:#121830;border:1px solid rgba(212,175,55,.22);box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .seg button,.seg label,.tabs button{color:#a7b0c4;background:transparent}
+  .seg button.sel,.seg button.sel.green,.tabs button.sel{
+    background:#d4af37;color:#121830;box-shadow:none}
+  .modepick button{background:#121830;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.28);box-shadow:none}
+  .modepick button .md{color:#a7b0c4}
+  .modepick button.sel{background:#d4af37;color:#121830;border-color:#d4af37;box-shadow:none}
+  .modepick button.sel .md{color:#3d3410}
+  .wizgroup{color:#f5f5f8}
+  .wizprog span{background:#121830;color:#a7b0c4;border:1px solid rgba(212,175,55,.25)}
+  .wizprog span.on{background:#d4af37;color:#121830}
+  .wizprog span.done{background:rgba(46,204,140,.14);color:#2ecc8c}
+  .ov{background:#121830;border-color:rgba(212,175,55,.25);box-shadow:none}
+  .ov .thumb{background:#121830}
+  .ov span{background:#1a2142;color:#f5f5f8}
+  .ov.sel{border-color:#d4af37;box-shadow:0 0 0 2px rgba(212,175,55,.45)}
+  .ov.sel span{background:#d4af37;color:#121830}
+  .switch{background:#232c52;box-shadow:none}
+  .switch.on{background:#2ecc8c;box-shadow:none}
+  .switch:after{background:#f5f5f8}
+  .step{color:#a7b0c4}
+  .step .dot{background:#232c52;color:#a7b0c4}
+  .step.on{color:#f5f5f8}
+  .step.on .dot,.step.on:nth-child(1) .dot,.step.on:nth-child(2) .dot,
+  .step.on:nth-child(3) .dot,.step.on:nth-child(4) .dot{
+    background:#d4af37;color:#121830;box-shadow:none}
+
+  /* Buttons — gold primary, navy secondary, no sheen */
+  .bigbtn,.bigbtn.party{background:#d4af37;color:#121830;
+    box-shadow:0 10px 26px rgba(0,0,0,.36);text-shadow:none}
+  .bigbtn::after{display:none!important;content:none!important}
+  .bigbtn.ghost{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.45)!important;
+    box-shadow:0 8px 22px rgba(0,0,0,.3);text-shadow:none}
+  .bigbtn.navy{background:#232c52;color:#f5f5f8;box-shadow:0 10px 26px rgba(0,0,0,.36)}
+  .bigbtn.warn{background:#b3383d;color:#fff;box-shadow:0 10px 26px rgba(0,0,0,.36)}
+  #btn-gal-copylink{background:#d4af37!important;color:#121830}
+  #btn-slideshow{background:#1a2142!important;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.45)!important}
+  .evcard .acts .go,.rowline .mini.go{background:#d4af37;color:#121830;box-shadow:none}
+  .evcard .acts .edit,.evcard .acts .link,.rowline .mini{
+    background:#232c52;color:#f5f5f8;border-color:rgba(212,175,55,.25);box-shadow:none}
+  .rowline .mini.danger{background:rgba(229,72,77,.14);color:#ff8a8e}
+  .evmodebtn{background:#1a2142;color:#a7b0c4;
+    border:1px solid rgba(212,175,55,.28);box-shadow:none}
+  .evmodebtn.sel{background:#d4af37;color:#121830;border-color:#d4af37;box-shadow:none}
+
+  /* Badges / pills / stats / notes */
+  .modebadge,.netbar{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.32);box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .modebadge.local{background:rgba(212,175,55,.16);color:#e8c46a}
+  .modebadge.backed{background:rgba(46,204,140,.16);color:#2ecc8c}
+  .netbar .bars i{background:rgba(167,176,196,.35)}
+  .netbar.lvl4 .bars i,.netbar.lvl3 .bars i:nth-child(-n+3){background:#2ecc8c}
+  .netbar.lvl2 .bars i:nth-child(-n+2),.netbar.lvl1 .bars i:nth-child(1){background:#d4af37}
+  .netbar.lvl0 .bars i{background:rgba(229,72,77,.8)}
+  .pill.upcoming,.pill.past{background:#232c52;color:#a7b0c4}
+  .pill.today,.pill.active{background:#d4af37;color:#121830;box-shadow:none}
+  .pill.done,.pill.ok{background:rgba(46,204,140,.16);color:#2ecc8c}
+  .pill.pending{background:rgba(212,175,55,.18);color:#e8c46a}
+  .stat,.stat.s1,.stat.s2,.stat.s3{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.28);border-top:3px solid #d4af37;
+    box-shadow:0 12px 30px rgba(0,0,0,.34);text-shadow:none}
+  .stat b{color:#e8c46a}
+  .stat span{color:#a7b0c4;opacity:1}
+  .notebar,.warnline{background:rgba(212,175,55,.13);color:#f0d98c;box-shadow:none}
+  .notebar.ok{background:rgba(46,204,140,.14);color:#2ecc8c}
+  .warnline.bad{background:rgba(229,72,77,.14);color:#ff8a8e}
+  #photoTplNote.warn{color:#e8c46a}
+  .toast{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.45);box-shadow:0 14px 36px rgba(0,0,0,.45)}
+
+  /* PIN */
+  #scr-pin{background:#121830}
+  .pad button{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.28)!important;box-shadow:none;text-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .pad button:active{background:#d4af37;color:#121830;box-shadow:none}
+  .pindots i{border-color:rgba(212,175,55,.65);box-shadow:none}
+  .pindots i.f{background:#d4af37;border-color:#d4af37;box-shadow:none}
+  .pincancel{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.35)!important;box-shadow:none}
+
+  /* Camera / attract / countdown */
+  #scr-capture{background:#121830}
+  .stage{box-shadow:0 20px 48px rgba(0,0,0,.55),0 0 0 1px rgba(212,175,55,.4)}
+  .attract{background:rgba(18,24,48,.94);color:#f5f5f8}
+  .attract::before,.attract::after{display:none!important;content:none!important}
+  .attract p{color:#a7b0c4;opacity:1}
+  .tapbtn{background:#d4af37;color:#121830;animation:none;
+    box-shadow:0 0 0 10px rgba(212,175,55,.18),0 18px 42px rgba(0,0,0,.45)}
+  .choicebtn,.choicebtn.vid,.choicebtn.pic{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.45)!important;
+    box-shadow:0 16px 38px rgba(0,0,0,.42);text-shadow:none}
+  .choicebtn small{color:#a7b0c4;opacity:1}
+  .startbtn{background:#d4af37;color:#121830;
+    box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .startbtn.rec{background:#b3383d;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .stagebtn{background:rgba(18,24,48,.78);color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.45);box-shadow:none}
+  .stagebtn.on{background:#2ecc8c;color:#121830}
+  .stage .prog i{background:#d4af37}
+  .stage .count{color:#f5f5f8;text-shadow:0 6px 30px rgba(0,0,0,.65);animation:none}
+  .stage .count::before{border-color:rgba(212,175,55,.9);box-shadow:none}
+  .posebadge{background:rgba(18,24,48,.85);color:#f5f5f8;
+    box-shadow:0 10px 26px rgba(0,0,0,.42),inset 0 0 0 1px rgba(212,175,55,.45)}
+  .capmeta{color:#a7b0c4;text-shadow:none}
+  .capmeta b{color:#f5f5f8}
+  .locknote{color:#e8c46a;text-shadow:none}
+
+  /* Sharing — navy, gold QR border, green WhatsApp only */
+  #scr-share{background:#121830}
+  #scr-share .saved .tick{filter:none}
+  #scr-share .saved p{color:#a7b0c4;opacity:1}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    box-shadow:0 20px 48px rgba(0,0,0,.55),0 0 0 1px rgba(212,175,55,.4)}
+  #scr-share.photo-share .sharepreview{background:#1a2142}
+  #scr-share .qrbox,.qrbox{background:#fff;
+    border:3px solid #d4af37!important;
+    box-shadow:0 14px 34px rgba(0,0,0,.42),inset 0 0 0 1px rgba(212,175,55,.35)}
+  .qrbox p{color:#121830}
+  .qrbox small{color:#5b6b7d}
+  .sharebtn{box-shadow:0 10px 26px rgba(0,0,0,.36);text-shadow:none}
+  .sharebtn.wa{background:#25d366;color:#fff}
+  .sharebtn.native,.sharebtn.mail,.sharebtn.sms,.sharebtn.print{
+    background:#1a2142;color:#f5f5f8;border:1px solid rgba(212,175,55,.5)!important}
+  .sharebtn.sms svg circle{fill:#1a2142}
+  .sharebtn.dl,.sharebtn.copy{background:#f5f5f8;color:#121830;
+    border:1px solid rgba(212,175,55,.5)!important}
+  #scr-share .sharebtn.dl svg{color:#121830}
+  #scr-share .bookrow{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.32);box-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none}
+  .speednote{color:#a7b0c4;text-shadow:none}
+
+  /* Gallery / player / slideshow */
+  .vthumb{background:#1a2142}
+  .vthumb video,.vthumb img{background:#121830}
+  .vthumb .playic{background:rgba(18,24,48,.68);border-color:rgba(212,175,55,.9);
+    box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .vthumb .timelab{background:rgba(18,24,48,.82);box-shadow:none}
+  .vthumb .backlab{background:#2ecc8c;color:#121830;box-shadow:none}
+  .vthumb .backlab.wait{background:#d4af37;color:#121830}
+  .vcard .acts .sh{background:#d4af37;color:#121830}
+  .vcard .acts .dl2{background:#232c52;color:#f5f5f8}
+  .vcard .acts .del{background:rgba(229,72,77,.14);color:#ff8a8e}
+  .vidmodal{background:rgba(10,13,28,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .vidmodal video,.vidmodal img.poster{
+    box-shadow:0 22px 52px rgba(0,0,0,.6),0 0 0 1px rgba(212,175,55,.45)}
+  .vidmodal .closebtn{background:#1a2142;color:#f5f5f8;border-color:rgba(212,175,55,.5)}
+  .vidmodal .pmeta{color:#f5f5f8}
+  .vidmodal .pmeta small{color:#a7b0c4;opacity:1}
+  .vidmodal .upnote{color:#e8c46a}
+  .vidmodal .pqr{background:#fff;border:3px solid #d4af37;
+    box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  .vidmodal .pqr small{color:#5b6b7d}
+  .slideui{background:linear-gradient(transparent,rgba(10,13,28,.88))}
+  .slideui .exit{background:#1a2142;color:#f5f5f8;border:1px solid rgba(212,175,55,.45)}
+  .slideui .cast{background:#d4af37;color:#121830}
+
+  /* Guest gallery — same navy + gold */
+  .cust{background:#121830;color:#f5f5f8}
+  .custhead{background:#1a2142;color:#f5f5f8;
+    border:1px solid rgba(212,175,55,.35);border-bottom:3px solid #d4af37;
+    box-shadow:0 16px 40px rgba(0,0,0,.4)}
+  .custhead img{filter:none}
+  .custhead p{color:#a7b0c4;opacity:1}
+  .custcard .cacts{background:#1a2142}
+  .custcard .cacts button{background:#d4af37;color:#121830;box-shadow:none}
+  .custcard .cacts button.dl2{background:#232c52;color:#f5f5f8;box-shadow:none}
+
+  @media (prefers-reduced-motion:reduce){
+    .tapbtn,.stage .count{animation:none!important}
+  }
 </style>
 </head>
 <body>
@@ -1694,10 +1943,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.59</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.60</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.59 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.60 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
