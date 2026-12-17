@@ -1065,6 +1065,35 @@
   @media (max-height:720px){
     #scr-share .qrbox canvas{width:min(100%,calc(100dvh - 285px),460px)}
   }
+
+  /* ---- v2.53: TOP BAR ALIGNMENT (Billy Dec 16 screenshot: Exit /
+     centre pill / Gallery misaligned, pill wrapping to 2 lines).
+     Cause: flex items shrank on phone width, so "Exit" and the
+     Video/Photos pill wrapped and heights differed.
+     Fix: one-row grid left/centre/right, every item vertically
+     centered at the same 40px height, no wrapping anywhere; pill
+     font/padding shrink on narrow phones so it stays one line.
+     Applies to every screen's top bar. Nothing else changes. ---- */
+  .topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+    gap:8px;flex-wrap:nowrap;min-height:40px}
+  .topbar>*{min-height:40px;display:flex;align-items:center;white-space:nowrap}
+  .topbar>*:first-child{justify-self:start}
+  .topbar>*:nth-child(2){justify-self:center;min-width:0}
+  .topbar>*:last-child{justify-self:end}
+  #scr-welcome .topbar{grid-template-columns:1fr auto}
+  .topbar .linkbtn{flex:0 0 auto;padding:8px 4px;line-height:1}
+  .topbar .modebadge,.topbar .netbar{display:inline-flex;align-items:center;
+    justify-content:center;padding:0 14px;line-height:1;white-space:nowrap}
+  @media (max-width:480px){
+    .topbar{gap:6px}
+    .topbar .linkbtn{font-size:14px;padding:8px 2px}
+    .topbar .modebadge{font-size:12px;padding:0 10px}
+    .topbar .netbar{font-size:12px;padding:0 10px}
+  }
+  @media (max-width:360px){
+    .topbar .linkbtn{font-size:13px}
+    .topbar .modebadge{font-size:11px;padding:0 8px}
+  }
 </style>
 </head>
 <body>
@@ -1400,10 +1429,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.52</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.53</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.52 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.53 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
