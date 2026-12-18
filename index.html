@@ -1702,10 +1702,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.66</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.67</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.66 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.67 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -5379,20 +5379,31 @@ function guestCard(item, evName) {
      the tap loses that permission and Save silently did nothing. */
   var ext = item.mime ? fileExt(item.mime) : (src.indexOf('.jpg') !== -1 ? 'jpg' : (src.indexOf('.mp4') !== -1 ? 'mp4' : 'webm'));
   var fname = 'bilz-' + (item.id || 'video') + '.' + ext;
-  var readyFile = null;
-  fetch(src).then(function (r) { return r.blob(); }).then(function (blob) {
-    readyFile = new File([blob], fname, { type: blob.type || item.mime || 'video/mp4' });
-  }).catch(function () {});
-  card.querySelector('.dl').addEventListener('click', function () {
+  var readyFile = null, prepFailed = false;
+  var dlBtn = card.querySelector('.dl');
+  dlBtn.textContent = 'Preparing…';
+  /* Clean mime only: stored type can carry ;codecs=… which iOS
+     canShare rejects, silently killing Save. */
+  var cleanMime = photo ? 'image/jpeg' : (ext === 'webm' ? 'video/webm' : 'video/mp4');
+  fetch(src).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (blob) {
+    readyFile = new File([blob], fname, { type: cleanMime });
+    dlBtn.textContent = '⬇ Save to Photos';
+  }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ Save to Photos'; });
+  dlBtn.addEventListener('click', function () {
     if (readyFile && navigator.canShare && navigator.canShare({ files: [readyFile] })) {
-      navigator.share({ files: [readyFile], title: photo ? 'Your photo 🎉' : 'Your 360 video 🎉' }).catch(function () {});
+      navigator.share({ files: [readyFile], title: photo ? 'Your photo 🎉' : 'Your 360 video 🎉' })
+        .catch(function (e) { if (e && e.name !== 'AbortError') toast('Save menu blocked — long-press the video and tap Save'); });
       return;
     }
-    if (!readyFile) { toast('Preparing your video — tap Save again in a second'); return; }
+    if (!readyFile && !prepFailed) { toast('Still preparing — tap Save again in a second'); return; }
+    /* Fallback: same-origin blob download (cross-origin download attr
+       is ignored by Safari), else open the file for long-press save. */
     var a = document.createElement('a');
-    a.href = src; a.download = fname; a.target = '_blank';
+    a.href = readyFile ? URL.createObjectURL(readyFile) : src;
+    a.download = fname; a.target = '_blank';
     document.body.appendChild(a); a.click();
     setTimeout(function () { a.remove(); }, 4000);
+    toast('If it opens full-screen, long-press and tap Save Video');
   });
   return card;
 }
