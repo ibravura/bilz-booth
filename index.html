@@ -35,7 +35,7 @@
   button{font-family:inherit;cursor:pointer;border:0;touch-action:manipulation}
   input,select,textarea{font-family:inherit}
   /* Every screen fits in one viewport — no page scroll on the guest flow. */
-  .screen{display:none;height:100dvh;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));}
+  .screen{display:none;height:100vh;height:100dvh;overflow:hidden;padding:calc(12px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));}
   .screen.active{display:flex;flex-direction:column}
   /* v2.12: colourful gradient bar on top of every screen */
   .screen.active::before{content:"";display:block;height:4px;border-radius:99px;flex:0 0 auto;margin-bottom:8px;
@@ -183,8 +183,13 @@
      ~93px too tall on a Dynamic Island iPhone and clipped the bottom
      buttons/info. In Safari the insets are 0, so nothing changes there. */
   #scr-capture .wrap{max-width:none}
-  .stage{position:relative;width:min(100%,calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));aspect-ratio:9/16;border-radius:22px;
+  /* v2.63: older iPad Safari has no dvh/aspect-ratio — vh fallback with
+     explicit height first, modern sizing overrides where supported.
+     Without this the capture stage collapsed to nothing (blue screen). */
+  .stage{position:relative;width:92vw;max-width:calc((100vh - 170px) * 0.5625);height:163vw;max-height:calc(100vh - 170px);
+    width:min(100%,calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));aspect-ratio:9/16;border-radius:22px;
     overflow:hidden;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.5);margin:auto;flex:0 0 auto}
+  @supports (aspect-ratio: 9/16) { .stage{height:auto;max-height:none} }
   .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .stage .count{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
     font-size:150px;font-weight:900;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6)}
@@ -1694,10 +1699,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.62</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.63</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.62 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.63 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
