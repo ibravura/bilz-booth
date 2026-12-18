@@ -303,7 +303,8 @@
   .custhead p{margin:4px 0 0;font-size:14px;opacity:.9}
   .custgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 auto;padding-bottom:8px}
   .custcard{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.10)}
-  .custcard video{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  .custcard video{width:100%;height:150vw;max-height:72vh;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  @supports (aspect-ratio: 9/16) { .custcard video,.custcard img{height:auto;max-height:none} }
   .custcard .cmeta{padding:10px 12px}
   .custcard .cmeta b{font-size:14px}
   .custcard .cmeta small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
@@ -388,7 +389,7 @@
   .sharebtn.sms{background:linear-gradient(135deg,var(--purple),#5b8cff)}
   .sharebtn.print{background:linear-gradient(135deg,var(--pink),var(--orange))}
   .vcard img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
-  .custcard img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
+  .custcard img{width:100%;height:150vw;max-height:72vh;aspect-ratio:9/16;object-fit:cover;display:block;background:#000}
   #printArea{display:none}
   @media print{
     @page{size:4in 6in;margin:0}
@@ -1701,10 +1702,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.64</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.65</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.64 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.65 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
