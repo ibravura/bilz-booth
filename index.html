@@ -1694,10 +1694,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.61</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.62</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.61 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.62 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2267,11 +2267,18 @@ async function loadEvents() {
   sortEvents(state.events);
 }
 async function saveEvent(ev) {
+  /* v2.62: every create/edit is a change other phones must see. Mark it
+     dirty until the cloud copy is updated; sync pushes dirty edits up
+     and pulls other phones' edits down (cloud wins when not dirty). */
+  ev.updatedAt = Date.now(); ev.dirty = 1;
   await DB.put('events', ev);
   var i = state.events.findIndex(function (x) { return x.id === ev.id; });
   if (i >= 0) state.events[i] = ev; else state.events.push(ev);
   sortEvents(state.events);
-  if (state.workerUrl) publishEvent(ev).catch(function () {});
+  if (state.workerUrl) publishEvent(ev).then(async function () {
+    ev.dirty = 0; ev.syncedOnce = 1;
+    try { await DB.put('events', ev); } catch (e) {}
+  }).catch(function () {});
   /* v2.36: overlay/music/template follow the event — background only. */
   syncEventAssets(ev).catch(function () {});
 }
@@ -2293,7 +2300,20 @@ async function deleteEventCompletely(ev) {
   if (CustomPhotoTemplate.eventCache) delete CustomPhotoTemplate.eventCache[ev.token];
   state.events = state.events.filter(function (x) { return x.id !== ev.id; });
   if (state.activeEvent && state.activeEvent.id === ev.id) state.activeEvent = null;
-  if (state.workerUrl) deleteEventRemote(ev).catch(function () {});
+  if (state.workerUrl) {
+    /* v2.62: delete in cloud AND leave a tombstone record, so other
+       phones remove their local copy on next sync instead of keeping
+       (or resurrecting) the deleted job. Tombstone uses the existing
+       events route — no Worker change needed. */
+    deleteEventRemote(ev).then(function () {
+      return publishEvent({ id: 'deleted:' + ev.token, token: 'deleted-' + ev.token,
+        name: '__deleted__', date: todayISO(), customer: '', overlay: 'bloom',
+        length: 15, slowmo: false, slowmoMode: 'off', clip: 'video',
+        animation: 'none', boothMode: 'video', photoTemplate: 'strip',
+        photoDesign: 'classic', music: 'none', musicFileName: '',
+        assetRev: {}, createdAt: Date.now() });
+    }).catch(function () {});
+  }
 }
 /* v2.5: orphan videos — a video whose event no longer exists can never be
    uploaded (uploadVideoRecord needs the event for its token), and the event
@@ -3406,9 +3426,35 @@ async function syncFromCloud() {
     if (!res.ok) return { ok: false, reason: 'http ' + res.status };
     var data = await res.json();
     var jobs = (data && data.jobs) || [];
-    for (var i = 0; i < jobs.length; i++) {
-      var cj = jobs[i];
-      if (!cj || !cj.token) continue;
+    /* v2.62 — full two-way sync: creates, edits AND deletions made on
+       one phone reflect on the others after sync.
+       - Tombstone records (name __deleted__) remove the local copy.
+       - Cloud copy wins for edits, unless this phone has an unsynced
+         (dirty) edit, which is pushed up instead.
+       - A local job missing from cloud that was synced before (or has
+         backed-up videos, so it definitely reached cloud) was deleted
+         on another phone: remove it here too.
+       - A local job never synced (created offline) is pushed up. */
+    var tombstones = {}, cloudTokens = {}, realJobs = [];
+    jobs.forEach(function (cj) {
+      if (!cj || !cj.token) return;
+      if (cj.name === '__deleted__' && cj.token.indexOf('deleted-') === 0) tombstones[cj.token.slice(8)] = true;
+      else { cloudTokens[cj.token] = true; realJobs.push(cj); }
+    });
+    var removedEvents = 0, updatedEvents = 0;
+    for (var di = state.events.length - 1; di >= 0; di--) {
+      var dev = state.events[di];
+      if (tombstones[dev.token]) {
+        await deleteEventCompletely(dev); /* also re-deletes any resurrected cloud copy */
+        removedEvents++;
+      }
+    }
+    for (var i = 0; i < realJobs.length; i++) {
+      var cj = realJobs[i];
+      if (tombstones[cj.token]) { /* resurrected by a stale phone: delete again */
+        try { await deleteEventRemote(cj); } catch (e) {}
+        continue;
+      }
       var local = null;
       for (var k = 0; k < state.events.length; k++) if (state.events[k].token === cj.token) local = state.events[k];
       if (!local) {
@@ -3418,25 +3464,33 @@ async function syncFromCloud() {
           length: cj.length || 15, slowmo: !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off'), slowmoMode: cj.slowmoMode || (cj.slowmo ? 'fast-slow-fast' : 'off'),
           music: (cj.music && cj.music.indexOf('track:') === 0) ? cj.music : 'none', musicFileName: cj.musicFileName || '',
           assetRev: (cj.assetRev && typeof cj.assetRev === 'object') ? cj.assetRev : {},
-          animation: cj.animation || 'none', boothMode: cj.boothMode || 'video', photoTemplate: cj.photoTemplate || 'strip', photoDesign: PHOTO_DESIGNS[cj.photoDesign] ? cj.photoDesign : 'classic', status: 'upcoming', createdAt: cj.createdAt || Date.now()
+          animation: cj.animation || 'none', boothMode: cj.boothMode || 'video', photoTemplate: cj.photoTemplate || 'strip', photoDesign: PHOTO_DESIGNS[cj.photoDesign] ? cj.photoDesign : 'classic', status: 'upcoming', createdAt: cj.createdAt || Date.now(),
+          syncedOnce: 1, dirty: 0
         };
         await DB.put('events', local);
         state.events.push(local);
         addedEvents++;
+      } else if (local.dirty) {
+        /* Unsynced edit on this phone wins: push it up. */
+        try { await publishEvent(local); local.dirty = 0; local.syncedOnce = 1; await DB.put('events', local); } catch (e) {}
       } else {
-        /* v2.36: local still wins, but fill setup gaps an older sync left
-           behind (music ref / asset fingerprints) so its files can sync. */
-        var gapFilled = false;
-        if ((!local.music || local.music === 'none') && cj.music && cj.music.indexOf('track:') === 0) {
-          local.music = cj.music; local.musicFileName = cj.musicFileName || ''; gapFilled = true;
-        }
-        if (cj.assetRev && typeof cj.assetRev === 'object') {
-          local.assetRev = local.assetRev || {};
-          Object.keys(cj.assetRev).forEach(function (k) {
-            if (!local.assetRev[k]) { local.assetRev[k] = cj.assetRev[k]; gapFilled = true; }
-          });
-        }
-        if (gapFilled) { try { await DB.put('events', local); } catch (e) {} }
+        /* Edit made on another phone: cloud copy wins. */
+        var before = JSON.stringify([local.name, local.date, local.overlay, local.clip, local.length, local.slowmoMode, local.music, local.animation, local.boothMode, local.photoTemplate, local.photoDesign]);
+        local.name = cj.name || local.name; local.date = cj.date || local.date;
+        local.customer = cj.customer || ''; local.overlay = cj.overlay || local.overlay;
+        local.clip = cj.clip || local.clip; local.length = cj.length || local.length;
+        local.slowmo = !!cj.slowmo || (cj.slowmoMode && cj.slowmoMode !== 'off');
+        local.slowmoMode = cj.slowmoMode || local.slowmoMode;
+        local.music = (cj.music && cj.music.indexOf('track:') === 0) ? cj.music : (cj.music === 'none' ? 'none' : local.music);
+        local.musicFileName = cj.musicFileName || '';
+        if (cj.assetRev && typeof cj.assetRev === 'object') local.assetRev = cj.assetRev;
+        local.animation = cj.animation || 'none'; local.boothMode = cj.boothMode || local.boothMode;
+        local.photoTemplate = cj.photoTemplate || local.photoTemplate;
+        if (PHOTO_DESIGNS[cj.photoDesign]) local.photoDesign = cj.photoDesign;
+        local.syncedOnce = 1;
+        var after = JSON.stringify([local.name, local.date, local.overlay, local.clip, local.length, local.slowmoMode, local.music, local.animation, local.boothMode, local.photoTemplate, local.photoDesign]);
+        if (before !== after) updatedEvents++;
+        try { await DB.put('events', local); } catch (e) {}
       }
       var gal = null;
       try { gal = await fetchRemoteGallery(cj.token); } catch (e) {}
@@ -3455,12 +3509,29 @@ async function syncFromCloud() {
         }
       }
     }
+    /* Local jobs the cloud no longer has. */
+    for (var li = state.events.length - 1; li >= 0; li--) {
+      var lev = state.events[li];
+      if (cloudTokens[lev.token] || tombstones[lev.token]) continue;
+      var wasSynced = !!lev.syncedOnce;
+      if (!wasSynced) {
+        try { wasSynced = (await DB.listVideos(lev.id)).some(function (v) { return v.uploaded; }); } catch (e) {}
+      }
+      if (wasSynced && !lev.dirty) {
+        /* Deleted on another phone (pre-tombstone deletions included). */
+        await deleteEventCompletely(lev);
+        removedEvents++;
+      } else {
+        /* Created/edited offline here: push it up so other phones get it. */
+        try { await publishEvent(lev); lev.dirty = 0; lev.syncedOnce = 1; await DB.put('events', lev); } catch (e) {}
+      }
+    }
     sortEvents(state.events);
     /* v2.36: pull any overlay/music/template this device is missing and
        push any it has that the cloud has not seen yet. Best-effort. */
     var addedAssets = 0;
     try { addedAssets = await syncAllEventAssets(); } catch (e) {}
-    return { ok: true, addedEvents: addedEvents, addedVideos: addedVideos, pinChanged: pinChanged, addedAssets: addedAssets };
+    return { ok: true, addedEvents: addedEvents, addedVideos: addedVideos, pinChanged: pinChanged, addedAssets: addedAssets, removedEvents: removedEvents, updatedEvents: updatedEvents };
   } catch (e) {
     return { ok: false, reason: 'net' };
   } finally { syncInFlight = false; }
@@ -4231,9 +4302,9 @@ $('#btn-sync-now').addEventListener('click', async function () {
   toast('Syncing…');
   var r = await flushQueue().catch(function () { return { done: 0, pending: 0 }; });
   var s = await syncFromCloud().catch(function () { return { ok: false }; });
-  if (s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.pinChanged || s.addedAssets > 0)) {
+  if (s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.pinChanged || s.addedAssets > 0 || s.removedEvents > 0 || s.updatedEvents > 0)) {
     renderHome(); renderAdminJobs();
-    toast('Synced ✓ — ' + s.addedEvents + ' job(s) and ' + s.addedVideos + ' video(s) pulled from the cloud' + (s.pinChanged ? ' • Admin PIN synced' : ''));
+    toast('Synced ✓ — ' + s.addedEvents + ' added, ' + (s.updatedEvents||0) + ' updated, ' + (s.removedEvents||0) + ' deleted job(s), ' + s.addedVideos + ' video(s) pulled' + (s.pinChanged ? ' • Admin PIN synced' : ''));
   } else if (s.ok) {
     renderHome(); renderAdminJobs();
     toast(r.done > 0 ? 'Uploaded ' + r.done + ' video(s) ✓ — already in sync' : (r.pending > 0 ? r.pending + ' video(s) still waiting — check your connection' : 'Everything is already backed up and in sync ✓'));
@@ -5524,7 +5595,7 @@ DB.open().then(async function () {
   }
   flushQueue().catch(function () {});
   syncFromCloud().then(function (s) {
-    if (s && s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.addedAssets > 0)) renderHome();
+    if (s && s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.addedAssets > 0 || s.removedEvents > 0 || s.updatedEvents > 0)) renderHome();
   }).catch(function () {});
 }).catch(function () {
   toast('Storage is not available on this browser');
