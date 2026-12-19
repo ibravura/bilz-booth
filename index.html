@@ -1402,6 +1402,17 @@
   @media (min-width:700px){
     #scr-gallery #gal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   }
+
+  /* v2.75 no dangling/zoom/pan: page locked, modal fits width */
+  html,body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior:none}
+  body{position:fixed;inset:0}
+  .screen{position:relative;z-index:1;width:100%;max-width:100vw;overflow-x:hidden}
+  .vidmodal{overflow:hidden}
+  .vidmodal .sheet{overflow-x:hidden;width:100%;max-width:100vw;box-sizing:border-box}
+  .vidmodal .prow.icons{max-width:100%;gap:10px}
+  .vidmodal .prow.icons .sharebtn{width:56px;height:56px}
+  .vidmodal video,.vidmodal img.poster{max-width:92vw}
+  #scr-welcome .bigbtn{position:relative;z-index:2;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -1750,10 +1761,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.74</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.75</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.74 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.75 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
