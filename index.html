@@ -1413,6 +1413,14 @@
   .vidmodal .prow.icons .sharebtn{width:56px;height:56px}
   .vidmodal video,.vidmodal img.poster{max-width:92vw}
   #scr-welcome .bigbtn{position:relative;z-index:2;pointer-events:auto}
+
+  /* v2.76 welcome: smaller justified buttons, clean lines, colour */
+  #scr-welcome .hero{padding:18px 16px!important;border:0!important}
+  #scr-welcome .hero h1{font-size:30px!important}
+  #scr-welcome .bigbtn{min-height:54px;padding:12px 18px;font-size:17px;border:0!important;width:100%}
+  #btn-welcome-events{background:linear-gradient(120deg,#ffffff,#ffe9f4)!important}
+  #btn-welcome-new{background:linear-gradient(120deg,#00c853,#00bfa5,#7b3ff2)!important}
+  .screen.active::before{display:none}
 </style>
 </head>
 <body>
@@ -1761,10 +1769,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.75</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.76</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.75 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.76 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -3947,7 +3955,6 @@ function drawLivePreview(now) {
       var g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#33475e'); g.addColorStop(1, '#1c2733');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  drawPhotoDecor(ctx, d.decor, W, H);
       ctx.fillStyle = '#c8a06a';
       ctx.beginPath(); ctx.arc(W / 2, H * 0.44, 22, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.moveTo(W / 2 - 46, H); ctx.quadraticCurveTo(W / 2, H * 0.58, W / 2 + 46, H); ctx.closePath(); ctx.fill();
@@ -5087,6 +5094,21 @@ function drawPhotoDecor(ctx, kind, W, H) {
       ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 1 + rnd() * 2.6, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+    /* snowflakes + glowing swirls, holiday aurora */
+    ctx.strokeStyle = 'rgba(190,240,255,.85)'; ctx.lineWidth = 2;
+    for (var sf = 0; sf < 26; sf++) {
+      var sx2 = rnd() * W, sy2 = rnd() * H, sr = 7 + rnd() * 13;
+      for (var arm = 0; arm < 6; arm++) {
+        var aa = arm * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(sx2, sy2);
+        ctx.lineTo(sx2 + Math.cos(aa) * sr, sy2 + Math.sin(aa) * sr); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = 'rgba(90,255,205,.35)'; ctx.lineWidth = 5;
+    for (var sw2 = 0; sw2 < 6; sw2++) {
+      var cx2 = (sw2 % 3) * W / 2 + (sw2 < 3 ? 40 : W - 40), cy2 = sw2 < 3 ? H - 30 : 30;
+      ctx.beginPath(); ctx.arc(cx2, cy2, 46 + sw2 * 12, 0, Math.PI * 1.5); ctx.stroke();
+    }
   } else if (kind === 'confetti') {
     var cc = ['#ffd23f', '#ff5d8f', '#4dd8ff', '#7dff8a', '#c39bff', '#ff9f45'];
     for (var cf = 0; cf < 220; cf++) {
