@@ -1771,10 +1771,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.79</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.80</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.79 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.80 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2997,18 +2997,11 @@ function drawMedallion(ctx, cx, cy, r) {
   ctx.strokeStyle = 'rgba(212,175,55,0.9)'; ctx.lineWidth = Math.max(2, r * 0.03); ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
   if (fanImg.complete && fanImg.naturalWidth) {
-    var fanH = r * 1.02, fanW = fanH * (192 / 208);
+    var fanH = r * 1.45, fanW = fanH * (192 / 208);
     ctx.globalAlpha = 0.92;
-    ctx.drawImage(fanImg, 136, 124, 192, 208, cx - fanW / 2, cy - r * 0.72, fanW, fanH);
+    ctx.drawImage(fanImg, 136, 124, 192, 208, cx - fanW / 2, cy - fanH / 2, fanW, fanH);
     ctx.globalAlpha = 1;
   }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(255,255,255,0.96)';
-  fitFont(ctx, 'Bilz', r * 1.5, r * 0.36, '900', "-apple-system, 'Segoe UI', sans-serif");
-  ctx.fillText('Bilz', cx, cy + r * 0.48);
-  ctx.fillStyle = 'rgba(255,210,63,0.95)';
-  fitFont(ctx, 'Entertainments', r * 1.72, r * 0.21, '800', "-apple-system, 'Segoe UI', sans-serif");
-  ctx.fillText('Entertainments', cx, cy + r * 0.76);
   ctx.restore();
 }
 function fitFont(ctx, text, maxW, basePx, weight, family) {
@@ -4489,7 +4482,7 @@ function drawAnimation(ctx, kind, now, W, H) {
       drawHeart(ctx, x, y, s, hash01(i, 7) > 0.5 ? '#ff5c8a' : '#ff8fb0', Math.max(0.25, Math.min(0.9, a)));
     }
   } else if (kind === 'confetti') {
-    for (i = 0; i < 40; i++) {
+    for (i = 0; i < 22; i++) {
       var fs = 90 + hash01(i, 1) * 130;              // fall px/s
       var off2 = hash01(i, 2) * (H + 80);
       y = ((t * fs + off2) % (H + 80)) - 40;
@@ -4681,7 +4674,7 @@ async function startRecording() {
   var mime = pickMime();
   var rec;
   try {
-    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 });
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 });
   } catch (e) { Music.stopSrc(); toast('Recording is not supported on this device'); return; }
   var chunks = [];
   rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
@@ -4892,7 +4885,7 @@ function makeSlowMo(srcBlob, mode) {
       var mime = pickMime();
       var rec;
       try {
-        rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 });
+        rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 8000000, audioBitsPerSecond: 128000 });
       } catch (e) { finish(false); return; }
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
