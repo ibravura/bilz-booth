@@ -380,6 +380,7 @@
   .sharepreview video,.sharepreview img{width:min(100%,calc((100dvh - 300px) * 0.5625));max-width:420px;aspect-ratio:9/16;object-fit:cover;border-radius:20px;background:#000;box-shadow:0 16px 40px rgba(0,0,0,.45)}
   .sharepreview img.strip{aspect-ratio:1/3}
   .sharepreview img.grid{aspect-ratio:1/1}
+  .sharepreview img.landscape{aspect-ratio:3/2}
   .sharecol{flex:1;min-width:230px;display:flex;flex-direction:column}
   .sharecol .qrbox{margin-top:0}
   .sharecol .qrbox canvas{width:150px;height:150px}
@@ -399,6 +400,7 @@
     #printArea img{display:block}
     #printArea.strip img{width:2in;height:6in}
     #printArea.grid img{width:4in;height:4in}
+    #printArea.landscape img{width:6in;height:4in}
   }
   @media (max-width:640px){
     .sharerow{flex-direction:column;align-items:stretch}
@@ -1523,8 +1525,9 @@
               <div class="seg" id="seg-template">
                 <button class="sel green" data-template="strip">🎞️ Classic strip</button>
                 <button data-template="grid">▦ 2×2 grid</button>
+                <button data-template="landscape">🖼️ Landscape</button>
               </div>
-              <p class="musicnote">4 poses • 4×6 print • QR sharing.</p>
+              <p class="musicnote">Strip/grid: 4 poses. Landscape: 3 poses + title panel. 4×6 print • QR sharing.</p>
             </div>
           </div>
           <div class="wizstep" data-step="3">
@@ -1573,6 +1576,18 @@
               <button class="ov" data-photodesign="midnight">
                 <span class="thumb"><canvas class="photothumb" data-photodesign="midnight" width="54" height="162"></canvas></span>
                 <span>Midnight</span>
+              </button>
+              <button class="ov" data-photodesign="blush">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="blush" width="54" height="162"></canvas></span>
+                <span>Blush Floral 🌸</span>
+              </button>
+              <button class="ov" data-photodesign="aurora">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="aurora" width="54" height="162"></canvas></span>
+                <span>Aurora Night ✨</span>
+              </button>
+              <button class="ov" data-photodesign="confetti">
+                <span class="thumb"><canvas class="photothumb" data-photodesign="confetti" width="54" height="162"></canvas></span>
+                <span>Party Confetti 🎉</span>
               </button>
               <button class="ov hidden" data-photodesign="custom" id="photoTplPick">
                 <span class="thumb"><canvas class="photothumb" data-photodesign="custom" width="54" height="162"></canvas></span>
@@ -1712,10 +1727,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.71</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.72</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.71 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.72 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1974,6 +1989,9 @@ var PHOTO_DESIGNS = {
      over the full strip/grid. Colours here are the Bilz Classic base
      underneath (shows through transparent areas, and is the fallback
      when no template is uploaded on this device). */
+  blush:    { label: 'Blush Floral', bg: ['#fff5f7', '#ffe3ec', '#ffd6e7'], frame: '#d98cae', name: '#7a2e4d', date: '#7a2e4d', brand: '#b14e79', poseBorder: 'rgba(255,255,255,.95)', decor: 'flowers' },
+  aurora:   { label: 'Aurora Night', bg: ['#04101f', '#0a2a4a', '#063b3a'], frame: '#9be8ff', name: '#ffffff', date: '#dff6ff', brand: '#9be8ff', poseBorder: 'rgba(190,240,255,.95)', decor: 'aurora' },
+  confetti: { label: 'Party Confetti', bg: ['#1b1035', '#3b1470', '#701b5e'], frame: '#ffd23f', name: '#ffffff', date: '#ffe9f7', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.95)', decor: 'confetti' },
   custom:   { label: 'My template',  bg: ['#0b2239', '#123a5e', '#0e5c46'], frame: '#ffd23f', name: '#ffffff', date: '#ffffff', brand: '#ffd23f', poseBorder: 'rgba(255,255,255,.9)' }
 };
 function photoDesignOf(ev) { return (ev && PHOTO_DESIGNS[ev.photoDesign]) ? ev.photoDesign : 'classic'; }
@@ -2373,8 +2391,8 @@ function overlayLabel(id) {
 /* v2.30 — the design label that matches the event's section(s). */
 function designLabelFor(ev) {
   var m = boothModeOf(ev);
-  if (m === 'photo') return '📸 ' + photoDesignLabel(photoDesignOf(ev)) + ' ' + ((ev.photoTemplate || 'strip') === 'grid' ? 'grid' : 'strip');
-  if (m === 'both') return '🎥 ' + overlayLabel(ev.overlay) + ' • 📸 ' + photoDesignLabel(photoDesignOf(ev)) + ' ' + ((ev.photoTemplate || 'strip') === 'grid' ? 'grid' : 'strip');
+  if (m === 'photo') return '📸 ' + photoDesignLabel(photoDesignOf(ev)) + ' ' + ((ev.photoTemplate || 'strip') === 'grid' ? 'grid' : (ev.photoTemplate === 'landscape' ? 'landscape' : 'strip'));
+  if (m === 'both') return '🎥 ' + overlayLabel(ev.overlay) + ' • 📸 ' + photoDesignLabel(photoDesignOf(ev)) + ' ' + ((ev.photoTemplate || 'strip') === 'grid' ? 'grid' : (ev.photoTemplate === 'landscape' ? 'landscape' : 'strip'));
   return overlayLabel(ev.overlay);
 }
 function musicLabel(music, fileName) {
@@ -3880,7 +3898,7 @@ function refreshDesignSections() {
   $('#pv-photo-wrap').classList.toggle('hidden', m === 'video');
   $('#prevstrip').classList.toggle('both', m === 'both');
   var cap = $('#pv-photo-cap');
-  if (cap) cap.textContent = state.photoTemplate === 'grid' ? '📸 Photo grid' : '📸 Photo strip';
+  if (cap) cap.textContent = state.photoTemplate === 'grid' ? '📸 Photo grid' : (state.photoTemplate === 'landscape' ? '📸 Photo landscape' : '📸 Photo strip');
 }
 function drawLivePreview(now) {
   var name = ($('#evName').value || '').trim() || 'Your Event';
@@ -3893,6 +3911,7 @@ function drawLivePreview(now) {
       var g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#33475e'); g.addColorStop(1, '#1c2733');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawPhotoDecor(ctx, d.decor, W, H);
       ctx.fillStyle = '#c8a06a';
       ctx.beginPath(); ctx.arc(W / 2, H * 0.44, 22, 0, Math.PI * 2); ctx.fill();
       ctx.beginPath(); ctx.moveTo(W / 2 - 46, H); ctx.quadraticCurveTo(W / 2, H * 0.58, W / 2 + 46, H); ctx.closePath(); ctx.fill();
@@ -3906,7 +3925,7 @@ function drawLivePreview(now) {
       /* Real strip/grid, composed by the exact output code with 4
          placeholder poses — what the guest gets/prints. */
       var tpl = state.photoTemplate || 'strip';
-      var tw = tpl === 'grid' ? 320 : 160, th = tpl === 'grid' ? 320 : 480;
+      var tw = tpl === 'grid' ? 320 : (tpl === 'landscape' ? 360 : 160), th = tpl === 'grid' ? 320 : (tpl === 'landscape' ? 240 : 480);
       if (pcv.width !== tw || pcv.height !== th) { pcv.width = tw; pcv.height = th; }
       /* Cache the composed strip/grid — recomposing 640x1920 every
          animation frame would jank the phone. Animation draws on top. */
@@ -3926,8 +3945,8 @@ function drawLivePreview(now) {
   var pn = $('#pv-name'); if (pn) pn.textContent = name;
   var pm = $('#pv-meta');
   if (pm) pm.textContent =
-    (m === 'photo' ? '📸 ' + photoDesignLabel(state.photoDesign) + ' ' + (state.photoTemplate === 'grid' ? '2×2 grid' : 'classic strip')
-      : m === 'both' ? '🎥 ' + overlayLabel(state.overlay) + ' • 📸 ' + photoDesignLabel(state.photoDesign) + ' ' + (state.photoTemplate === 'grid' ? '2×2 grid' : 'classic strip')
+    (m === 'photo' ? '📸 ' + photoDesignLabel(state.photoDesign) + ' ' + (state.photoTemplate === 'grid' ? '2×2 grid' : (state.photoTemplate === 'landscape' ? 'landscape' : 'classic strip'))
+      : m === 'both' ? '🎥 ' + overlayLabel(state.overlay) + ' • 📸 ' + photoDesignLabel(state.photoDesign) + ' ' + (state.photoTemplate === 'grid' ? '2×2 grid' : (state.photoTemplate === 'landscape' ? 'landscape' : 'classic strip'))
       : '🎥 ' + overlayLabel(state.overlay)) +
     ' • ' + animationLabel(state.animation) +
     (m === 'photo' ? '' :
@@ -4892,9 +4911,9 @@ function openShareScreen() {
   if (photo) {
     pv.classList.add('hidden');
     img.classList.remove('hidden');
-    img.className = (v.template === 'grid' ? 'grid' : 'strip');
+    img.className = (v.template === 'grid' ? 'grid' : (v.template === 'landscape' ? 'landscape' : 'strip'));
     img.src = URL.createObjectURL(v.blob);
-    $('#speedNote').textContent = '📸 ' + (v.template === 'grid' ? '2×2 grid' : 'Classic strip') + ' — tap Print for an instant 4×6.';
+    $('#speedNote').textContent = '📸 ' + (v.template === 'grid' ? '2×2 grid' : (v.template === 'landscape' ? 'Landscape' : 'Classic strip')) + ' — tap Print for an instant 4×6.';
   } else {
     img.classList.add('hidden');
     pv.classList.remove('hidden');
@@ -4923,6 +4942,7 @@ function startPhotoBooth() {
   if (!ev || state.photoBusy || state.recording) return;
   if (!state.camOn) { toast('Camera is not ready yet'); startCaptureScreen(); return; }
   state.photoBusy = true;
+  var totalPoses = (ev.photoTemplate === 'landscape') ? 3 : 4;
   var poses = [];
   var badge = $('#poseBadge');
   function snapPose(n) {
@@ -4930,7 +4950,7 @@ function startPhotoBooth() {
       state.photoBusy = false; badge.classList.remove('show');
       $('#countdown').classList.remove('show'); return;
     }
-    badge.textContent = 'Pose ' + n + ' of 4';
+    badge.textContent = 'Pose ' + n + ' of ' + totalPoses;
     badge.classList.add('show');
     var cd = $('#countdown'), c = COUNTDOWN;
     cd.textContent = c; cd.classList.add('show'); beep(660, 0.15);
@@ -4945,8 +4965,8 @@ function startPhotoBooth() {
         var fl = $('#flash');
         fl.className = 'flash go';
         setTimeout(function () { fl.className = 'flash fade'; }, 60);
-        badge.textContent = n < 4 ? 'Pose ' + n + ' ✓ — get ready…' : 'All 4 poses ✓';
-        if (n < 4) setTimeout(function () { snapPose(n + 1); }, 1100);
+        badge.textContent = n < totalPoses ? 'Pose ' + n + ' ✓ — get ready…' : 'All ' + totalPoses + ' poses ✓';
+        if (n < totalPoses) setTimeout(function () { snapPose(n + 1); }, 1100);
         else setTimeout(function () { finishPhotoBooth(poses); }, 700);
       } else { cd.textContent = c; beep(660, 0.15); }
     }, 1000);
@@ -4984,12 +5004,73 @@ function drawPoseCrop(ctx, shot, x, y, w, h, border) {
    live preview and the design thumbs; poses may be null placeholders.
    opts.animation/now draws the animation over the poses (preview only —
    real poses already have it baked in at snap time). */
+
+/* v2.72 — template decor: flowers / aurora / confetti, deterministic */
+function drawPhotoDecor(ctx, kind, W, H) {
+  if (!kind) return;
+  var seed = 42;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  ctx.save();
+  if (kind === 'flowers') {
+    function flower(x, y, r, petal, centre) {
+      ctx.fillStyle = petal;
+      for (var i = 0; i < 6; i++) {
+        var a = i * Math.PI / 3;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.55, r * 0.34, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = centre;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.34, 0, Math.PI * 2); ctx.fill();
+    }
+    function leaf(x, y, r, a) {
+      ctx.fillStyle = 'rgba(90,160,110,.75)';
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.36, a, 0, Math.PI * 2); ctx.fill();
+    }
+    var spots = [[0,0],[W,0],[0,H],[W,H],[W*0.5,0],[0,H*0.5],[W,H*0.5],[W*0.5,H]];
+    var cols = [['rgba(244,164,196,.9)','#fff3b0'],['rgba(255,205,225,.95)','#e88bb0'],['rgba(220,140,190,.85)','#ffffff']];
+    for (var k = 0; k < spots.length; k++) {
+      for (var j = 0; j < 3; j++) {
+        var fx = spots[k][0] + (rnd() - 0.5) * W * 0.16, fy = spots[k][1] + (rnd() - 0.5) * H * 0.08;
+        leaf(fx + 30, fy + 18, 26 + rnd() * 18, rnd() * 3);
+        flower(fx, fy, 26 + rnd() * 30, cols[k % 3][0], cols[k % 3][1]);
+      }
+    }
+  } else if (kind === 'aurora') {
+    var bands = [['rgba(64,255,190,.20)', 0.10], ['rgba(80,180,255,.18)', 0.20], ['rgba(190,110,255,.15)', 0.30]];
+    for (var b = 0; b < bands.length; b++) {
+      ctx.fillStyle = bands[b][0];
+      ctx.beginPath();
+      ctx.moveTo(0, H * bands[b][1]);
+      for (var x = 0; x <= W; x += W / 24) ctx.lineTo(x, H * bands[b][1] + Math.sin(x / W * 6 + b * 2) * H * 0.045);
+      ctx.lineTo(W, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (var st = 0; st < 140; st++) {
+      ctx.globalAlpha = 0.25 + rnd() * 0.75;
+      ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 1 + rnd() * 2.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'confetti') {
+    var cc = ['#ffd23f', '#ff5d8f', '#4dd8ff', '#7dff8a', '#c39bff', '#ff9f45'];
+    for (var cf = 0; cf < 220; cf++) {
+      ctx.fillStyle = cc[cf % cc.length];
+      ctx.globalAlpha = 0.5 + rnd() * 0.5;
+      var cx = rnd() * W, cy = rnd() * H;
+      if (cf % 3 === 0) { ctx.beginPath(); ctx.arc(cx, cy, 3 + rnd() * 6, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.save(); ctx.translate(cx, cy); ctx.rotate(rnd() * 3); ctx.fillRect(-8, -3, 16, 6); ctx.restore(); }
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
 function composePhotoTemplate(poses, ev, opts) {
   var tpl = ev.photoTemplate || 'strip';
   var d = PHOTO_DESIGNS[photoDesignOf(ev)];
   var c = document.createElement('canvas');
   var ctx;
-  if (tpl === 'grid') { c.width = 1280; c.height = 1280; }
+  if (tpl === 'landscape') { c.width = 1800; c.height = 1200; }
+  else if (tpl === 'grid') { c.width = 1280; c.height = 1280; }
   else { c.width = 640; c.height = 1920; } /* 2x6in strip at 320dpi */
   ctx = c.getContext('2d');
   var W = c.width, H = c.height;
@@ -4999,8 +5080,29 @@ function composePhotoTemplate(poses, ev, opts) {
   ctx.strokeStyle = d.frame; ctx.lineWidth = 4;
   ctx.strokeRect(14, 14, W - 28, H - 28);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  var lightBg = (photoDesignOf(ev) === 'ivory');
-  if (tpl === 'grid') {
+  var lightBg = (photoDesignOf(ev) === 'ivory' || photoDesignOf(ev) === 'blush');
+  if (tpl === 'landscape') {
+    /* 3 poses + title panel (2x2), footer strip — 4x6 landscape print */
+    var lm = 48, lgap = 28, foot = 88;
+    var cellW = (W - lm * 2 - lgap) / 2, cellH = (H - foot - lm * 2 - lgap) / 2;
+    var cells = [[lm, lm], [lm + cellW + lgap, lm], [lm, lm + cellH + lgap]];
+    for (var li = 0; li < 3; li++) drawPoseCrop(ctx, poses[li], cells[li][0], cells[li][1], cellW, cellH, d.poseBorder);
+    var tx = lm + cellW + lgap, ty = lm + cellH + lgap;
+    ctx.save();
+    ctx.fillStyle = lightBg ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.28)';
+    roundRect(ctx, tx, ty, cellW, cellH, 14); ctx.fill();
+    ctx.strokeStyle = d.frame; ctx.lineWidth = 3;
+    roundRect(ctx, tx, ty, cellW, cellH, 14); ctx.stroke();
+    ctx.restore();
+    drawMedallion(ctx, tx + cellW / 2, ty + 78, 46);
+    var tBottom = drawLogoName(ctx, ev.name, tx + cellW / 2, ty + 205, cellW - 90, 76, { lightBg: lightBg });
+    ctx.fillStyle = d.date;
+    fitFont(ctx, fmtDate(ev.date), cellW - 90, 42, '700', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.fillText(fmtDate(ev.date), tx + cellW / 2, Math.min(ty + cellH - 52, tBottom + 52));
+    ctx.fillStyle = d.brand;
+    fitFont(ctx, 'Bilz Entertainments  •  647-336-7654  •  @bilz_entertainments', W - 120, 40, '800', "-apple-system, 'Segoe UI', sans-serif");
+    ctx.fillText('Bilz Entertainments  •  647-336-7654  •  @bilz_entertainments', W / 2, H - foot / 2);
+  } else if (tpl === 'grid') {
     drawMedallion(ctx, W / 2, 72, 50);
     var nameBottom = drawLogoName(ctx, ev.name, W / 2, 205, W - 140, 80, { lightBg: lightBg });
     var cell = 520, gap = 36, x0 = (W - cell * 2 - gap) / 2, y0 = Math.max(252, nameBottom + 16);
@@ -5042,7 +5144,7 @@ async function finishPhotoBooth(poses) {
   var ev = state.activeEvent;
   $('#poseBadge').classList.remove('show');
   state.photoBusy = false;
-  if (!ev || poses.length < 4) { startCaptureScreen(); return; }
+  if (!ev || poses.length < ((ev.photoTemplate === 'landscape') ? 3 : 4)) { startCaptureScreen(); return; }
   await waitLogoFonts(800);
   var canvas = composePhotoTemplate(poses, ev);
   var blob = await new Promise(function (res) { canvas.toBlob(res, 'image/jpeg', 0.92); });
@@ -5134,7 +5236,7 @@ $('#btn-share-print').addEventListener('click', function () {
   var url = v.remoteUrl || URL.createObjectURL(v.blob);
   var tpl = v.template || 'strip';
   area.className = tpl;
-  area.innerHTML = tpl === 'grid'
+  area.innerHTML = tpl === 'landscape' ? '<img src="' + url + '" alt="">' : tpl === 'grid'
     ? '<img src="' + url + '" alt="">'
     : '<img src="' + url + '" alt=""><img src="' + url + '" alt="">';
   bumpStat(v.eventId, 'shares');
