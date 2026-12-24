@@ -1,4 +1,4 @@
-# Bilz Booth — 360 + Photo Booth app (v2.81)
+# Bilz Booth — 360 + Photo Booth app (v2.82)
 
 In-house capture/share web app for **Bilz Entertainments**
 (info@bilzentertainments.com, @bilz_entertainments).

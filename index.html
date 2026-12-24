@@ -1771,10 +1771,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.81</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.82</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.81 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.82 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -4370,7 +4370,7 @@ async function downloadAllVideos(ev) {
   if (!vs.length) { toast('No videos in this job yet'); return; }
   toast('Downloading ' + vs.length + ' video(s)…');
   for (var i = 0; i < vs.length; i++) {
-    downloadVideo(ev, vs[i]);
+    downloadVideo(ev, vs[i], { bulk: true });
     await new Promise(function (r) { setTimeout(r, 600); });
   }
 }
@@ -5219,8 +5219,14 @@ async function finishPhotoBooth(poses) {
 }
 
 /* ---------- share ---------- */
+function cleanFileMime(v) {
+  /* Stored mime can carry ;codecs=… — iOS canShare rejects that and
+     Save silently dies. Always hand iOS a clean type. */
+  if (isPhoto(v)) return 'image/jpeg';
+  return fileExt(v.mime || 'video/mp4') === 'webm' ? 'video/webm' : 'video/mp4';
+}
 function blobToFile(ev, v) {
-  return new File([v.blob], videoFileName(ev ? ev.name : v.eventName, v), { type: v.mime || 'video/mp4' });
+  return new File([v.blob], videoFileName(ev ? ev.name : v.eventName, v), { type: cleanFileMime(v) });
 }
 function shareLinkFor(v) {
   var ev = state.activeEvent;
@@ -5304,16 +5310,65 @@ $('#btn-share-print').addEventListener('click', function () {
   });
   if (!left) go();
 });
-function downloadVideo(a, b) {
+/* v2.82 — Save to camera roll. iOS Safari ignores the download
+   attribute (cross-origin especially), so the old anchor click did
+   nothing visible. The working iOS path is the share sheet with the
+   actual File: user taps "Save Video" / "Save Image" and it lands in
+   Photos. Share must fire inside the tap, so local blobs share
+   synchronously (no await first); cloud-only videos use the file
+   prefetched when the player opened, else fetch-then-share with an
+   anchor fallback. Bulk job download keeps plain anchor downloads. */
+function anchorDownload(url, fname, revoke) {
+  var link = document.createElement('a');
+  link.href = url; link.download = fname;
+  document.body.appendChild(link); link.click();
+  setTimeout(function () { if (revoke) URL.revokeObjectURL(url); link.remove(); }, 4000);
+}
+function shareFileToPhotos(file, v) {
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }))) return false;
+  navigator.share({ files: [file], title: shareTitle(v) }).then(function () {
+    toast(isPhoto(v) ? 'Saved — check Photos ✓' : 'Saved — check Photos ✓');
+  }).catch(function (e) {
+    if (e && e.name === 'AbortError') return;
+    anchorDownload(URL.createObjectURL(file), file.name, true);
+    toast('If it opens full-screen, long-press and tap Save Video');
+  });
+  toast(isPhoto(v) ? 'Tap “Save Image” to save to Photos' : 'Tap “Save Video” to save to Photos');
+  return true;
+}
+async function downloadVideo(a, b, opts) {
   var v = b || a;
   var evName = b ? a.name : (v.eventName || 'bilz');
-  var url = v.remoteUrl || URL.createObjectURL(v.blob);
-  var link = document.createElement('a');
-  link.href = url;
-  link.download = videoFileName(evName, v);
-  document.body.appendChild(link); link.click();
-  setTimeout(function () { if (!v.remoteUrl) URL.revokeObjectURL(url); link.remove(); }, 4000);
-  toast(isPhoto(v) ? 'Downloading photos…' : 'Downloading video…');
+  var fname = videoFileName(evName, v);
+  if (opts && opts.bulk) {
+    anchorDownload(v.remoteUrl || URL.createObjectURL(v.blob), fname, !v.remoteUrl);
+    return;
+  }
+  if (v.blob) {
+    var file = blobToFile({ name: evName }, v);
+    if (shareFileToPhotos(file, v)) return;
+    anchorDownload(URL.createObjectURL(v.blob), fname, true);
+    toast(isPhoto(v) ? 'Downloading photos…' : 'Downloading video…');
+    return;
+  }
+  if (v._readyFile && shareFileToPhotos(v._readyFile, v)) return;
+  if (v.remoteUrl) {
+    toast('Preparing video…');
+    try {
+      var r = await fetch(v.remoteUrl);
+      if (!r.ok) throw new Error(r.status);
+      var blob = await r.blob();
+      var rf = new File([blob], fname, { type: cleanFileMime(v) });
+      v._readyFile = rf;
+      if (shareFileToPhotos(rf, v)) return;
+      anchorDownload(URL.createObjectURL(blob), fname, true);
+    } catch (e) {
+      anchorDownload(v.remoteUrl, fname, false);
+      toast('If it opens full-screen, long-press and tap Save Video');
+    }
+    return;
+  }
+  toast('That video is not on this device');
 }
 /* Next guest: back to the SAME running event, camera loop restarted (see note
    on Next guest) so the stage is live and ready to record again. */
@@ -5350,7 +5405,7 @@ async function renderGallery() {
        metadata), play icon + time label. Tap opens the player modal. */
     card.innerHTML =
       '<div class="vthumb">' +
-      (photo ? '<img src="' + url + '" alt="Photo strip">' : '<video src="' + url + '#t=0.5" playsinline muted preload="metadata"></video>') +
+      (photo ? '<img loading="lazy" decoding="async" src="' + url + '" alt="Photo strip">' : '<video playsinline muted preload="none"></video>') +
       '<span class="playic">' + (photo ? '🖼' : '▶') + '</span>' +
       '<span class="timelab">' + fmtTime(v.createdAt) + '</span>' +
       '<span class="backlab' + (v.uploaded ? '' : ' wait') + '">' + (v.uploaded ? '✓' : '⏳') + '</span></div>' +
@@ -5377,7 +5432,7 @@ async function renderGallery() {
       if ('IntersectionObserver' in window) {
         var io = new IntersectionObserver(function (en) {
           if (en[0].isIntersecting) { io.disconnect(); loadThumb(); }
-        }, { root: grid, rootMargin: '300px' });
+        }, { root: grid, rootMargin: '120px' });
         io.observe(card);
       } else loadThumb();
     }
@@ -5390,15 +5445,15 @@ async function renderGallery() {
         try {
           var r = await fetch(v.remoteUrl);
           var b = await r.blob();
-          file = new File([b], videoFileName(ev.name, v), { type: b.type || v.mime || 'video/mp4' });
+          file = new File([b], videoFileName(ev.name, v), { type: cleanFileMime(v) });
         } catch (e) { toast('Could not load that video — check your connection'); return; }
       }
       if (!file) { toast('That video is not on this device'); return; }
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], title: shareTitle(v) }); bumpStat(ev.id, 'shares'); renderGallery(); } catch (e) {}
+        try { await navigator.share({ files: [file], title: shareTitle(v) }); $('#stat-shares').textContent = bumpStat(ev.id, 'shares').shares; } catch (e) {}
       } else { toast('Sharing is not available here — use Save'); }
     });
-    card.querySelector('.dl2').addEventListener('click', function () { downloadVideo(ev, v); bumpStat(ev.id, 'shares'); renderGallery(); });
+    card.querySelector('.dl2').addEventListener('click', function () { downloadVideo(ev, v); $('#stat-shares').textContent = bumpStat(ev.id, 'shares').shares; });
     card.querySelector('.del').addEventListener('click', async function () {
       if (!confirm(photo ? 'Delete these photos?' : 'Delete this video?')) return;
       await DB.del('videos', v.id);
@@ -5423,6 +5478,13 @@ function openVideoPlayer(ev, v) {
   var url = v.remoteUrl || (v.blob ? URL.createObjectURL(v.blob) : '');
   if (!url) { toast('That video is not on this device'); return; }
   galPlayer = { ev: ev, v: v, url: url, ownUrl: !v.remoteUrl };
+  /* v2.82: prefetch cloud-only file now so the download button can
+     share it inside the tap (iOS drops share permission after await). */
+  if (!v.blob && v.remoteUrl && !v._readyFile) {
+    fetch(v.remoteUrl).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then(function (blob) { v._readyFile = new File([blob], videoFileName(ev.name, v), { type: cleanFileMime(v) }); })
+      .catch(function () {});
+  }
   var photo = isPhoto(v);
   var pv = $('#vidPlayer'), pi = $('#vidPoster');
   if (photo) {
@@ -5576,7 +5638,7 @@ function guestCard(item, evName) {
   var src = item.url || item.blobUrl;
   var photo = item.mode === 'photo' || (item.mime || '').indexOf('image') === 0;
   card.innerHTML =
-    (photo ? '<img src="' + src + '" alt="Your photos">' : '<video src="' + src + '" playsinline controls loop preload="metadata"></video>') +
+    (photo ? '<img loading="lazy" decoding="async" src="' + src + '" alt="Your photos">' : '<video src="' + src + '" playsinline controls loop preload="none"></video>') +
     '<div class="cmeta"><b>' + (photo ? '📸 Photos' : (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video')) + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
     '<div class="cacts"><button class="dl">⬇ Save to Photos</button>' +
@@ -5592,17 +5654,29 @@ function guestCard(item, evName) {
   /* Clean mime only: stored type can carry ;codecs=… which iOS
      canShare rejects, silently killing Save. */
   var cleanMime = photo ? 'image/jpeg' : (ext === 'webm' ? 'video/webm' : 'video/mp4');
-  fetch(src).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (blob) {
-    readyFile = new File([blob], fname, { type: cleanMime });
-    dlBtn.textContent = '⬇ Save to Photos';
-  }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ Save to Photos'; });
+  /* v2.82: prefetch only when the card scrolls into view — fetching
+     every file up front made big galleries crawl. */
+  var prepStarted = false;
+  function startPrep() {
+    if (prepStarted) return; prepStarted = true;
+    fetch(src).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (blob) {
+      readyFile = new File([blob], fname, { type: cleanMime });
+      dlBtn.textContent = '⬇ Save to Photos';
+    }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ Save to Photos'; });
+  }
+  if ('IntersectionObserver' in window) {
+    var gio = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { gio.disconnect(); startPrep(); }
+    }, { rootMargin: '200px' });
+    gio.observe(card);
+  } else startPrep();
   dlBtn.addEventListener('click', function () {
     if (readyFile && navigator.canShare && navigator.canShare({ files: [readyFile] })) {
       navigator.share({ files: [readyFile], title: photo ? 'Your photo 🎉' : 'Your 360 video 🎉' })
         .catch(function (e) { if (e && e.name !== 'AbortError') toast('Save menu blocked — long-press the video and tap Save'); });
       return;
     }
-    if (!readyFile && !prepFailed) { toast('Still preparing — tap Save again in a second'); return; }
+    if (!readyFile && !prepFailed) { startPrep(); toast('Still preparing — tap Save again in a second'); return; }
     /* Fallback: same-origin blob download (cross-origin download attr
        is ignored by Safari), else open the file for long-press save. */
     var a = document.createElement('a');
