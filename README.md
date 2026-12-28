@@ -1,4 +1,4 @@
-# Bilz Booth — 360 + Photo Booth app (v2.82)
+# Bilz Booth — 360 + Photo Booth app (v2.83)
 
 In-house capture/share web app for **Bilz Entertainments**
 (info@bilzentertainments.com, @bilz_entertainments).
@@ -14,7 +14,7 @@ shareable gallery and QR guest links, backed up to Cloudflare R2.
 3. **Capture (locked)** — countdown, record, overlay + music baked in. Guests cannot change settings.
 4. **Saved / Share** — one screen: preview, big QR, WhatsApp/Email/Text/Download icons, Next guest full-width.
 5. **Guest QR page** — video, Save to Photos and Follow @bilz_entertainments side by side, no scroll.
-6. **Gallery** — thumbnails, tap-to-play, reshare, Copy link, Slideshow, End event.
+6. **Gallery** — thumbnails, tap-to-play, Previous/Next in the viewer (share/QR follow the item), reshare, Copy link, Slideshow, End event.
 
 ## Photo booth
 
@@ -31,6 +31,7 @@ shareable gallery and QR guest links, backed up to Cloudflare R2.
 1. Cloudflare Worker + R2 (see SETUP.md). Sync pending 0 = guest links work.
 2. Creates/edits/deletions sync across devices after refresh/Sync now.
 3. Offline it records and shows QR, but guest links open only after upload.
+4. Low network (v2.83): uploads queue in background, just-recorded guest first, one at a time, stop on network failure with 15s-120s backoff, auto-resume online/foreground; small requests time out instead of hanging. Recording/gallery/viewer/AirDrop are local. Bitrate unchanged: balanced 5 Mbps + 128k.
 
 ## Rules for changes
 

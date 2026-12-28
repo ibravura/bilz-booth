@@ -752,6 +752,15 @@
   .vidmodal video,.vidmodal img.poster{width:min(88vw,380px);max-height:52dvh;aspect-ratio:9/16;object-fit:cover;
     border-radius:20px;background:#000;margin-top:12px;box-shadow:0 22px 54px rgba(0,0,0,.6);flex:0 0 auto}
   .vidmodal img.poster{object-fit:contain}
+  /* v2.83 gallery viewer Previous/Next — isolated to the player modal */
+  .vidmodal .pnav{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    width:min(88vw,380px);margin-top:12px;flex:0 0 auto}
+  .vidmodal .pnav button{flex:1 1 0;min-width:0;height:44px;border-radius:999px;cursor:pointer;
+    background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(246,211,101,.55);
+    font-weight:900;font-size:15px;white-space:nowrap}
+  .vidmodal .pnav button:disabled{opacity:.35;cursor:default}
+  .vidmodal .pnav .pcount{flex:0 0 auto;color:#fff;opacity:.9;font-size:13px;font-weight:800;
+    min-width:52px;text-align:center}
   .vidmodal .pmeta{color:#fff;text-align:center;margin-top:14px;flex:0 0 auto}
   .vidmodal .pmeta b{font-size:18px}
   .vidmodal .pmeta small{display:block;opacity:.85;margin-top:3px;font-size:13px}
@@ -1771,10 +1780,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.82</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.83</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.82 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.83 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -1926,6 +1935,11 @@
     <button class="closebtn" id="btn-vid-close" type="button">✕ Close</button>
     <video id="vidPlayer" playsinline controls loop></video>
     <img id="vidPoster" class="poster hidden" alt="Your photos">
+    <div class="pnav" id="vid-nav">
+      <button id="btn-vid-prev" type="button" aria-label="Previous video or photo">‹ Previous</button>
+      <span class="pcount" id="vid-count" aria-live="polite"></span>
+      <button id="btn-vid-next" type="button" aria-label="Next video or photo">Next ›</button>
+    </div>
     <div class="pmeta"><b id="vid-title">Video</b><small id="vid-sub"></small></div>
     <div class="upnote hidden" id="vid-upnote">⏳ Still uploading — the link works once backup finishes. Download / share the file works now.</div>
     <div class="prow icons">
@@ -2262,7 +2276,7 @@ async function pushPinToCloud() {
 async function syncPinFromCloud() {
   if (!state.workerUrl || !state.adminKey || !navigator.onLine) return false;
   try {
-    var res = await workerFetch('/api/settings', { headers: { 'X-Admin-Key': state.adminKey } });
+    var res = await workerFetch('/api/settings', { headers: { 'X-Admin-Key': state.adminKey }, timeoutMs: 10000 });
     if (!res.ok) return false;
     var data = await res.json();
     var cloud = data && data.settings;
@@ -3227,6 +3241,16 @@ function workerFetch(path, opts) {
   var url = state.workerUrl.replace(/\/$/, '') + path;
   opts = opts || {};
   opts.headers = opts.headers || {};
+  /* v2.83 low-network: optional timeout for SMALL requests (publish,
+     settings, jobs) so a hung venue-WiFi request cannot block the upload
+     queue forever. Video uploads get only a generous 10-minute cap — a
+     slow upload must be allowed to finish rather than restart from zero. */
+  var timeoutMs = opts.timeoutMs; delete opts.timeoutMs;
+  if (timeoutMs && window.AbortController) {
+    var ctl = new AbortController();
+    opts.signal = ctl.signal;
+    setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs);
+  }
   return fetch(url, opts);
 }
 async function publishEvent(ev) {
@@ -3234,11 +3258,12 @@ async function publishEvent(ev) {
   var res = await workerFetch('/api/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
+    timeoutMs: 15000,
     body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), music: ev.music || 'none', musicFileName: ev.musicFileName || '', assetRev: ev.assetRev || {}, createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
 }
-async function uploadVideoRecord(v) {
+async function uploadVideoRecord(v, opts) {
   if (!state.workerUrl) return false;
   var ev = state.events.find(function (x) { return x.id === v.eventId; });
   /* v2.5: no event means this video is an orphan — no token, so it can never
@@ -3252,7 +3277,7 @@ async function uploadVideoRecord(v) {
   /* v2.1: the Worker rejects uploads for an event it has never seen (403 'unknown event
      token'). Events created before the backup was connected were never published, so
      publish best-effort first — a failure here must not block the upload attempt. */
-  try { await publishEvent(ev); } catch (e) {}
+  if (!(opts && opts.skipPublish)) { try { await publishEvent(ev); } catch (e) {} }
   var fd = new FormData();
   fd.append('token', ev.token);
   fd.append('videoId', v.id);
@@ -3260,7 +3285,9 @@ async function uploadVideoRecord(v) {
   fd.append('mode', v.mode || 'video');
   fd.append('speed', v.speed || 'normal');
   fd.append('file', v.blob, videoFileName(ev.name, v));
-  var res = await workerFetch('/api/upload', { method: 'POST', body: fd });
+  /* Generous cap only: stops a truly hung connection blocking the queue
+     forever; slow-but-alive uploads still finish. */
+  var res = await workerFetch('/api/upload', { method: 'POST', body: fd, timeoutMs: 600000 });
   if (!res.ok) return false;
   v.uploaded = 1;
   v.remoteUrl = state.workerUrl.replace(/\/$/, '') + '/v/' + ev.token + '/' + v.id + '.' + fileExt(v.mime || 'video/mp4');
@@ -3271,8 +3298,13 @@ async function uploadVideoRecord(v) {
    own every 60s while videos are pending and whenever the app comes back to the
    foreground. The in-flight flag stops two flushes uploading the same videos at once. */
 var flushInFlight = false;
-async function flushQueue() {
+var flushAgain = false;      /* v2.83: a video saved mid-flush queues one more pass */
+var flushRetryAt = 0;        /* v2.83: backoff gate after a network failure */
+var flushBackoffMs = 15000;  /* 15s -> 30s -> 60s -> 120s cap, reset on success/online */
+async function flushQueue(opts) {
+  opts = opts || {};
   if (!state.workerUrl || !navigator.onLine) return { done: 0, pending: 0 };
+  if (!opts.force && Date.now() < flushRetryAt) return { done: 0, pending: -1 };
   var all = await DB.all('videos');
   /* v2.5: an orphan video (its event was deleted) can never upload, so it
      must never count as pending or be retried forever. Delete orphans
@@ -3288,16 +3320,39 @@ async function flushQueue() {
     all = await DB.all('videos');
   }
   var pending = all.filter(function (v) { return !v.uploaded; });
-  if (flushInFlight) return { done: 0, pending: pending.length };
+  /* Oldest first normally (nothing starves); the just-recorded guest's
+     video jumps first so their QR activates soonest. */
+  pending.sort(function (a, b) { return a.createdAt - b.createdAt; });
+  if (opts.priorityId) {
+    var pi = pending.findIndex(function (v) { return v.id === opts.priorityId; });
+    if (pi > 0) pending.unshift(pending.splice(pi, 1)[0]);
+  }
+  if (flushInFlight) { flushAgain = true; return { done: 0, pending: pending.length }; }
   if (!pending.length) { await updateBackupUI(); return { done: 0, pending: 0 }; }
   flushInFlight = true;
-  var done = 0;
+  var done = 0, netFailed = false, published = {};
   try {
     for (var i = 0; i < pending.length; i++) {
-      try { if (await uploadVideoRecord(pending[i])) done++; } catch (e) {}
+      var pv = pending[i];
+      try {
+        /* Publish each event once per pass, not once per video. */
+        var skipPub = !!published[pv.eventId]; published[pv.eventId] = 1;
+        if (await uploadVideoRecord(pv, { skipPublish: skipPub })) done++;
+        /* HTTP refusal (server reached): keep going with the next video. */
+      } catch (e) {
+        /* Network failure: stop this pass instead of hammering every
+           pending video over dead Wi-Fi; retry after backoff. Recording,
+           gallery and AirDrop are local and keep working meanwhile. */
+        netFailed = true; break;
+      }
     }
   } finally { flushInFlight = false; }
+  if (netFailed) {
+    flushRetryAt = Date.now() + flushBackoffMs;
+    flushBackoffMs = Math.min(flushBackoffMs * 2, 120000);
+  } else if (done > 0) { flushBackoffMs = 15000; flushRetryAt = 0; }
   await updateBackupUI();
+  if (flushAgain) { flushAgain = false; flushQueue().catch(function () {}); }
   return { done: done, pending: pending.length - done };
 }
 async function deleteEventRemote(ev) {
@@ -3499,7 +3554,7 @@ async function syncFromCloud() {
   var addedEvents = 0, addedVideos = 0, pinChanged = false;
   try {
     try { pinChanged = await syncPinFromCloud(); } catch (e) {}
-    var res = await workerFetch('/api/jobs', { headers: { 'X-Admin-Key': state.adminKey } });
+    var res = await workerFetch('/api/jobs', { headers: { 'X-Admin-Key': state.adminKey }, timeoutMs: 20000 });
     if (!res.ok) return { ok: false, reason: 'http ' + res.status };
     var data = await res.json();
     var jobs = (data && data.jobs) || [];
@@ -3615,7 +3670,12 @@ async function syncFromCloud() {
 }
 async function fetchRemoteGallery(token) {
   var base = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/$/, '');
-  var res = await fetch(base + '/api/gallery?token=' + encodeURIComponent(token));
+  var gopts = {};
+  if (window.AbortController) {
+    var gctl = new AbortController(); gopts.signal = gctl.signal;
+    setTimeout(function () { try { gctl.abort(); } catch (e) {} }, 15000);
+  }
+  var res = await fetch(base + '/api/gallery?token=' + encodeURIComponent(token), gopts);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('gallery http ' + res.status);
   return res.json();
@@ -3659,7 +3719,10 @@ async function updateBackupUI() {
     sub.textContent = all.length + ' video(s) — all backed up.';
   }
 }
-window.addEventListener('online', function () { flushQueue().catch(function () {}); });
+window.addEventListener('online', function () {
+  flushBackoffMs = 15000; flushRetryAt = 0;
+  flushQueue().catch(function () {});
+});
 
 /* v2.2: automatic backup retry — re-check every 60s (only when videos are pending
    and the device is online, so it costs nothing once everything is backed up) and
@@ -4377,7 +4440,7 @@ async function downloadAllVideos(ev) {
 $('#btn-sync-now').addEventListener('click', async function () {
   if (!workerConfigured()) { toast('Backup is not on yet — paste your admin key in Admin → Settings'); return; }
   toast('Syncing…');
-  var r = await flushQueue().catch(function () { return { done: 0, pending: 0 }; });
+  var r = await flushQueue({ force: true }).catch(function () { return { done: 0, pending: 0 }; });
   var s = await syncFromCloud().catch(function () { return { ok: false }; });
   if (s.ok && (s.addedEvents > 0 || s.addedVideos > 0 || s.pinChanged || s.addedAssets > 0 || s.removedEvents > 0 || s.updatedEvents > 0)) {
     renderHome(); renderAdminJobs();
@@ -4944,7 +5007,9 @@ function openShareScreen() {
   var v = state.lastVideo;
   var photo = isPhoto(v);
   $('#share-title').textContent = 'Saved!';
-  $('#share-sub').textContent = photo ? 'Your photos are ready to share.' : 'Your 360 video is ready to share.';
+  $('#share-sub').textContent = (v && !v.uploaded)
+    ? 'Saved on the booth ✓ QR link activates once upload finishes — Download/AirDrop works now.'
+    : (photo ? 'Your photos are ready to share.' : 'Your 360 video is ready to share.');
   var pv = $('#previewVideo'), img = $('#shareImg');
   if (photo) {
     pv.classList.add('hidden');
@@ -4964,9 +5029,15 @@ function openShareScreen() {
   drawGalleryQR();
   show('#scr-share'); // show() stops old playback first
   if (!photo) playPreviewVideo(pv);
-  /* Backup upload in the background — never blocks the guest. */
+  /* Backup upload in the background through the one queue (no parallel
+     uploads fighting over weak Wi-Fi) — never blocks the guest. */
   if (v && state.workerUrl && navigator.onLine) {
-    uploadVideoRecord(v).then(function () { updateBackupUI(); }).catch(function () {});
+    flushQueue({ priorityId: v.id, force: true }).then(function () {
+      updateBackupUI();
+      if (v.uploaded && state.lastVideo === v && $('#scr-share').classList.contains('active')) {
+        $('#share-sub').textContent = photo ? 'Your photos are ready to share.' : 'Your 360 video is ready to share.';
+      }
+    }).catch(function () {});
   }
 }
 
@@ -5436,8 +5507,8 @@ async function renderGallery() {
         io.observe(card);
       } else loadThumb();
     }
-    card.querySelector('.vthumb').addEventListener('click', function () { openVideoPlayer(ev, v); });
-    card.querySelector('.meta').addEventListener('click', function () { openVideoPlayer(ev, v); });
+    card.querySelector('.vthumb').addEventListener('click', function () { openVideoPlayer(ev, v, vs); });
+    card.querySelector('.meta').addEventListener('click', function () { openVideoPlayer(ev, v, vs); });
     card.querySelector('.sh').addEventListener('click', async function () {
       var file = null;
       if (v.blob) { file = blobToFile(ev, v); }
@@ -5469,15 +5540,20 @@ async function renderGallery() {
    the sharing screen. Local-only videos: Download always works, and
    WhatsApp/Email/Text share the actual file via the native sheet where
    supported (link shown as still-uploading until backup lands). */
-var galPlayer = null; /* { ev, v, url, ownUrl } */
+var galPlayer = null; /* { ev, v, url, ownUrl, list, index } — v2.83 list/index drive Previous/Next */
 function galShareText(ev, v) {
   return shortShareText(isPhoto(v) ? 'Your photo' : 'Your 360 video', singleVideoLink(ev, v), !!v.uploaded, ev && ev.name);
 }
-function openVideoPlayer(ev, v) {
+function openVideoPlayer(ev, v, list) {
+  var sheet = $('#vidSheet');
+  var keepScroll = galPlayer && sheet ? sheet.scrollTop : 0;
   closeVideoPlayer();
   var url = v.remoteUrl || (v.blob ? URL.createObjectURL(v.blob) : '');
   if (!url) { toast('That video is not on this device'); return; }
-  galPlayer = { ev: ev, v: v, url: url, ownUrl: !v.remoteUrl };
+  var items = (list && list.length) ? list : [v];
+  var idx = items.findIndex(function (x) { return x.id === v.id; });
+  if (idx < 0) { items = [v]; idx = 0; }
+  galPlayer = { ev: ev, v: v, url: url, ownUrl: !v.remoteUrl, list: items, index: idx };
   /* v2.82: prefetch cloud-only file now so the download button can
      share it inside the tap (iOS drops share permission after await). */
   if (!v.blob && v.remoteUrl && !v._readyFile) {
@@ -5510,7 +5586,26 @@ function openVideoPlayer(ev, v) {
     var g = $('#vidQr').getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 232, 232);
     sub.textContent = link;
   }
+  /* v2.83: Previous/Next state. Share/download/QR above already rebuilt
+     for this item, so stepping only re-opens the neighbour item. */
+  var nav = $('#vid-nav');
+  if (nav) {
+    nav.style.display = items.length > 1 ? '' : 'none';
+    $('#vid-count').textContent = (idx + 1) + ' / ' + items.length;
+    $('#btn-vid-prev').disabled = idx <= 0;
+    $('#btn-vid-next').disabled = idx >= items.length - 1;
+  }
   $('#vidModal').classList.add('open');
+  if (keepScroll && sheet) sheet.scrollTop = keepScroll;
+}
+function stepVideoPlayer(dir) {
+  if (!galPlayer || !galPlayer.list) return;
+  var n = galPlayer.index + dir;
+  /* Skip any neighbour with no playable file instead of closing the viewer. */
+  while (n >= 0 && n < galPlayer.list.length &&
+         !galPlayer.list[n].remoteUrl && !galPlayer.list[n].blob) n += dir;
+  if (n < 0 || n >= galPlayer.list.length) return;
+  openVideoPlayer(galPlayer.ev, galPlayer.list[n], galPlayer.list);
 }
 function closeVideoPlayer() {
   var pv = $('#vidPlayer');
@@ -5546,8 +5641,15 @@ async function galShareVia(kind) {
   window.location.href = href;
 }
 $('#btn-vid-close').addEventListener('click', closeVideoPlayer);
+$('#btn-vid-prev').addEventListener('click', function () { stepVideoPlayer(-1); });
+$('#btn-vid-next').addEventListener('click', function () { stepVideoPlayer(1); });
 $('#vidModal').addEventListener('click', function (e) { if (e.target === this || e.target.id === 'vidSheet') closeVideoPlayer(); });
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && galPlayer) closeVideoPlayer(); });
+document.addEventListener('keydown', function (e) {
+  if (!galPlayer) return;
+  if (e.key === 'Escape') closeVideoPlayer();
+  else if (e.key === 'ArrowLeft') stepVideoPlayer(-1);
+  else if (e.key === 'ArrowRight') stepVideoPlayer(1);
+});
 $('#btn-vid-wa').addEventListener('click', function () { galShareVia('wa'); });
 $('#btn-vid-mail').addEventListener('click', function () { galShareVia('mail'); });
 $('#btn-vid-sms').addEventListener('click', function () { galShareVia('sms'); });
@@ -5734,7 +5836,8 @@ async function handleDeepLink() {
       var ev = null;
       for (var i = 0; i < state.events.length; i++) if (state.events[i].token === token) ev = state.events[i];
       if (!ev) {
-        if (hostedErr === 'nf') guestShowMissing('This gallery link is no longer valid. Ask the customer or the operator for the new link.');
+        if (hostedErr === 'nf' && vid) guestShowMissing('Your video is still uploading — please try this link again in a moment.');
+        else if (hostedErr === 'nf') guestShowMissing('This gallery link is no longer valid. Ask the customer or the operator for the new link.');
         else if (hostedErr === 'net') guestShowMissing('Could not load this gallery — check your connection and try again.');
         else guestShowMissing('This gallery lives on the booth iPad. Open this link on the booth device, or ask the operator to send your video by AirDrop or WhatsApp.');
         return true;
