@@ -1,4 +1,4 @@
-# Bilz Booth — 360 + Photo Booth app (v2.85)
+# Bilz Booth — 360 + Photo Booth app (v2.86)
 
 In-house capture/share web app for **Bilz Entertainments**
 (info@bilzentertainments.com, @bilz_entertainments).
@@ -31,9 +31,10 @@ shareable gallery and QR guest links, backed up to Cloudflare R2.
 1. Cloudflare Worker + R2 (see SETUP.md). Sync pending 0 = guest links work.
 2. Creates/edits/deletions sync across devices after refresh/Sync now.
 3. Offline it records and shows QR, but guest links open only after upload.
-4. Home cards (v2.85): status pills Backup on / All backed up / Network fit in full, no truncation; event cards show Start event + Edit only (gallery link stays in Gallery/Jobs), less space, justified, no overflow/zoom.
-5. Smaller/slicker UI (v2.84): compact top pills, Admin tabs, Create/Created, About, home Backup/Network row, gallery cards, viewer Previous/Next/icons, Tap to Start and bottom date/network area; justified, no overflow/zoom.
-6. Low network (v2.83): uploads queue in background, just-recorded guest first, one at a time, stop on network failure with 15s-120s backoff, auto-resume online/foreground; small requests time out instead of hanging. Recording/gallery/viewer/AirDrop are local. Bitrate unchanged: balanced 5 Mbps + 128k.
+4. Gallery (v2.86): 3 compact columns, smaller stats/thumbs/play/check/time, tight Video/Backed-up row, smaller Share/Save/delete and Copy link/Slideshow/End event bar; more videos visible, justified, no overflow/zoom.
+5. Home cards (v2.85): status pills Backup on / All backed up / Network fit in full, no truncation; event cards show Start event + Edit only (gallery link stays in Gallery/Jobs), less space, justified, no overflow/zoom.
+6. Smaller/slicker UI (v2.84): compact top pills, Admin tabs, Create/Created, About, home Backup/Network row, gallery cards, viewer Previous/Next/icons, Tap to Start and bottom date/network area; justified, no overflow/zoom.
+7. Low network (v2.83): uploads queue in background, just-recorded guest first, one at a time, stop on network failure with 15s-120s backoff, auto-resume online/foreground; small requests time out instead of hanging. Recording/gallery/viewer/AirDrop are local. Bitrate unchanged: balanced 5 Mbps + 128k.
 
 ## Rules for changes
 

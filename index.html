@@ -1571,6 +1571,51 @@
     .evcard .acts button{font-size:13px}
   }
 
+  /* ---- v2.86: gallery reduce (Billy Dec 28 screenshot) ----
+     3 compact columns so more videos show: smaller stats pills,
+     shorter thumbs, smaller play/check/time, tight Video/Backed-up
+     row, smaller Share/Save/delete and bottom bar. Justified,
+     no overflow/zoom. CSS only; viewer Previous/Next untouched. ---- */
+  #scr-gallery{padding-left:10px;padding-right:10px}
+  #scr-gallery .wrap{gap:6px}
+  #scr-gallery .topbar{min-height:30px}
+  #scr-gallery .stats{gap:6px}
+  #scr-gallery .stat{flex:1 1 0;min-width:0;height:30px;padding:0 4px;border-radius:999px;
+    display:flex;align-items:center;justify-content:center;gap:5px}
+  #scr-gallery .stat b{font-size:15px;line-height:1}
+  #scr-gallery .stat span{font-size:9px;letter-spacing:.3px;line-height:1;white-space:nowrap}
+  #scr-gallery #gal-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:1px 1px 5px}
+  #scr-gallery .vcard{border-radius:13px;min-width:0;overflow:hidden}
+  #scr-gallery .vthumb{aspect-ratio:4/5}
+  #scr-gallery .vthumb .playic{width:30px;height:30px;font-size:12px;border-width:1.5px;padding-left:2px}
+  #scr-gallery .vthumb .backlab{right:5px;top:5px;width:20px;height:20px;padding:0;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1}
+  #scr-gallery .vthumb .timelab{left:5px;bottom:5px;font-size:9.5px;padding:2px 6px;line-height:1.2}
+  #scr-gallery .vcard .meta{padding:5px 7px 0;gap:4px;min-width:0}
+  #scr-gallery .vcard .meta b{font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  #scr-gallery .vcard .meta small{font-size:9px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:clip}
+  #scr-gallery .vcard .acts{gap:4px;padding:5px 6px 7px}
+  #scr-gallery .vcard .acts button{height:27px;padding:0 3px;font-size:10.5px;line-height:1;min-width:0}
+  #scr-gallery .vcard .acts .del{flex:0 0 27px}
+  #scr-gallery .galbar{gap:6px}
+  #scr-gallery .galbar button{flex:1 1 0;height:36px;font-size:12px;padding:0 5px;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:clip}
+  #scr-gallery #btn-end-event{flex:0 0 88px}
+  @media (max-width:380px){
+    #scr-gallery .stat b{font-size:14px}
+    #scr-gallery .stat span{font-size:8.5px}
+    #scr-gallery #gal-grid{gap:6px}
+    #scr-gallery .vcard .meta{padding:4px 6px 0}
+    #scr-gallery .vcard .meta b{font-size:10.5px}
+    #scr-gallery .vcard .meta small{font-size:8.5px}
+    #scr-gallery .vcard .acts button{font-size:10px}
+    #scr-gallery .galbar button{font-size:11px}
+    #scr-gallery #btn-end-event{flex-basis:80px}
+  }
+  @media (min-width:700px){
+    #scr-gallery #gal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+
 </style>
 </head>
 <body>
@@ -1919,10 +1964,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.85</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.86</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.85 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.86 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
