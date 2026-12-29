@@ -183,17 +183,40 @@ export default {
     }
 
     // ---- stream a video file (token path only) ----
-    if (path.startsWith('/v/') && request.method === 'GET') {
+    // v2.89: Range support so a QR scan starts playing immediately
+    // (206 partial content) instead of downloading/loading first.
+    if (path.startsWith('/v/') && (request.method === 'GET' || request.method === 'HEAD')) {
       const parts = path.slice(3).split('/');
       if (parts.length !== 2 || !parts[0] || !parts[1]) return json({ ok: false, error: 'not found' }, 404, origin, true);
-      const obj = await R2.get('videos/' + parts[0] + '/' + parts[1]);
+      const key = 'videos/' + parts[0] + '/' + parts[1];
+      const rangeHdr = request.headers.get('Range');
+      let range = null;
+      if (rangeHdr) {
+        const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHdr.trim());
+        if (m && (m[1] !== '' || m[2] !== '')) {
+          range = m[1] === '' ? { suffix: parseInt(m[2], 10) }
+            : { offset: parseInt(m[1], 10), length: m[2] === '' ? undefined : parseInt(m[2], 10) - parseInt(m[1], 10) + 1 };
+          if (range.length !== undefined && range.length <= 0) range = null;
+        }
+      }
+      const obj = await R2.get(key, range ? { range } : undefined);
       if (!obj) return json({ ok: false, error: 'not found' }, 404, origin, true);
       const headers = new Headers();
       obj.writeHttpMetadata(headers);
       headers.set('etag', obj.httpEtag);
       headers.set('Access-Control-Allow-Origin', '*');
-      headers.set('Cache-Control', 'public, max-age=86400');
-      return new Response(obj.body, { headers });
+      headers.set('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
+      headers.set('Accept-Ranges', 'bytes');
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      if (range && obj.range) {
+        const start = obj.range.offset || 0;
+        const len = obj.range.length !== undefined ? obj.range.length : obj.size - start;
+        headers.set('Content-Range', 'bytes ' + start + '-' + (start + len - 1) + '/' + obj.size);
+        headers.set('Content-Length', String(len));
+        return new Response(request.method === 'HEAD' ? null : obj.body, { status: 206, headers });
+      }
+      headers.set('Content-Length', String(obj.size));
+      return new Response(request.method === 'HEAD' ? null : obj.body, { headers });
     }
 
     // ---- delete an event + all its videos (Admin only) ----

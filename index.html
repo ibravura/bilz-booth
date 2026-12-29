@@ -1661,7 +1661,7 @@
     .vidmodal .prow.icons .sharebtn svg{width:18px;height:18px}
   }
 
-  /* ---- v2.88: collapsible Share + bigger QR (Billy Dec 28) ----
+  /* ---- v2.89: collapsible Share + bigger QR (Billy Dec 28) ----
      Viewer + Saved/preview: one slick Share pill; tap pops the
      WhatsApp/Email/Text/Download(/Copy/Print) icons out as a glass
      popover overlay, tap again / outside / pick one closes it.
@@ -1743,6 +1743,64 @@
     .vidmodal .prow.icons.sharepop .sharebtn svg{width:22px;height:22px}
     .sharepill{padding:0 14px}
     #scr-share .saved{padding-right:112px}
+  }
+
+  /* ---- v2.89: mockup 2, less icons / TMI (Billy Dec 28) ----
+     Recording: no mode pill, no event/date/network/lock-note clutter —
+     Exit + Gallery only, stage takes the freed height, REC/count small.
+     Saved: preview bigger on top, QR big centred below (B mark gone),
+     Share pill moved down beside Next guest ›, popover opens upward.
+     One page, justified. Handlers untouched. ---- */
+  #scr-capture #cap-mode-badge{display:none!important}
+  #scr-capture .startwrap{display:none!important}
+  #scr-capture .topbar{justify-content:space-between;padding:2px 2px 6px}
+  #scr-capture .stage{width:min(94vw,calc((100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625))}
+  #scr-capture.photomode .stage{width:min(100%,calc((100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625))}
+  #scr-capture .rec{font-size:12px;padding:5px 10px}
+  #scr-capture .timeleft{font-size:20px;min-width:40px;height:40px}
+  #scr-share .wrap{position:relative;justify-content:flex-start;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+  #scr-share .saved{justify-content:flex-start;text-align:left;padding-right:0;min-height:34px}
+  #scr-share .saved .tick,#scr-share .saved p{display:none!important}
+  #scr-share .saved h2{font-size:26px}
+  #scr-share .sharerow{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:10px;margin-top:4px;flex:1 1 auto;min-height:0;width:100%}
+  #scr-share .sharepreview{flex:0 1 auto;width:100%;justify-content:center;min-height:0}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    width:min(66vw,calc(47dvh * 0.5625),360px);height:auto;max-height:47dvh;aspect-ratio:9/16}
+  #scr-share .sharepreview img.strip{width:min(40vw,calc(47dvh * 0.3333));aspect-ratio:1/3}
+  #scr-share .sharepreview img.grid{width:min(66vw,47dvh);aspect-ratio:1/1}
+  #scr-share .sharepreview img.landscape{width:min(92vw,calc(47dvh * 1.5));aspect-ratio:3/2}
+  #scr-share .speednote{display:none!important}
+  #scr-share .sharebottom{display:flex;justify-content:center;width:100%}
+  #scr-share .shareb{display:none!important}
+  #scr-share .qrbox{width:min(64vw,27dvh,320px);padding:6px;margin:0 auto}
+  #scr-share .qrbox canvas{width:100%;height:auto;aspect-ratio:1/1}
+  #btn-next-guest{width:calc(100% - 126px);margin:10px auto 0 0;height:54px;padding:0 10px;
+    font-size:19px;display:flex;align-items:center;justify-content:center;gap:10px}
+  #btn-next-guest span{font-size:26px;line-height:1;font-weight:900}
+  #scr-share .shareicons{position:absolute;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));
+    top:auto;display:block;width:116px}
+  #scr-share .sharepill{width:116px;height:54px;padding:0 10px;font-size:15px}
+  #scr-share .sharepop.down{left:auto;right:0;bottom:calc(100% + 10px);top:auto;
+    transform:translateY(8px) scale(.95);transform-origin:100% 100%}
+  #scr-share .sharepopwrap.open .sharepop.down{transform:translateY(0) scale(1)}
+  /* Guest single-video (QR scan): video first, header shrinks away */
+  #scr-guest.instant .custhead{padding:6px 0 2px}
+  #scr-guest.instant .custhead img{height:34px;width:auto}
+  #scr-guest.instant .custhead h1{font-size:19px;margin:2px 0 0}
+  #scr-guest.instant .custhead p,#scr-guest.instant .custhead a{display:none!important}
+  #scr-guest.instant .custcard video{background:#000}
+  @media (max-height:700px){
+    #scr-share .sharepreview video,#scr-share .sharepreview img{width:min(62vw,calc(44dvh * 0.5625));max-height:44dvh}
+    #scr-share .qrbox{width:min(60vw,25dvh,280px)}
+    #btn-next-guest{height:48px;font-size:17px}
+    #scr-share .sharepill{height:48px}
+    #scr-share .saved{min-height:30px}#scr-share .saved h2{font-size:22px}
+  }
+  @media (min-width:700px){
+    #scr-share .sharepreview video,#scr-share .sharepreview img{width:min(38vw,calc(50dvh * 0.5625),420px);max-height:50dvh}
+    #scr-share .qrbox{width:min(34vw,29dvh,360px)}
   }
 </style>
 </head>
@@ -2092,10 +2150,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.88</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.89</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.88 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.89 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2108,7 +2166,7 @@
 <section class="screen" id="scr-capture">
   <div class="wrap">
     <div class="topbar">
-      <button class="linkbtn light" id="btn-cap-back">🔒 Exit</button>
+      <button class="linkbtn light" id="btn-cap-back">Exit</button>
       <span class="modebadge" id="cap-mode-badge">15 sec video</span>
       <button class="linkbtn light" id="btn-cap-gallery">Gallery</button>
     </div>
@@ -2176,7 +2234,7 @@
         <div class="shareb bmark" role="img" aria-label="Bilz Entertainments"></div>
       </div>
     </div>
-    <button class="bigbtn party" id="btn-next-guest">🎥 Next guest</button>
+    <button class="bigbtn party" id="btn-next-guest">Next guest <span aria-hidden="true">›</span></button>
   </div>
 </section>
 
@@ -5340,8 +5398,8 @@ function openShareScreen() {
   }
   $('#btn-share-print').classList.toggle('hidden', !photo); $('#shareIcons').classList.toggle('hasprint', !!photo);
   $('#scr-share').classList.toggle('photo-share', !!photo); /* v2.57 clean strip/grid result */
-  $('#btn-next-guest').textContent = photo ? '📸 Next guest' : '🎥 Next guest';
-  closeSharePops(); /* v2.88: Saved starts with Share collapsed */
+  $('#btn-next-guest').innerHTML = 'Next guest <span aria-hidden="true">›</span>';
+  closeSharePops(); /* v2.89: Saved starts with Share collapsed */
   confetti();
   drawGalleryQR();
   show('#scr-share'); // show() stops old playback first
@@ -5912,7 +5970,7 @@ function openVideoPlayer(ev, v, list) {
     $('#btn-vid-prev').disabled = idx <= 0;
     $('#btn-vid-next').disabled = idx >= items.length - 1;
   }
-  closeSharePops(); /* v2.88: each item starts with Share collapsed */
+  closeSharePops(); /* v2.89: each item starts with Share collapsed */
   $('#vidModal').classList.add('open');
   if (keepScroll && sheet) sheet.scrollTop = keepScroll;
 }
@@ -5959,7 +6017,7 @@ async function galShareVia(kind) {
   window.location.href = href;
 }
 
-/* v2.88: collapsible Share popovers (viewer + Saved/preview).
+/* v2.89: collapsible Share popovers (viewer + Saved/preview).
    Isolated: only toggles .open on the wrap; every existing
    WhatsApp/Email/Text/Download/Copy/Print handler is untouched.
    Tap pill = pop out, tap pill again / outside / pick an icon /
@@ -6088,13 +6146,13 @@ function guestShowMissing(msg) {
   $('#guest-missing').classList.remove('hidden');
   if (msg) $('#guest-missing-text').textContent = msg;
 }
-function guestCard(item, evName) {
+function guestCard(item, evName, instant) {
   var card = document.createElement('div');
   card.className = 'custcard';
   var src = item.url || item.blobUrl;
   var photo = item.mode === 'photo' || (item.mime || '').indexOf('image') === 0;
   card.innerHTML =
-    (photo ? '<img loading="lazy" decoding="async" src="' + src + '" alt="Your photos">' : '<video src="' + src + '" playsinline controls loop preload="none"></video>') +
+    (photo ? '<img ' + (instant ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"') + ' src="' + src + '" alt="Your photos">' : '<video src="' + src + (instant ? '#t=0.1' : '') + '" playsinline controls loop ' + (instant ? 'autoplay muted preload="auto"' : 'preload="metadata"') + '></video>') +
     '<div class="cmeta"><b>' + (photo ? '📸 Photos' : (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video')) + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
     '<div class="cacts"><button class="dl">⬇ Save to Photos</button>' +
@@ -6120,7 +6178,16 @@ function guestCard(item, evName) {
       dlBtn.textContent = '⬇ Save to Photos';
     }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ Save to Photos'; });
   }
-  if ('IntersectionObserver' in window) {
+  var gv = card.querySelector('video');
+  if (instant && gv) { var pp = gv.play(); if (pp && pp.catch) pp.catch(function () {}); }
+  if (instant) {
+    /* v2.89: don't let the Save-file download fight the video stream —
+       prep only after playback is rolling (or 4s fallback). */
+    var prepQueued = false;
+    function queuePrep() { if (prepQueued) return; prepQueued = true; setTimeout(startPrep, 600); }
+    if (gv) { gv.addEventListener('canplay', queuePrep, { once: true }); setTimeout(queuePrep, 4000); }
+    else queuePrep();
+  } else if ('IntersectionObserver' in window) {
     var gio = new IntersectionObserver(function (en) {
       if (en[0].isIntersecting) { gio.disconnect(); startPrep(); }
     }, { rootMargin: '200px' });
@@ -6150,6 +6217,7 @@ async function handleDeepLink() {
   var vid = q.get('v');
   if (!token && !vid) return false;
   show('#scr-guest');
+  $('#scr-guest').classList.toggle('instant', !!vid);
   $('#guest-grid').innerHTML = '';
   $('#guest-missing').classList.add('hidden');
   $('#guest-empty').classList.add('hidden');
@@ -6178,7 +6246,7 @@ async function handleDeepLink() {
         $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
       }
       if (!list.length) { $('#guest-empty').classList.remove('hidden'); return true; }
-      list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name)); });
+      list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name, list.length === 1)); });
       grid.classList.toggle('single', list.length === 1);
       return true;
     }
@@ -6207,13 +6275,13 @@ async function handleDeepLink() {
           guestShowMissing('This video lives on the booth iPad. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
           return true;
         }
-        $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
+        $('#guest-title').textContent = (vs[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
       }
       if (!vs.length) { $('#guest-empty').classList.remove('hidden'); return true; }
       var grid2 = $('#guest-grid');
       vs.forEach(function (v) {
         v.blobUrl = URL.createObjectURL(v.blob);
-        grid2.appendChild(guestCard(v, ev.name));
+        grid2.appendChild(guestCard(v, ev.name, vs.length === 1));
         grid2.classList.toggle('single', vs.length === 1);
       });
       return true;
@@ -6221,10 +6289,10 @@ async function handleDeepLink() {
     if (vid) {
       var v1 = await DB.get('videos', vid);
       if (v1) {
-        $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
+        $('#guest-title').textContent = (v1.mode === 'photo') ? 'Your photos' : 'Your 360 video';
         $('#guest-sub').textContent = v1.eventName + ' • Bilz Entertainments';
         v1.blobUrl = URL.createObjectURL(v1.blob);
-        $('#guest-grid').appendChild(guestCard(v1, v1.eventName));
+        $('#guest-grid').appendChild(guestCard(v1, v1.eventName, true));
         $('#guest-grid').classList.add('single');
       } else {
         guestShowMissing('This video lives on the booth iPad. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
