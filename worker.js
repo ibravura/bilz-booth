@@ -45,17 +45,27 @@ function json(body, status, origin, allowAny) {
 }
 
 function adminOk(request) {
+  // Header only: a ?key= admin key leaks into history/logs/referrers.
   const key = request.headers.get('X-Admin-Key') || '';
-  const url = new URL(request.url);
-  const qkey = url.searchParams.get('key') || '';
-  return CTX.ADMIN && (key === CTX.ADMIN || qkey === CTX.ADMIN);
+  const a = String(key), b = String(CTX.ADMIN || '');
+  if (!b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
+const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const ID_RE = /^[A-Za-z0-9_-]{4,64}$/;
+const MEDIA_TYPES = { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
 
 function extFor(file) {
+  // Allowlist only: never store/serve html/svg/etc. under a guest link.
   const name = (file && file.name) || '';
   const m = name.match(/\.([a-z0-9]+)$/i);
-  if (m) return m[1].toLowerCase();
+  const ext = m ? m[1].toLowerCase() : '';
+  if (MEDIA_TYPES[ext]) return ext === 'jpeg' ? 'jpg' : ext;
   const t = (file && file.type) || '';
+  if (t.indexOf('jpeg') !== -1 || t.indexOf('jpg') !== -1) return 'jpg';
+  if (t.indexOf('png') !== -1) return 'png';
   return t.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
 }
 
@@ -67,6 +77,7 @@ function rateLimited(ip, key, max, windowMs) {
   const rec = RL.get(k);
   if (!rec || now - rec.start > windowMs) { RL.set(k, { start: now, count: 1 }); return false; }
   rec.count += 1;
+  if (RL.size > 5000) { for (const [kk, vv] of RL) if (now - vv.start > windowMs) RL.delete(kk); }
   return rec.count > max;
 }
 
@@ -111,10 +122,10 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ ok: false, error: 'bad json' }, 400, origin); }
       const ev = body.event;
-      if (!ev || !ev.token || !ev.name) return json({ ok: false, error: 'event token and name required' }, 400, origin);
+      if (!ev || !TOKEN_RE.test(String(ev.token || '')) || !ev.name) return json({ ok: false, error: 'event token and name required' }, 400, origin);
       await R2.put('events/' + ev.token + '.json', JSON.stringify({
-        id: ev.id || '', token: ev.token, name: ev.name, date: ev.date || '',
-        customer: ev.customer || '', overlay: ev.overlay || 'bloom',
+        id: String(ev.id || '').slice(0, 64), token: ev.token, name: String(ev.name).slice(0, 200), date: String(ev.date || '').slice(0, 32),
+        customer: String(ev.customer || '').slice(0, 200), overlay: ev.overlay || 'bloom',
         length: ev.length || 15, slowmo: !!ev.slowmo, clip: ev.clip || 'video',
         createdAt: ev.createdAt || Date.now(),
         // v2.36 additive: keep the rest of the event setup so another
@@ -136,9 +147,10 @@ export default {
       const token = String(form.get('token') || '');
       const videoId = String(form.get('videoId') || '');
       const file = form.get('file');
-      if (!token || !videoId || !file || typeof file.arrayBuffer !== 'function') {
+      if (!TOKEN_RE.test(token) || !ID_RE.test(videoId) || !file || typeof file.arrayBuffer !== 'function') {
         return json({ ok: false, error: 'token, videoId and file required' }, 400, origin);
       }
+      if (file.size > 100 * 1024 * 1024) return json({ ok: false, error: 'file too large' }, 413, origin);
       const meta = await R2.get('events/' + token + '.json');
       if (!meta) return json({ ok: false, error: 'unknown event token' }, 403, origin);
       const ext = extFor(file);
@@ -146,7 +158,7 @@ export default {
       const mode = String(form.get('mode') || 'video');
       const speed = String(form.get('speed') || 'normal');
       await R2.put('videos/' + token + '/' + videoId + '.' + ext, file, {
-        httpMetadata: { contentType: file.type || (ext === 'mp4' ? 'video/mp4' : 'video/webm') },
+        httpMetadata: { contentType: MEDIA_TYPES[ext] },
         customMetadata: { createdAt, mode, speed },
       });
       return json({ ok: true, key: 'videos/' + token + '/' + videoId + '.' + ext }, 200, origin);
@@ -155,13 +167,14 @@ export default {
     // ---- public gallery (token only — unguessable link) ----
     if (path === '/api/gallery' && request.method === 'GET') {
       const token = url.searchParams.get('token') || '';
-      if (!token) return json({ ok: false, error: 'token required' }, 400, origin, true);
+      if (!TOKEN_RE.test(token)) return json({ ok: false, error: 'token required' }, 400, origin, true);
       const meta = await R2.get('events/' + token + '.json');
       if (!meta) return json({ ok: false, error: 'gallery not found' }, 404, origin, true);
       const stored = await meta.json();
       // v2.36: music ref + asset fingerprints are operator setup, not
       // guest data — keep them out of the public gallery response.
-      const { music, musicFileName, assetRev, ...event } = stored;
+      // Public gallery allowlist: never expose customer/operator fields.
+      const event = { name: stored.name || '', date: stored.date || '', overlay: stored.overlay || '', boothMode: stored.boothMode || 'video' };
       const listed = await R2.list({ prefix: 'videos/' + token + '/' });
       const videos = [];
       for (const obj of listed.objects || []) {
@@ -171,7 +184,7 @@ export default {
         videos.push({
           id,
           url: url.origin + '/v/' + token + '/' + file,
-          mime: (obj.httpMetadata && obj.httpMetadata.contentType) || '',
+          mime: MEDIA_TYPES[(file.split('.').pop() || '').toLowerCase()] || '',
           createdAt: Number((obj.customMetadata && obj.customMetadata.createdAt) || obj.uploaded || 0),
           mode: (obj.customMetadata && obj.customMetadata.mode) || 'video',
           speed: (obj.customMetadata && obj.customMetadata.speed) || 'normal',
@@ -187,7 +200,7 @@ export default {
     // (206 partial content) instead of downloading/loading first.
     if (path.startsWith('/v/') && (request.method === 'GET' || request.method === 'HEAD')) {
       const parts = path.slice(3).split('/');
-      if (parts.length !== 2 || !parts[0] || !parts[1]) return json({ ok: false, error: 'not found' }, 404, origin, true);
+      if (parts.length !== 2 || !TOKEN_RE.test(parts[0]) || !/^[A-Za-z0-9_-]{4,64}\.(mp4|webm|jpg|jpeg|png)$/i.test(parts[1])) return json({ ok: false, error: 'not found' }, 404, origin, true);
       const key = 'videos/' + parts[0] + '/' + parts[1];
       const rangeHdr = request.headers.get('Range');
       let range = null;
@@ -202,7 +215,9 @@ export default {
       const obj = await R2.get(key, range ? { range } : undefined);
       if (!obj) return json({ ok: false, error: 'not found' }, 404, origin, true);
       const headers = new Headers();
-      obj.writeHttpMetadata(headers);
+      // Force a safe media type (legacy objects included) + nosniff.
+      headers.set('Content-Type', MEDIA_TYPES[(parts[1].split('.').pop() || '').toLowerCase()] || 'application/octet-stream');
+      headers.set('X-Content-Type-Options', 'nosniff');
       headers.set('etag', obj.httpEtag);
       headers.set('Access-Control-Allow-Origin', '*');
       headers.set('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
@@ -225,7 +240,7 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ ok: false, error: 'bad json' }, 400, origin); }
       const token = String(body.token || '');
-      if (!token) return json({ ok: false, error: 'token required' }, 400, origin);
+      if (!TOKEN_RE.test(token)) return json({ ok: false, error: 'token required' }, 400, origin);
       await R2.delete('events/' + token + '.json');
       let cursor;
       do {
@@ -272,7 +287,7 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ ok: false, error: 'bad json' }, 400, origin); }
       const st = (body && body.settings) || {};
-      if (!st.pinHash || !st.pinSalt) return json({ ok: false, error: 'pin required' }, 400, origin);
+      if (!st.pinHash || !st.pinSalt || String(st.pinHash).length > 256 || String(st.pinSalt).length > 256) return json({ ok: false, error: 'pin required' }, 400, origin);
       await R2.put('settings.json', JSON.stringify({ pinSalt: st.pinSalt, pinHash: st.pinHash, updatedAt: st.updatedAt || Date.now() }), { httpMetadata: { contentType: 'application/json' } });
       return json({ ok: true }, 200, origin);
     }
@@ -302,7 +317,7 @@ export default {
           if (v) meta[k] = String(v).slice(0, 200);
         }
         await R2.put(key, buf, {
-          httpMetadata: { contentType: request.headers.get('Content-Type') || 'application/octet-stream' },
+          httpMetadata: { contentType: kind === 'music' ? 'audio/mpeg' : 'image/png' },
           customMetadata: meta,
         });
         return json({ ok: true, key, size: buf.byteLength }, 200, origin);
