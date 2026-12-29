@@ -1432,6 +1432,122 @@
   .screen.active::before{display:none}
 
   #scr-share .sharepreview img.landscape{aspect-ratio:3/2!important;object-fit:contain!important;width:min(100%,62dvh)!important;height:auto!important}
+
+  /* ---- v2.84: SMALLER / SLICKER (Billy Dec 28 screenshots) ----
+     CSS only. Top Admin/Network pills, Admin tabs, Create/Created,
+     About, home Backup/Network row, gallery cards, viewer
+     Previous/Next/icons, Tap to Start + bottom date/network area:
+     shorter heights, smaller fonts/padding, one-line justified rows,
+     no overflow/zoom. Functions, gallery Previous/Next and the
+     v2.83 low-network queue are untouched. ---- */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html,body{max-width:100%;overflow-x:hidden}
+  .screen{overflow-x:hidden}
+  /* top bar: Home / Admin / Network pills */
+  .topbar{min-height:32px;gap:6px;padding:2px 0}
+  .topbar>*{min-height:32px;min-width:0}
+  .topbar .logo,.topbar .logo img{height:30px}
+  .topbar .logo.bmark{width:28px;height:30px}
+  .topbar .linkbtn{font-size:13px;padding:5px 3px;line-height:1;white-space:nowrap}
+  .modebadge,.netbar{height:30px;min-height:30px;padding:0 10px;font-size:11.5px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+    min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .netbar .bars{height:11px}
+  .netbar .bars i{width:3px}
+  .netbar .bars i:nth-child(1){height:4px}.netbar .bars i:nth-child(2){height:6px}
+  .netbar .bars i:nth-child(3){height:9px}.netbar .bars i:nth-child(4){height:11px}
+  /* Admin tabs + Create / Created */
+  .tabs{margin-top:7px;padding:2px;gap:2px}
+  .tabs button{height:34px;padding:0 3px;font-size:12.5px;line-height:1;min-width:0}
+  .adminpanel{margin-top:8px}
+  .evmode{gap:8px}
+  .evmodebtn{flex:1 1 0;min-width:0;height:42px;padding:0 7px;font-size:13.5px;line-height:1.15;
+    display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal}
+  /* collapsible sections + About text */
+  .collapse{margin-top:7px;border-radius:16px}
+  .collapsebtn{padding:11px 13px;font-size:15px;gap:8px;line-height:1.2}
+  .collapsebtn .sum{font-size:12px}
+  .collapsebtn .chev{font-size:13px}
+  .collapsebody{padding:0 13px 12px}
+  #col-about .sub{font-size:12.5px;line-height:1.45}
+  /* home Backup / All videos / Network row: one justified line */
+  #scr-home .hero+div{gap:6px!important;margin-top:7px!important;justify-content:space-between;min-width:0}
+  #scr-home .hero+div .modebadge,#scr-home .hero+div .netbar{flex:0 1 auto}
+  #scr-home .hero{padding:8px 14px}
+  #scr-home .hero h1{font-size:22px;line-height:1.15}
+  .evlist{margin-top:9px;gap:8px}
+  .evcard{padding:12px;border-radius:16px}
+  .evcard b{font-size:16px}
+  .evcard .meta{font-size:12px;line-height:1.4}
+  .evcard .acts{gap:7px;margin-top:9px}
+  .evcard .acts button{height:40px;padding:0 5px;font-size:13.5px;line-height:1.1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* gallery cards Share/Save + bottom bar */
+  #scr-gallery .wrap{gap:7px}
+  #scr-gallery .topbar{min-height:32px}
+  #scr-gallery .hero{padding:8px 12px!important;border-radius:15px}
+  #scr-gallery .hero h1{font-size:19px!important}
+  #scr-gallery .stats{gap:7px}
+  #scr-gallery .stat{padding:6px 3px;border-radius:12px}
+  #scr-gallery .stat b{font-size:18px}
+  #scr-gallery .stat span{font-size:9.5px}
+  #scr-gallery #gal-grid{gap:9px}
+  #scr-gallery .vthumb .playic{width:38px;height:38px;font-size:15px}
+  #scr-gallery .vthumb .timelab{font-size:10.5px;padding:2px 7px}
+  #scr-gallery .vcard .meta{padding:6px 9px 0}
+  #scr-gallery .vcard .meta b{font-size:12px}
+  #scr-gallery .vcard .meta small{font-size:10.5px}
+  #scr-gallery .vcard .acts{gap:5px;padding:5px 7px 8px}
+  #scr-gallery .vcard .acts button{height:32px;padding:0 5px;font-size:11.5px}
+  #scr-gallery .vcard .acts .del{flex:0 0 32px}
+  #scr-gallery .galbar{gap:7px}
+  #scr-gallery .galbar button{height:40px;font-size:12.5px;padding:0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #scr-gallery #btn-end-event{flex:0 0 94px}
+  /* viewer Previous/Next, meta, icons, QR */
+  .vidmodal .sheet{padding:10px 12px 18px;overflow-x:hidden}
+  .vidmodal .closebtn{padding:6px 13px;font-size:12.5px}
+  .vidmodal video,.vidmodal img.poster{width:min(84vw,340px);max-height:48dvh;margin-top:8px;border-radius:17px}
+  .vidmodal .pnav{width:min(84vw,340px);margin-top:8px;gap:8px}
+  .vidmodal .pnav button{height:36px;font-size:13px;padding:0 6px}
+  .vidmodal .pnav .pcount{font-size:12px;min-width:44px}
+  .vidmodal .pmeta{margin-top:8px;max-width:92vw}
+  .vidmodal .pmeta b{font-size:15px}
+  .vidmodal .pmeta small{font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}
+  .vidmodal .upnote{font-size:12px;margin-top:6px}
+  .vidmodal .prow.icons{gap:8px;margin-top:9px;max-width:96vw}
+  .vidmodal .prow.icons .sharebtn{width:48px;height:48px}
+  .vidmodal .prow.icons .sharebtn svg{width:24px;height:24px}
+  .vidmodal .pqr{padding:8px;margin-top:10px;border-radius:16px}
+  .vidmodal .pqr canvas{width:min(46vw,180px)}
+  .vidmodal .pqr small{font-size:11px;margin-top:4px}
+  /* capture Tap to Start + bottom date/network: fits, no clipping */
+  #scr-capture .stage{width:88vw;width:min(88vw,calc((100dvh - 152px) * 0.5625))}
+  #scr-capture.photomode .stage{width:min(100%,calc((100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));margin-top:5px}
+  #scr-capture .attract{gap:12px;padding:16px 14px}
+  #scr-capture .attract h2{font-size:clamp(27px,7.5vw,34px);line-height:1.1}
+  #scr-capture .attract p{font-size:15px;line-height:1.3}
+  #scr-capture .tapbtn{width:clamp(148px,23dvh,188px);height:clamp(148px,23dvh,188px);font-size:21px;line-height:1.2}
+  #scr-capture .choicewrap{gap:10px}
+  #scr-capture .choicebtn{min-height:104px;padding:14px 8px;font-size:19px;border-radius:22px}
+  #scr-capture .choicebtn small{font-size:12px}
+  #scr-capture .stagebtn{width:46px;height:46px;bottom:12px;font-size:19px}
+  #scr-capture .stagebtn.left{left:12px}
+  #scr-capture .startwrap{margin-top:7px;gap:5px;flex:0 0 auto;min-width:0;max-width:100%}
+  #scr-capture .capmeta{font-size:12.5px;line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #scr-capture .locknote{font-size:11.5px;line-height:1.3;margin-top:0;max-width:100%}
+  @media (max-width:380px){
+    .topbar .linkbtn{font-size:12.5px}
+    .modebadge,.netbar{font-size:10.5px;padding:0 8px}
+    .tabs button{font-size:11.5px}
+    .evmodebtn{font-size:12.5px}
+    #scr-gallery .galbar button{font-size:11.5px}
+    #scr-gallery #btn-end-event{flex-basis:86px}
+    .vidmodal .prow.icons .sharebtn{width:44px;height:44px}
+  }
+  @media (max-height:760px){
+    #scr-capture.photomode .stage{width:min(100%,calc((100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625))}
+    #scr-capture .choicebtn{min-height:94px;padding:12px 7px;font-size:18px}
+    .vidmodal video,.vidmodal img.poster{max-height:44dvh}
+  }
 </style>
 </head>
 <body>
@@ -1780,10 +1896,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.83</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.84</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.83 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.84 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
