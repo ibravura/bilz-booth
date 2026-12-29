@@ -1616,6 +1616,50 @@
     #scr-gallery #gal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   }
 
+
+  /* ---- v2.87: viewer fits ONE page, QR fully visible (Billy Dec 28) ----
+     dvh budget, no scroll: sheet is exactly 100dvh, overflow hidden.
+     Fixed rows (close 28 + nav 30 + meta 31 + icons 40 + QR caption/
+     padding 28 + gaps/padding 39 = 204px incl. safety) + QR canvas var(--vqr)
+     are subtracted from 100dvh; the video takes only what is left
+     (width = remaining height x 9/16), so Previous/Next, share icons
+     and the whole QR card incl. caption + safe bottom always show.
+     Upload note visible => --vfixed grows, video shrinks instead.
+     CSS only; prev/next/share/download/QR functions untouched. ---- */
+  .vidmodal .sheet{--vqr:clamp(104px,17dvh,142px);--vfixed:223px;
+    height:100vh;height:100dvh;max-height:100dvh;box-sizing:border-box;
+    overflow:hidden;overscroll-behavior:none;gap:5px;justify-content:flex-start;
+    padding:calc(6px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+  .vidmodal .sheet:has(.upnote.hidden){--vfixed:204px}
+  .vidmodal .closebtn{height:28px;padding:0 11px;font-size:11.5px;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .vidmodal video,.vidmodal img.poster{margin-top:0;max-height:none;flex:0 1 auto;min-height:0;
+    width:min(84vw,340px,calc((100dvh - var(--vfixed) - var(--vqr) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 0.5625));
+    aspect-ratio:9/16;border-radius:15px}
+  .vidmodal .pnav{margin-top:0;gap:8px;width:min(92vw,340px);flex:0 0 auto}
+  .vidmodal .pnav button{height:30px;font-size:12.5px;padding:0 6px;line-height:1}
+  .vidmodal .pnav .pcount{font-size:11.5px;min-width:42px;line-height:1}
+  .vidmodal .pmeta{margin-top:0;max-width:94vw;flex:0 0 auto;line-height:1.15}
+  .vidmodal .pmeta b{font-size:14px;line-height:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vidmodal .pmeta small{font-size:11px;line-height:14px;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vidmodal .upnote{margin-top:0;font-size:11px;line-height:14px;max-width:94vw;flex:0 0 auto;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vidmodal .prow.icons{margin-top:0;gap:0;width:min(92vw,320px);max-width:94vw;
+    justify-content:space-between;flex:0 0 auto}
+  .vidmodal .prow.icons .sharebtn{width:40px;height:40px}
+  .vidmodal .prow.icons .sharebtn svg{width:20px;height:20px}
+  .vidmodal .pqr{margin-top:0;padding:6px;border-radius:14px;flex:0 0 auto}
+  .vidmodal .pqr canvas{width:var(--vqr);height:var(--vqr)}
+  .vidmodal .pqr small{font-size:10.5px;line-height:13px;margin-top:3px;max-width:calc(var(--vqr) + 12px);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-height:620px){
+    .vidmodal .sheet{--vqr:clamp(92px,16dvh,112px);--vfixed:208px;gap:4px}
+    .vidmodal .sheet:has(.upnote.hidden){--vfixed:190px}
+    .vidmodal .closebtn{height:26px}
+    .vidmodal .pnav button{height:28px}
+    .vidmodal .prow.icons .sharebtn{width:36px;height:36px}
+    .vidmodal .prow.icons .sharebtn svg{width:18px;height:18px}
+  }
 </style>
 </head>
 <body>
@@ -1964,10 +2008,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.86</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.87</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.86 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.87 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
