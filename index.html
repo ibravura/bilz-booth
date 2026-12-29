@@ -41,7 +41,8 @@
   .vidmodal .prow.icons{display:flex;justify-content:center;gap:12px;width:auto}
   .vidmodal .prow.icons .sharebtn{width:62px;height:62px;border-radius:50%;margin:0;padding:0;border:0;display:flex;align-items:center;justify-content:center;flex:none}
   .vidmodal .prow.icons .sharebtn svg{width:30px;height:30px;flex:none}
-  .vidmodal .prow.icons .sharebtn.dl,.vidmodal .prow.icons .sharebtn.copy{background:#fff;color:var(--navy)}</style>
+  .vidmodal .prow.icons .sharebtn.dl,.vidmodal .prow.icons .sharebtn.copy{background:#fff;color:var(--navy)}
+</style>
 <style>
   :root{
     --navy:#0b2239; --navy2:#123a5e; --green:#00c86f; --green2:#00e67f;
@@ -1941,6 +1942,37 @@
     #scr-share .qrbox{width:min(30vw,23dvh,248px)}
     #scr-share .sharepop .sharebtn{height:64px}
   }
+  /* ---- v2.92: Saved preview bigger (Billy Dec 29 screenshot) ----
+     TJ proportions: preview flexes into space freed by smaller
+     glass QR card, icons stay 60px, Next guest 50px. One page,
+     justified, no scroll. CSS only; handlers untouched. ---- */
+  #scr-share .saved{min-height:34px}
+  #scr-share .saved h2{font-size:26px}
+  #scr-share .sharerow{gap:6px;margin-top:2px}
+  #scr-share .sharebottom{gap:5px;padding:7px 10px 8px;border-radius:20px}
+  #scr-share .qrcap{font-size:12.5px}
+  #scr-share .qrbox{width:min(40vw,16.5dvh,168px);padding:5px;border-radius:16px}
+  #scr-share .sharepop .sharebtn{height:60px}
+  #btn-next-guest{height:50px;margin-top:7px;font-size:18px}
+  @media (max-width:380px){
+    #scr-share .saved{min-height:32px}
+    #scr-share .saved h2{font-size:24px}
+    #scr-share .sharepop .sharebtn{height:60px}
+  }
+  @media (max-height:700px){
+    #scr-share .saved{min-height:30px}
+    #scr-share .saved h2{font-size:22px}
+    #scr-share .sharerow{gap:5px;margin-top:1px}
+    #scr-share .sharebottom{gap:4px;padding:6px 9px 7px}
+    #scr-share .qrcap{font-size:11.5px}
+    #scr-share .qrbox{width:min(38vw,15dvh,150px)}
+    #scr-share .sharepop .sharebtn{height:56px}
+    #btn-next-guest{height:48px;margin-top:6px;font-size:17px}
+  }
+  @media (min-width:700px){
+    #scr-share .qrbox{width:min(24vw,19dvh,210px)}
+    #scr-share .sharepop .sharebtn{height:60px}
+  }
 </style>
 </head>
 <body>
@@ -2289,10 +2321,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.91</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.92</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.91 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.92 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
