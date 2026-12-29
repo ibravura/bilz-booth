@@ -1,4 +1,4 @@
-# Bilz Booth — 360 + Photo Booth app (v2.89)
+# Bilz Booth — 360 + Photo Booth app (v2.90)
 
 In-house capture/share web app for **Bilz Entertainments**
 (info@bilzentertainments.com, @bilz_entertainments).
@@ -12,7 +12,7 @@ shareable gallery and QR guest links, backed up to Cloudflare R2.
 1. **Home** — View events / Set up a new event. Sync status shown.
 2. **Create (mode first)** — 360 / Photo / Both, name, design, animation, video/music. No customer-name field.
 3. **Capture (locked)** — countdown, record, overlay + music baked in. Guests cannot change settings.
-4. **Saved / Share** — one screen: preview, big QR, slick Share pill (tap pops out WhatsApp/Email/Text/Download, +Print for photos), Next guest › with Share pill beside it.
+4. **Saved / Share** — one screen: Saved! + Share pill top-right (tap pops out WhatsApp/Email/Text/Download, +Print for photos), big flex preview, big centred QR, Next guest › full width at the bottom, no overlap.
 5. **Guest QR page** — single-video scan autoplays instantly (muted, tap for sound), Save to Photos + Follow below.
 6. **Gallery** — thumbnails, tap-to-play, Previous/Next in the viewer (share/QR follow the item), reshare, Copy link, Slideshow, End event.
 
@@ -31,12 +31,13 @@ shareable gallery and QR guest links, backed up to Cloudflare R2.
 1. Cloudflare Worker + R2 (see SETUP.md). Sync pending 0 = guest links work.
 2. Creates/edits/deletions sync across devices after refresh/Sync now.
 3. Offline it records and shows QR, but guest links open only after upload.
-4. Mockup-2 clean screens (v2.89): recording has no mode pill / event / network / lock-note clutter (Exit + Gallery only); Saved = bigger preview, big centred QR, Share pill beside Next guest › (popover opens up); guest single-video QR autoplays instantly muted, Save prefetch waits for playback, Worker serves Range/206 + immutable cache (redeploy worker.js).
-5. Viewer (v2.87): fits one page, no scroll — dvh-budget video/buttons/text/icons/QR, QR + caption + safe bottom fully visible, smaller Close; prev/next/share/download/QR unchanged.
-6. Gallery (v2.86): 3 compact columns, smaller stats/thumbs/play/check/time, tight Video/Backed-up row, smaller Share/Save/delete and Copy link/Slideshow/End event bar; more videos visible, justified, no overflow/zoom.
-7. Home cards (v2.85): status pills Backup on / All backed up / Network fit in full, no truncation; event cards show Start event + Edit only (gallery link stays in Gallery/Jobs), less space, justified, no overflow/zoom.
-8. Smaller/slicker UI (v2.84): compact top pills, Admin tabs, Create/Created, About, home Backup/Network row, gallery cards, viewer Previous/Next/icons, Tap to Start and bottom date/network area; justified, no overflow/zoom.
-9. Low network (v2.83): uploads queue in background, just-recorded guest first, one at a time, stop on network failure with 15s-120s backoff, auto-resume online/foreground; small requests time out instead of hanging. Recording/gallery/viewer/AirDrop are local. Bitrate unchanged: balanced 5 Mbps + 128k.
+4. Saved clean layout (v2.90): Share pill top-right header, preview flexes bigger on top, QR big centred, Next guest › full width at bottom (no overlap), popover labels unclipped, one page.
+5. Mockup-2 clean screens (v2.89): recording has no mode pill / event / network / lock-note clutter (Exit + Gallery only); guest single-video QR autoplays instantly muted, Save prefetch waits for playback, Worker serves Range/206 + immutable cache (redeploy worker.js).
+6. Viewer (v2.87): fits one page, no scroll — dvh-budget video/buttons/text/icons/QR, QR + caption + safe bottom fully visible, smaller Close; prev/next/share/download/QR unchanged.
+7. Gallery (v2.86): 3 compact columns, smaller stats/thumbs/play/check/time, tight Video/Backed-up row, smaller Share/Save/delete and Copy link/Slideshow/End event bar; more videos visible, justified, no overflow/zoom.
+8. Home cards (v2.85): status pills Backup on / All backed up / Network fit in full, no truncation; event cards show Start event + Edit only (gallery link stays in Gallery/Jobs), less space, justified, no overflow/zoom.
+9. Smaller/slicker UI (v2.84): compact top pills, Admin tabs, Create/Created, About, home Backup/Network row, gallery cards, viewer Previous/Next/icons, Tap to Start and bottom date/network area; justified, no overflow/zoom.
+10. Low network (v2.83): uploads queue in background, just-recorded guest first, one at a time, stop on network failure with 15s-120s backoff, auto-resume online/foreground; small requests time out instead of hanging. Recording/gallery/viewer/AirDrop are local. Bitrate unchanged: balanced 5 Mbps + 128k.
 
 ## Rules for changes
 

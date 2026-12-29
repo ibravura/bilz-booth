@@ -1802,6 +1802,85 @@
     #scr-share .sharepreview video,#scr-share .sharepreview img{width:min(38vw,calc(50dvh * 0.5625),420px);max-height:50dvh}
     #scr-share .qrbox{width:min(34vw,29dvh,360px)}
   }
+
+  /* ---- v2.90: Saved clean layout (Billy Dec 29 screenshot) ----
+     TJ layout: Saved! left + Share pill top-right header, preview
+     flexes to fill the top (much bigger), QR big + centred below,
+     Next guest › full width at the bottom. Nothing overlaps:
+     Share is in the header row, never over Next guest. Popover
+     tiles widened so WhatsApp/Download labels never clip.
+     One page, no scroll. Handlers untouched. ---- */
+  #scr-share{overflow:hidden!important}
+  #scr-share .wrap{position:relative;height:100%;min-height:0;width:100%;
+    max-width:620px;margin:0 auto;padding:0 2px;justify-content:flex-start}
+  #scr-share .saved{flex:0 0 auto;min-height:42px;margin:0;padding-right:122px;
+    display:flex;align-items:center;justify-content:flex-start;text-align:left}
+  #scr-share .saved .tick,#scr-share .saved p{display:none!important}
+  #scr-share .saved h2{font-size:28px;line-height:1;margin:0;white-space:nowrap}
+  #scr-share .shareicons{position:absolute;top:1px;right:2px;bottom:auto;z-index:60;
+    display:block;width:auto;height:auto;min-width:0;min-height:0}
+  #scr-share .sharepill{width:auto;height:40px;padding:0 17px;font-size:14.5px}
+  #scr-share .sharepop.down{left:auto;right:0;bottom:auto;top:calc(100% + 8px);
+    transform:translateY(-8px) scale(.96);transform-origin:100% 0}
+  #scr-share .sharepopwrap.open .sharepop.down{transform:translateY(0) scale(1)}
+  /* popover labels fully inside their tiles (viewer + Saved) */
+  .sharepop{max-width:calc(100vw - 20px);overflow:visible;gap:7px}
+  .sharepop .sharebtn,#scr-share .sharepop .sharebtn,
+  .vidmodal .prow.icons.sharepop .sharebtn{width:64px;height:62px;padding:6px 3px 5px;overflow:visible}
+  .sharepop .sharebtn::after{font-size:10px;letter-spacing:-.02em;white-space:nowrap;
+    max-width:100%;overflow:visible;text-overflow:clip}
+  #scr-share .sharerow{flex:1 1 auto;min-height:0;min-width:0;width:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:10px;margin-top:6px;overflow:visible}
+  #scr-share .sharepreview{flex:1 1 auto;min-height:0;min-width:0;width:100%;
+    display:flex;align-items:center;justify-content:center;overflow:visible;padding:0}
+  #scr-share.photo-share .sharepreview{padding:0;background:transparent}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{
+    height:100%;width:auto;max-width:100%;max-height:100%;min-height:0;min-width:0;
+    aspect-ratio:9/16;object-fit:cover;border-radius:22px;display:block;flex:none}
+  #scr-share .sharepreview img.strip{aspect-ratio:1/3;object-fit:contain}
+  #scr-share .sharepreview img.grid{aspect-ratio:1/1;object-fit:contain}
+  #scr-share .sharepreview img.landscape{width:100%!important;height:auto!important;
+    max-height:100%;aspect-ratio:3/2!important;object-fit:contain!important}
+  #scr-share .speednote,#scr-share .shareb{display:none!important}
+  #scr-share .sharebottom{flex:0 0 auto;width:100%;display:flex;justify-content:center}
+  #scr-share .qrbox{position:relative;flex:none;width:min(58vw,24dvh,248px);aspect-ratio:1/1;
+    margin:0 auto;padding:6px;display:flex;align-items:center;justify-content:center}
+  #scr-share .qrbox canvas{display:block;width:100%!important;height:auto!important;
+    max-width:100%;max-height:100%;aspect-ratio:1/1}
+  #scr-share #qr-sub{position:absolute;left:8px;right:8px;bottom:8px;overflow-wrap:anywhere}
+  #btn-next-guest{flex:0 0 auto;width:100%;max-width:100%;height:54px;
+    margin:10px 0 0;padding:0 16px;font-size:19px;line-height:1;
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    white-space:nowrap;overflow:visible;position:relative;z-index:1}
+  #btn-next-guest span{font-size:26px;line-height:1;font-weight:900}
+  @media (max-width:380px){
+    #scr-share .saved{padding-right:114px;min-height:40px}
+    #scr-share .saved h2{font-size:25px}
+    #scr-share .sharepill{height:38px;padding:0 14px;font-size:13.5px}
+    .sharepop{gap:6px;padding:8px}
+    .sharepop .sharebtn,#scr-share .sharepop .sharebtn,
+    .vidmodal .prow.icons.sharepop .sharebtn{width:58px;height:60px}
+    .sharepop .sharebtn::after{font-size:9.5px}
+  }
+  @media (max-width:340px){
+    .sharepop{gap:5px;padding:7px}
+    .sharepop .sharebtn,#scr-share .sharepop .sharebtn,
+    .vidmodal .prow.icons.sharepop .sharebtn{width:52px;height:56px}
+    .sharepop .sharebtn::after{font-size:9px}
+  }
+  @media (max-height:700px){
+    #scr-share .saved{min-height:38px}
+    #scr-share .saved h2{font-size:24px}
+    #scr-share .sharepill{height:37px}
+    #scr-share .sharerow{gap:8px;margin-top:4px}
+    #scr-share .qrbox{width:min(56vw,23dvh,220px)}
+    #btn-next-guest{height:50px;margin-top:8px;font-size:18px}
+  }
+  @media (min-width:700px){
+    #scr-share .wrap{max-width:760px}
+    #scr-share .qrbox{width:min(34vw,26dvh,282px)}
+  }
 </style>
 </head>
 <body>
@@ -2150,10 +2229,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.89</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.90</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.89 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.90 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
