@@ -3300,7 +3300,7 @@ function renderOverlayPicker() {
     var b = document.createElement('button');
     b.className = 'ov' + (state.overlay === 'custom:' + id ? ' sel' : '');
     b.dataset.ov = 'custom:' + id;
-    b.innerHTML = '<span class="thumb"><img src="' + o.url + '" alt=""></span><span>' + esc(o.name) + '</span>';
+    b.innerHTML = '<span class="thumb"><img src="' + esc(o.url) + '" alt=""></span><span>' + esc(o.name) + '</span>';
     grid.appendChild(b);
   });
 }
@@ -3326,7 +3326,7 @@ function renderOverlayList() {
     var row = document.createElement('div');
     row.className = 'rowline';
     row.innerHTML =
-      '<img class="libthumb" src="' + o.url + '" alt="">' +
+      '<img class="libthumb" src="' + esc(o.url) + '" alt="">' +
       '<div class="grow"><b>' + esc(o.name) + '</b><small>' + o.width + '×' + o.height + (okSize ? ' ✓ exact size' : ' ⚠ stretched to fit 720×1280') + ' • ' + fmtSize(o.size) + '</small></div>' +
       '<button class="mini go" data-a="prev">👁 Preview</button>' +
       '<button class="mini danger" data-a="del">Delete</button>';
@@ -6044,9 +6044,9 @@ $('#btn-share-print').addEventListener('click', function () {
   var url = v.remoteUrl || URL.createObjectURL(v.blob);
   var tpl = v.template || 'strip';
   area.className = tpl;
-  area.innerHTML = tpl === 'landscape' ? '<img src="' + url + '" alt="">' : tpl === 'grid'
-    ? '<img src="' + url + '" alt="">'
-    : '<img src="' + url + '" alt=""><img src="' + url + '" alt="">';
+  area.innerHTML = tpl === 'landscape' ? '<img src="' + esc(url) + '" alt="">' : tpl === 'grid'
+    ? '<img src="' + esc(url) + '" alt="">'
+    : '<img src="' + esc(url) + '" alt=""><img src="' + esc(url) + '" alt="">';
   bumpStat(v.eventId, 'shares');
   var imgs = area.querySelectorAll('img'), left = imgs.length;
   function go() { setTimeout(function () { window.print(); }, 80); }
@@ -6151,7 +6151,7 @@ async function renderGallery() {
        metadata), play icon + time label. Tap opens the player modal. */
     card.innerHTML =
       '<div class="vthumb">' +
-      (photo ? '<img loading="lazy" decoding="async" src="' + url + '" alt="Photo strip">' : '<video playsinline muted preload="none"></video>') +
+      (photo ? '<img loading="lazy" decoding="async" src="' + esc(url) + '" alt="Photo strip">' : '<video playsinline muted preload="none"></video>') +
       '<span class="playic">' + (photo ? '🖼' : '▶') + '</span>' +
       '<span class="timelab">' + fmtTime(v.createdAt) + '</span>' +
       '<span class="backlab' + (v.uploaded ? '' : ' wait') + '">' + (v.uploaded ? '✓' : '⏳') + '</span></div>' +
@@ -6451,7 +6451,7 @@ function guestCard(item, evName, instant) {
   var src = item.url || item.blobUrl;
   var photo = item.mode === 'photo' || (item.mime || '').indexOf('image') === 0;
   card.innerHTML =
-    (photo ? '<img ' + (instant ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"') + ' src="' + src + '" alt="Your photos">' : '<video src="' + src + (instant ? '#t=0.1' : '') + '" playsinline controls loop ' + (instant ? 'autoplay muted preload="auto"' : 'preload="metadata"') + '></video>') +
+    (photo ? '<img ' + (instant ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"') + ' src="' + esc(src) + '" alt="Your photos">' : '<video src="' + esc(src) + (instant ? '#t=0.1' : '') + '" playsinline controls loop ' + (instant ? 'autoplay muted preload="auto"' : 'preload="metadata"') + '></video>') +
     '<div class="cmeta"><b>' + (photo ? '📸 Photos' : (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video')) + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
     '<div class="cacts"><button class="dl">⬇ Save to Photos</button>' +
