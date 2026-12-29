@@ -41,8 +41,7 @@
   .vidmodal .prow.icons{display:flex;justify-content:center;gap:12px;width:auto}
   .vidmodal .prow.icons .sharebtn{width:62px;height:62px;border-radius:50%;margin:0;padding:0;border:0;display:flex;align-items:center;justify-content:center;flex:none}
   .vidmodal .prow.icons .sharebtn svg{width:30px;height:30px;flex:none}
-  .vidmodal .prow.icons .sharebtn.dl,.vidmodal .prow.icons .sharebtn.copy{background:#fff;color:var(--navy)}
-</style>
+  .vidmodal .prow.icons .sharebtn.dl,.vidmodal .prow.icons .sharebtn.copy{background:#fff;color:var(--navy)}</style>
 <style>
   :root{
     --navy:#0b2239; --navy2:#123a5e; --green:#00c86f; --green2:#00e67f;
@@ -1548,6 +1547,30 @@
     #scr-capture .choicebtn{min-height:94px;padding:12px 7px;font-size:18px}
     .vidmodal video,.vidmodal img.poster{max-height:44dvh}
   }
+  /* ---- v2.85: home status row + event cards fit, no truncation ----
+     Status pills share the row in justified thirds with smaller text so
+     Backup on / All backed up / Network: Strong show in full (no
+     ellipsis). Event cards show Start event + Edit only (Gallery link
+     removed here; gallery/copy-link stay in Gallery + Jobs & Backup),
+     so both labels fit with less space. CSS + label text only. ---- */
+  .modebadge,.netbar{text-overflow:clip}
+  #scr-home .hero+div{display:flex;width:100%;gap:5px!important;justify-content:space-between;align-items:center;min-width:0}
+  #scr-home .hero+div .modebadge,#scr-home .hero+div .netbar{flex:1 1 0;min-width:0;height:28px;min-height:28px;
+    padding:0 6px;font-size:10.5px;letter-spacing:-.2px;gap:4px;justify-content:center;text-align:center;
+    white-space:nowrap;overflow:hidden;text-overflow:clip}
+  #scr-home .hero+div .netbar{margin-left:0!important}
+  .evcard{padding:11px 12px}
+  .evcard .meta{font-size:11.5px;line-height:1.35}
+  .evcard .acts{gap:8px;margin-top:8px}
+  .evcard .acts button{height:38px;padding:0 8px;font-size:14px;line-height:1;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:clip}
+  .evcard .acts .go{flex:1.6 1 0}
+  .evcard .acts .edit{flex:1 1 0}
+  @media (max-width:380px){
+    #scr-home .hero+div .modebadge,#scr-home .hero+div .netbar{font-size:9.5px;padding:0 4px;gap:3px}
+    .evcard .acts button{font-size:13px}
+  }
+
 </style>
 </head>
 <body>
@@ -1896,10 +1919,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.84</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.85</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.84 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.85 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -3821,14 +3844,14 @@ async function updateBackupUI() {
   badge.style.display = 'inline-block';
   if (pending > 0) {
     setCollapseSummary('col-backup', pending + ' waiting to upload');
-    badge.textContent = '⏳ ' + pending + ' video(s) waiting to upload';
+    badge.textContent = '⏳ ' + pending + ' waiting';
     badge.className = 'modebadge pending';
     note.className = 'notebar';
     note.innerHTML = '⏳ <b>' + pending + ' video(s) waiting to upload.</b> They send automatically when this device is online. Tap Sync now to retry.';
     sub.textContent = backed + ' backed up • ' + pending + ' pending.';
   } else {
     setCollapseSummary('col-backup', 'On — all backed up');
-    badge.textContent = '✓ All videos backed up';
+    badge.textContent = '✓ All backed up';
     badge.className = 'modebadge ok';
     note.className = 'notebar ok';
     note.innerHTML = '✓ <b>Backup is on.</b> Every video is also saved in your Cloudflare R2 bucket, and customer gallery links work from anywhere.';
@@ -3880,12 +3903,10 @@ async function renderHome() {
       '<span class="pill ' + st.cls + '">' + st.label + '</span></div>' +
       '<div class="acts">' +
       '<button class="go">▶ Start event</button>' +
-      '<button class="link">🔗 Gallery link</button>' +
       '<button class="edit">✏️ Edit</button>' +
       '</div>';
     (function (evRef, cardRef) {
       cardRef.querySelector('.go').addEventListener('click', function () { startEvent(evRef); });
-      cardRef.querySelector('.link').addEventListener('click', function () { copyText(shortShareText('Your videos', galleryLink(evRef), true, evRef.name), 'Gallery link copied — send it to the customer'); });
       cardRef.querySelector('.edit').addEventListener('click', function () { openAdmin('events', evRef.id); });
     })(ev, card);
     list.appendChild(card);
