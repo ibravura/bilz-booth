@@ -42,6 +42,7 @@
   .vidmodal .prow.icons .sharebtn{width:62px;height:62px;border-radius:50%;margin:0;padding:0;border:0;display:flex;align-items:center;justify-content:center;flex:none}
   .vidmodal .prow.icons .sharebtn svg{width:30px;height:30px;flex:none}
   .vidmodal .prow.icons .sharebtn.dl,.vidmodal .prow.icons .sharebtn.copy{background:#fff;color:var(--navy)}
+
 </style>
 <style>
   :root{
@@ -2101,6 +2102,49 @@
     .vidmodal .vrail .sharebtn{width:40px;height:40px}
     .vidmodal .vrail .sharebtn svg{width:19px;height:19px}
   }
+
+  /* ---- v2.95: Saved option 1 (Billy Dec 30) ----
+     Preview top (flexes), QR BIGGER centred in glass card,
+     share buttons SMALLER circles with tiny label under,
+     Next guest full width. One screen, no scroll.
+     CSS only; recording/sync/share handlers untouched. ---- */
+  #scr-share .sharerow{gap:7px}
+  #scr-share .sharebottom{width:fit-content;max-width:94vw;align-self:center;margin:0 auto;gap:6px;padding:9px 12px 10px}
+  #scr-share .qrcap{font-size:13px}
+  #scr-share .qrbox{width:min(60vw,25dvh,250px);padding:7px;border-radius:18px}
+  #scr-share .shareicons{width:100%}
+  #scr-share .sharepop.down{display:flex;justify-content:center;align-items:flex-start;gap:20px;width:100%;height:66px}
+  #scr-share .shareicons.hasprint .sharepop.down{gap:14px}
+  #scr-share .sharepop .sharebtn{position:relative;flex:none;width:48px;height:48px;min-width:48px;
+    border-radius:50%;padding:0;gap:0;display:flex;align-items:center;justify-content:center;overflow:visible}
+  #scr-share .sharepop .sharebtn svg{width:22px;height:22px}
+  #scr-share .sharepop .sharebtn::after{position:absolute;top:calc(100% + 4px);left:50%;
+    transform:translateX(-50%);font-size:9.5px;font-weight:800;color:#fff;white-space:nowrap;
+    text-shadow:0 2px 8px rgba(0,0,0,.5)}
+  #btn-next-guest{width:100%;height:52px;margin-top:6px}
+  @media (max-width:380px){
+    #scr-share .sharepop.down{gap:16px;height:62px}
+    #scr-share .shareicons.hasprint .sharepop.down{gap:11px}
+    #scr-share .sharepop .sharebtn{width:44px;height:44px;min-width:44px}
+    #scr-share .sharepop .sharebtn svg{width:20px;height:20px}
+  }
+  @media (max-height:700px){
+    #scr-share .sharerow{gap:5px}
+    #scr-share .sharebottom{padding:7px 10px 8px;gap:4px}
+    #scr-share .qrcap{font-size:11.5px}
+    #scr-share .qrbox{width:min(56vw,23.5dvh,220px)}
+    #scr-share .sharepop.down{height:60px}
+    #scr-share .sharepop .sharebtn{width:42px;height:42px;min-width:42px}
+    #scr-share .sharepop .sharebtn svg{width:19px;height:19px}
+    #btn-next-guest{height:48px}
+  }
+  @media (min-width:700px){
+    #scr-share .sharebottom{width:fit-content;max-width:60vw}
+    #scr-share .qrbox{width:min(36vw,27dvh,300px)}
+    #scr-share .sharepop.down{gap:26px;height:74px}
+    #scr-share .sharepop .sharebtn{width:54px;height:54px;min-width:54px}
+    #scr-share .sharepop .sharebtn svg{width:25px;height:25px}
+  }
 </style>
 </head>
 <body>
@@ -2449,10 +2493,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.94</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.95</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.94 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.95 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
