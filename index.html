@@ -2509,10 +2509,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.97</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.98</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.97 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.98 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -5608,20 +5608,20 @@ async function finishRecording(blob) {
   openShareScreen();
   $('#speedNote').textContent = '';
   var clipSecs = clipSeconds();
-  function withMusic(finalBlob, seconds, noteReady) {
+  function withMusic(finalBlob, seconds, noteReady, needsMux) {
     wireAddSongButton(); showAddSongButton(false); _pendingSong = null;
     if (!hasMusic) { applyProcessedBlob(vidObj, finalBlob, noteReady); return; }
+    /* v2.98 RESTORE old working path: at normal speed the song was mixed
+       LIVE into the recorder (buildAudioTrack), exactly as before v2.96.
+       Do NOT re-encode that clip — the iPhone canvas re-encode is what
+       produced silent guest videos, and a track-marker scan cannot tell
+       a silent track from a sounding one. Only slow-mo (video-only
+       re-encode) needs the song muxed on afterwards. */
+    if (!needsMux) { applyProcessedBlob(vidObj, finalBlob, '🎵 Song added ✓'); return; }
     if (state.lastVideo === vidObj && $('#scr-share').classList.contains('active')) {
       $('#speedNote').textContent = '🎵 Adding your song…';
     }
     (async function () {
-      /* v2.97: if the clip already carries the live song track (normal
-         speed, no slow-mo re-encode), KEEP it — re-encoding on iPhone
-         is what dropped the sound. Only mux when audio is missing. */
-      if (await blobHasAudioTrack(finalBlob)) {
-        applyProcessedBlob(vidObj, finalBlob, '🎵 Song added ✓');
-        return;
-      }
       var withSong = null;
       try { withSong = await addMusicAfterRecording(finalBlob, ev, seconds); } catch (e) {}
       if (withSong && await blobHasAudioTrack(withSong)) {
@@ -5646,7 +5646,7 @@ async function finishRecording(blob) {
       state.lastSlowmoReady = true;
       if (vidObj) vidObj.speed = 'slow';
       /* Music goes on the FINAL slow-mo length, looped to its end. */
-      withMusic(slow, rampOutputSeconds(clipSecs, slowmoModeOf(ev)), '🐢 Speed-ramp slow-mo ready.');
+      withMusic(slow, rampOutputSeconds(clipSecs, slowmoModeOf(ev)), '🐢 Speed-ramp slow-mo ready.', true);
     }).catch(function () {
       withMusic(blob, clipSecs, 'Slow-mo was not available on this device — saved at normal speed.');
     });
@@ -6860,7 +6860,27 @@ function guestCard(item, evName, instant) {
     }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ Save to Photos'; });
   }
   var gv = card.querySelector('video');
-  if (instant && gv) { var pp = gv.play(); if (pp && pp.catch) pp.catch(function () {}); }
+  if (instant && gv) {
+    /* v2.98: guest video must not sit muted. Try playing WITH sound
+       (silent-switch opt-out first); iOS may refuse unmuted autoplay,
+       then fall back to muted and let one tap turn sound on. */
+    allowSoundInSilentMode();
+    gv.muted = false; gv.volume = 1;
+    var pp = gv.play();
+    if (pp && pp.catch) pp.catch(function () {
+      gv.muted = true;
+      var pp2 = gv.play(); if (pp2 && pp2.catch) pp2.catch(function () {});
+      toast('🔊 Tap the video for sound');
+    });
+    gv.addEventListener('click', function () {
+      if (gv.muted) {
+        allowSoundInSilentMode();
+        gv.muted = false; gv.volume = 1;
+        var pp3 = gv.play(); if (pp3 && pp3.catch) pp3.catch(function () {});
+        toast('Sound on 🔊');
+      }
+    });
+  }
   if (instant) {
     /* v2.89: don't let the Save-file download fight the video stream —
        prep only after playback is rolling (or 4s fallback). */
