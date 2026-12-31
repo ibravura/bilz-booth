@@ -1793,6 +1793,22 @@
   #scr-guest.instant .custhead h1{font-size:19px;margin:2px 0 0}
   #scr-guest.instant .custhead p,#scr-guest.instant .custhead a{display:none!important}
   #scr-guest.instant .custcard video{background:#000}
+  /* v2.96 guest loading option 2: steps + countdown + active Refresh */
+  .guestload{background:#fff;border-radius:20px;padding:26px 20px;text-align:center;margin-top:14px;box-shadow:0 10px 30px rgba(11,34,57,.14)}
+  .guestload h2{margin:0 0 6px;font-size:24px;color:#0b2239}
+  .guestload p{margin:0;color:#5b6b7d;font-weight:700}
+  .glsteps{display:flex;align-items:flex-start;justify-content:center;gap:0;margin:22px 0 8px}
+  .glstep{flex:1;max-width:110px;color:#9db2c4;font-weight:900;font-size:13px}
+  .glstep i{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0 auto 7px;border-radius:50%;background:#e7eef5;font-style:normal;font-size:19px}
+  .glstep.on{color:#0b2239}.glstep.on i{background:linear-gradient(135deg,#19c37d,#0e9f6e);color:#fff;box-shadow:0 6px 16px rgba(25,195,125,.4)}
+  .glstep.done{color:#0e9f6e}.glstep.done i{background:#d9f6e9;color:#0e9f6e}
+  .glbar{flex:0 0 34px;height:5px;border-radius:99px;background:#e7eef5;margin-top:19px}
+  .glbar.on{background:#19c37d}
+  .glcount{font-size:17px;color:#0b2239;margin-top:12px}
+  .glrefresh{margin-top:16px;width:100%;max-width:340px;padding:16px;border:0;border-radius:999px;background:linear-gradient(135deg,#19c37d,#0e9f6e);color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+  .glrefresh:active{transform:scale(.98)} .glrefresh[disabled]{opacity:.55}
+  .glspin{display:inline-block;animation:glspin 1s linear infinite}
+  @keyframes glspin{to{transform:rotate(360deg)}}
   @media (max-height:700px){
     #scr-share .sharepreview video,#scr-share .sharepreview img{width:min(62vw,calc(44dvh * 0.5625));max-height:44dvh}
     #scr-share .qrbox{width:min(60vw,25dvh,280px)}
@@ -2493,10 +2509,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.95</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.96</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.95 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.96 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2631,6 +2647,17 @@
     </div>
     <div id="guest-body" style="display:flex;flex-direction:column;flex:1;min-height:0">
       <div class="custgrid" id="guest-grid"></div>
+      <div class="guestload hidden" id="guest-loading" role="status" aria-live="polite">
+        <h2><span class="glspin">⏳</span> Loading your video</h2>
+        <p id="gl-note">Your video is on its way — this page checks by itself.</p>
+        <div class="glsteps">
+          <div class="glstep on" id="gl-s1"><i>⬆</i>Uploading</div><div class="glbar" id="gl-b1"></div>
+          <div class="glstep" id="gl-s2"><i>⚙</i>Processing</div><div class="glbar" id="gl-b2"></div>
+          <div class="glstep" id="gl-s3"><i>✓</i>Ready</div>
+        </div>
+        <p class="glcount" id="gl-count">Checking again in 5s…</p>
+        <button class="glrefresh" id="btn-guest-refresh" type="button">↻ Refresh now</button>
+      </div>
       <div class="empty hidden" id="guest-missing">
         <b>This gallery is not available here</b>
         <span id="guest-missing-text">The videos live on the booth iPad. Ask the operator to send your video by AirDrop or WhatsApp — it takes seconds.</span>
@@ -4018,6 +4045,7 @@ async function uploadVideoRecord(v, opts) {
    own every 60s while videos are pending and whenever the app comes back to the
    foreground. The in-flight flag stops two flushes uploading the same videos at once. */
 var flushInFlight = false;
+var musicPendingIds = {}; /* v2.96: hold upload until song is added after recording */
 var flushAgain = false;      /* v2.83: a video saved mid-flush queues one more pass */
 var flushRetryAt = 0;        /* v2.83: backoff gate after a network failure */
 var flushBackoffMs = 15000;  /* 15s -> 30s -> 60s -> 120s cap, reset on success/online */
@@ -4039,7 +4067,7 @@ async function flushQueue(opts) {
     }
     all = await DB.all('videos');
   }
-  var pending = all.filter(function (v) { return !v.uploaded; });
+  var pending = all.filter(function (v) { return !v.uploaded && !musicPendingIds[v.id]; }); /* v2.96 */
   /* Oldest first normally (nothing starves); the just-recorded guest's
      video jumps first so their QR activates soonest. */
   pending.sort(function (a, b) { return a.createdAt - b.createdAt; });
@@ -4390,7 +4418,7 @@ async function syncFromCloud() {
 }
 async function fetchRemoteGallery(token) {
   var base = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/$/, '');
-  var gopts = {};
+  var gopts = { cache: 'no-store' }; /* v2.96: polling must never see a cached gallery */
   if (window.AbortController) {
     var gctl = new AbortController(); gopts.signal = gctl.signal;
     setTimeout(function () { try { gctl.abort(); } catch (e) {} }, 15000);
@@ -5549,33 +5577,38 @@ async function finishRecording(blob) {
       mode: ev.clip, speed: 'normal', mime: blob.type || 'video/mp4', blob: blob, uploaded: 0, remoteUrl: '' };
     try { await DB.put('videos', retryV); state.lastVideo = retryV; bumpStat(ev.id, 'videos'); } catch (e) {}
   }
+  /* v2.96: hold the upload until the song is added after recording, so
+     the QR guest never gets the silent version. In-memory only: if the
+     app closes mid-way, the original uploads on next boot. */
+  var vidObj = state.lastVideo;
+  var hasMusic = !!(ev && ev.music && ev.music !== 'none' && ev.clip !== 'photo');
+  if (hasMusic && vidObj) musicPendingIds[vidObj.id] = 1;
   openShareScreen();
   $('#speedNote').textContent = '';
+  var clipSecs = clipSeconds();
+  function withMusic(finalBlob, seconds, noteReady) {
+    if (!hasMusic) { applyProcessedBlob(vidObj, finalBlob, noteReady); return; }
+    if (state.lastVideo === vidObj && $('#scr-share').classList.contains('active')) {
+      $('#speedNote').textContent = '🎵 Adding your song…';
+    }
+    addMusicAfterRecording(finalBlob, ev, seconds).then(function (withSong) {
+      /* Song from 0, looped to the end. Failure keeps the original clip. */
+      applyProcessedBlob(vidObj, withSong || finalBlob,
+        withSong ? '🎵 Song added ✓' : noteReady);
+    }).catch(function () { applyProcessedBlob(vidObj, finalBlob, noteReady); });
+  }
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
     makeSlowMo(blob, slowmoModeOf(ev)).then(function (slow) {
-      if (state.lastBlob !== blob) return; // guest already moved on — keep the saved video
-      state.lastBlob = slow;
-      state.lastMime = slow.type || 'video/mp4';
       state.lastSlowmoReady = true;
-      // Swap the auto-saved copy too, so the gallery holds the slow-mo
-      // version (unless it already uploaded — then leave it as-is).
-      if (state.lastVideo && state.lastVideo.blob === blob && !state.lastVideo.uploaded) {
-        state.lastVideo.blob = slow;
-        state.lastVideo.mime = slow.type || 'video/mp4';
-        state.lastVideo.speed = 'slow';
-        DB.put('videos', state.lastVideo).catch(function () {});
-      }
-      if ($('#scr-share').classList.contains('active')) {
-        var pv = $('#previewVideo');
-        pv.src = URL.createObjectURL(slow);
-        playPreviewVideo(pv);
-        $('#speedNote').textContent = '🐢 Speed-ramp slow-mo ready.';
-      }
+      if (vidObj) vidObj.speed = 'slow';
+      /* Music goes on the FINAL slow-mo length, looped to its end. */
+      withMusic(slow, rampOutputSeconds(clipSecs, slowmoModeOf(ev)), '🐢 Speed-ramp slow-mo ready.');
     }).catch(function () {
-      if (state.lastBlob !== blob) return;
-      $('#speedNote').textContent = 'Slow-mo was not available on this device — saved at normal speed.';
+      withMusic(blob, clipSecs, 'Slow-mo was not available on this device — saved at normal speed.');
     });
+  } else if (hasMusic) {
+    withMusic(blob, clipSecs, '');
   }
 }
 
@@ -5633,6 +5666,135 @@ function srcTimeAt(tOut, dur, mode) {
     outStart += segOut; prev = ramp[i].end;
   }
   return dur;
+}
+/* v2.96 — add the song AFTER recording (Billy): song starts at second 0,
+   loops if the video is longer, and ends with the video. Live mixing
+   during recording could come out silent (suspended AudioContext /
+   buffer not decoded yet / slow-mo re-encode dropping audio), so the
+   finished clip is re-recorded once, muted, with the song as its only
+   audio track. Runs in the background like slow-mo; upload is held
+   until it finishes so the QR guest gets the version WITH sound.
+   Any failure returns null and the original clip is kept/uploaded. */
+function musicBufferFor(ev) {
+  if (!ev || !ev.music || ev.music === 'none') return null;
+  if (ev.music === 'file') return Music.fileBuffer;
+  if (ev.music.indexOf('track:') === 0) return CustomMusic.buffers[ev.music.slice(6)] || null;
+  return null;
+}
+async function ensureMusicBuffer(ev) {
+  var buf = musicBufferFor(ev);
+  if (buf) return buf;
+  if (ev && ev.music && ev.music.indexOf('track:') === 0) {
+    try { return await CustomMusic.loadBuffer(ev.music.slice(6)); } catch (e) { return null; }
+  }
+  return null;
+}
+function addMusicAfterRecording(srcBlob, ev, seconds) {
+  return new Promise(function (resolve) {
+    (async function () {
+      var buf = await ensureMusicBuffer(ev);
+      if (!buf || !srcBlob) { resolve(null); return; }
+      var ac = Music.ac();
+      if (!ac) { resolve(null); return; }
+      try {
+        if (ac.state !== 'running') await Promise.race([ac.resume(),
+          new Promise(function (r) { setTimeout(r, 1500); })]);
+      } catch (e) {}
+      if (ac.state !== 'running') { resolve(null); return; } /* never bake silence */
+      var v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
+      document.body.appendChild(v);
+      var url = URL.createObjectURL(srcBlob);
+      v.src = url;
+      var done = false;
+      function finish(blob) {
+        if (done) return; done = true;
+        try { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        resolve(blob || null);
+      }
+      v.onloadedmetadata = function () {
+        var dur = (seconds && isFinite(seconds) && seconds > 0) ? seconds
+          : (isFinite(v.duration) && v.duration > 0 ? v.duration : 0);
+        if (!dur) { finish(null); return; }
+        var c = document.createElement('canvas'); c.width = 720; c.height = 1280;
+        var cx = c.getContext('2d');
+        if (!cx || !c.captureStream) { finish(null); return; }
+        cx.imageSmoothingQuality = 'high';
+        var stream = c.captureStream(30);
+        var src = null;
+        try {
+          var dest = ac.createMediaStreamDestination();
+          src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+          var offset = musicLeadOffset(buf);
+          src.loopStart = offset; src.loopEnd = buf.duration;
+          var g = ac.createGain(); g.gain.value = 0.5;
+          src.connect(g); g.connect(dest);
+          var at = dest.stream.getAudioTracks()[0];
+          if (!at) { finish(null); return; }
+          stream.addTrack(at);
+        } catch (e) { finish(null); return; }
+        var mime = pickMime(), rec;
+        try {
+          rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 });
+        } catch (e) { finish(null); return; }
+        var chunks = [];
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = function () {
+          var total = 0; chunks.forEach(function (ch) { total += ch.size; });
+          finish(total ? new Blob(chunks, { type: rec.mimeType || 'video/mp4' }) : null);
+        };
+        function draw() {
+          var vw = v.videoWidth, vh = v.videoHeight;
+          if (vw && vh) {
+            var sc = Math.max(720 / vw, 1280 / vh), dw = vw * sc, dh = vh * sc;
+            cx.drawImage(v, (720 - dw) / 2, (1280 - dh) / 2, dw, dh);
+          }
+          if (!done && !v.ended) requestAnimationFrame(draw);
+        }
+        var stopped = false;
+        function stopAll() {
+          if (stopped) return; stopped = true;
+          try { src.stop(); } catch (e) {}
+          try { rec.stop(); } catch (e) { finish(null); }
+        }
+        v.onended = stopAll;
+        draw();
+        try { rec.start(250); } catch (e) { finish(null); return; }
+        var playP = v.play();
+        /* Song from second 0, timed with the video start; loop fills any
+           extra length and stopAll cuts it exactly at the video end. */
+        try { src.start(0, musicLeadOffset(buf)); } catch (e) {}
+        if (playP && playP.catch) playP.catch(function () { stopAll(); });
+        setTimeout(stopAll, dur * 1000 + 250);
+        setTimeout(function () { if (!done) stopAll(); }, dur * 1000 + 15000); /* safety */
+      };
+      v.onerror = function () { finish(null); };
+      setTimeout(function () { if (!done && !v.videoWidth) finish(null); }, 8000);
+    })().catch(function () { resolve(null); });
+  });
+}
+/* v2.96: swap in a processed (slow-mo and/or music) blob, release the
+   held upload, and refresh the Saved preview if still on it. */
+function applyProcessedBlob(vidObj, blob, noteText) {
+  if (vidObj) {
+    delete musicPendingIds[vidObj.id];
+    if (!vidObj.uploaded) {
+      vidObj.blob = blob; vidObj.mime = blob.type || 'video/mp4';
+      DB.put('videos', vidObj).catch(function () {});
+    }
+  }
+  if (state.lastVideo === vidObj) {
+    state.lastBlob = blob; state.lastMime = blob.type || 'video/mp4';
+    if ($('#scr-share').classList.contains('active')) {
+      var pv = $('#previewVideo');
+      pv.src = URL.createObjectURL(blob);
+      playPreviewVideo(pv);
+      $('#speedNote').textContent = noteText || '';
+    }
+  }
+  if (vidObj) flushQueue({ priorityId: vidObj.id, force: true }).catch(function () {});
 }
 function makeSlowMo(srcBlob, mode) {
   return new Promise(function (res, rej) {
@@ -6026,8 +6188,11 @@ function shareLinkFor(v) {
    v2.43: event name in the message (Billy Dec 16). */
 function shortShareText(label, link, uploaded, eventName) {
   var name = (eventName || '').trim();
-  var t = '🎉 ' + label + (name ? ' from ' + name : '') + ': ' + link + '\n@bilz_entertainments';
-  if (uploaded === false) t += '\n(Still uploading — try again shortly)';
+  /* v2.96: link on its OWN line with blank lines around it, so mail apps
+     auto-highlight the whole URL (mailto is plain text only — no HTML
+     button is possible; a clean own-line https link is what highlights). */
+  var t = '🎉 ' + label + (name ? ' from ' + name : '') + ':\n\n' + link + '\n\n@bilz_entertainments';
+  if (uploaded === false) t += '\n(Still uploading — the link opens once it finishes)';
   return t;
 }
 function shareTitle(v) { return isPhoto(v) ? 'Your photo 🎉' : 'Your 360 video 🎉'; }
@@ -6059,7 +6224,7 @@ async function shareVia(kind) {
   var v = state.lastVideo; if (!v) return;
   var text = shareText(v);
   var title = shareTitle(v);
-  if (navigator.share) {
+  if (kind !== 'mail' && navigator.share) { /* v2.96: Email = direct mailto, link format kept */
     try {
       /* text only — passing url too duplicated the link in WhatsApp */
       await navigator.share({ title: title, text: text });
@@ -6354,6 +6519,7 @@ async function galShareVia(kind) {
   }
   var text = galShareText(ev, v);
   if (!v.uploaded) toast('Still uploading — link works once backup finishes');
+  /* v2.96: Email falls through to direct mailto below (no native sheet). */
   var href = kind === 'wa' ? 'https://wa.me/?text=' + encodeURIComponent(text)
     : kind === 'mail' ? 'mailto:?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(text)
     : 'sms:?&body=' + encodeURIComponent(text);
@@ -6483,7 +6649,81 @@ $('#btn-cast').addEventListener('click', function () {
 });
 
 /* ---------- customer gallery (?g=token) / single video (?v=id) ---------- */
+/* v2.96 guest loading (option 2 steps): Uploading > Processing > Ready,
+   countdown to next auto-check, Refresh button checks immediately and
+   shows the video if it is ready. Polls the public gallery read only. */
+var guestPoll = { token: null, vid: null, started: 0, delay: 5, left: 5, tick: null, checking: false };
+function guestStopLoading() {
+  if (guestPoll.tick) { clearInterval(guestPoll.tick); guestPoll.tick = null; }
+  guestPoll.token = null; guestPoll.vid = null; guestPoll.checking = false;
+  var el = $('#guest-loading'); if (el) el.classList.add('hidden');
+}
+function guestRenderLoading() {
+  var elapsed = (Date.now() - guestPoll.started) / 1000;
+  var s1 = $('#gl-s1'), s2 = $('#gl-s2'), s3 = $('#gl-s3'), b1 = $('#gl-b1'), b2 = $('#gl-b2');
+  if (!s1) return;
+  var processing = elapsed >= 12;
+  s1.className = 'glstep ' + (processing ? 'done' : 'on');
+  s2.className = 'glstep' + (processing ? ' on' : '');
+  s3.className = 'glstep';
+  b1.className = 'glbar' + (processing ? ' on' : '');
+  b2.className = 'glbar';
+  $('#gl-note').textContent = elapsed > 180
+    ? 'Still processing — keep this page open, your video will appear here.'
+    : 'Your video is on its way — this page checks by itself.';
+  $('#gl-count').textContent = guestPoll.checking ? 'Checking now…' : 'Checking again in ' + guestPoll.left + 's…';
+}
+function guestShowLoading(token, vid) {
+  if (guestPoll.token === token && guestPoll.vid === vid && guestPoll.tick) { guestRenderLoading(); return; }
+  guestStopLoading();
+  guestPoll.token = token; guestPoll.vid = vid; guestPoll.started = Date.now();
+  guestPoll.delay = 5; guestPoll.left = 5;
+  $('#guest-grid').innerHTML = '';
+  $('#guest-missing').classList.add('hidden');
+  $('#guest-empty').classList.add('hidden');
+  $('#guest-loading').classList.remove('hidden');
+  guestRenderLoading();
+  guestPoll.tick = setInterval(function () {
+    if (document.hidden || guestPoll.checking) return; /* pause in background tab */
+    if (Date.now() - guestPoll.started > 600000) { /* 10 min: stop, honest message */
+      guestShowMissing('Your video is taking longer than usual. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
+      return;
+    }
+    guestPoll.left--;
+    if (guestPoll.left <= 0) guestCheckNow(false);
+    else guestRenderLoading();
+  }, 1000);
+}
+async function guestCheckNow(manual) {
+  if (!guestPoll.token || guestPoll.checking) return;
+  guestPoll.checking = true;
+  var btn = $('#btn-guest-refresh');
+  if (btn) { btn.disabled = true; btn.textContent = '↻ Checking…'; }
+  guestRenderLoading();
+  var token = guestPoll.token, vid = guestPoll.vid, ready = false;
+  try {
+    var data = await fetchRemoteGallery(token);
+    if (data && data.event) {
+      var list = data.videos || [];
+      ready = vid ? list.some(function (item) { return item.id === vid; }) : list.length > 0;
+    }
+  } catch (e) { ready = false; }
+  guestPoll.checking = false;
+  if (btn) { btn.disabled = false; btn.textContent = '↻ Refresh now'; }
+  if (guestPoll.token !== token) return; /* moved on while checking */
+  if (ready) {
+    var s3 = $('#gl-s3'); if (s3) s3.className = 'glstep on';
+    guestStopLoading();
+    handleDeepLink(); /* renders the video on this same page */
+    return;
+  }
+  guestPoll.delay = manual ? 5 : Math.min(15, guestPoll.delay + 5); /* 5s > 10s > 15s backoff */
+  guestPoll.left = guestPoll.delay;
+  guestRenderLoading();
+}
+$('#btn-guest-refresh').addEventListener('click', function () { guestCheckNow(true); });
 function guestShowMissing(msg) {
+  guestStopLoading();
   $('#guest-grid').innerHTML = '';
   $('#guest-empty').classList.add('hidden');
   $('#guest-missing').classList.remove('hidden');
@@ -6559,6 +6799,7 @@ async function handleDeepLink() {
   var token = q.get('g');
   var vid = q.get('v');
   if (!token && !vid) return false;
+  guestStopLoading(); /* v2.96: fresh entry; guestCheckNow stops before re-entry */
   show('#scr-guest');
   $('#scr-guest').classList.toggle('instant', !!vid);
   $('#guest-grid').innerHTML = '';
@@ -6583,7 +6824,7 @@ async function handleDeepLink() {
         // v2.19 — per-video link: show just this video, never the gallery.
         list = list.filter(function (item) { return item.id === vid; });
         if (!list.length) {
-          guestShowMissing('Your video is still uploading — please try again in a moment.');
+          guestShowLoading(token, vid); /* v2.96: steps + countdown + Refresh */
           return true;
         }
         $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
@@ -6601,7 +6842,7 @@ async function handleDeepLink() {
       var ev = null;
       for (var i = 0; i < state.events.length; i++) if (state.events[i].token === token) ev = state.events[i];
       if (!ev) {
-        if (hostedErr === 'nf' && vid) guestShowMissing('Your video is still uploading — please try this link again in a moment.');
+        if (vid && (hostedErr === 'nf' || hostedErr === 'net')) guestShowLoading(token, vid); /* v2.96 */
         else if (hostedErr === 'nf') guestShowMissing('This gallery link is no longer valid. Ask the customer or the operator for the new link.');
         else if (hostedErr === 'net') guestShowMissing('Could not load this gallery — check your connection and try again.');
         else guestShowMissing('This gallery lives on the booth iPad. Open this link on the booth device, or ask the operator to send your video by AirDrop or WhatsApp.');
@@ -6615,7 +6856,7 @@ async function handleDeepLink() {
         // v2.19 — per-video link: show just this video, never the gallery.
         vs = vs.filter(function (x) { return x.id === vid; });
         if (!vs.length) {
-          guestShowMissing('This video lives on the booth iPad. Ask the operator to send it to you by AirDrop or WhatsApp — it takes seconds.');
+          guestShowLoading(token, vid); /* v2.96: upload may still be landing */
           return true;
         }
         $('#guest-title').textContent = (vs[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
@@ -6643,7 +6884,7 @@ async function handleDeepLink() {
       return true;
     }
   } catch (e) {
-    guestShowMissing();
+    if (token && vid) guestShowLoading(token, vid); else guestShowMissing();
     return true;
   }
   return true;

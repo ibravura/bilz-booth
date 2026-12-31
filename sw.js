@@ -5,7 +5,7 @@
    one never got picked up. Other assets stay cache-first for offline use.
    If the network is down, the cached shell is still served, so the booth
    keeps working offline at events. */
-var CACHE = 'bilz-booth-v107';
+var CACHE = 'bilz-booth-v108';
 var ASSETS = [
   './', 'index.html', 'manifest.json', 'qr.js', 'sw.js',
   'logo.png', 'bilz-logo-hq.jpg', 'icon-192.png', 'icon-512.png',
@@ -37,6 +37,7 @@ function isAppShell(request) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).pathname.indexOf('/api/') !== -1) return; /* v2.96: guest polling always live */
   // App shell: network first, so a reload after a deploy picks up the new
   // version; fall back to the cached shell when offline.
   if (isAppShell(e.request)) {
