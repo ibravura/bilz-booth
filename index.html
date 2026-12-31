@@ -9,6 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Bilz Booth">
 <title>Bilz Booth — 360 Photo Booth</title>
 <link rel="manifest" href="manifest.json">
+<!-- v3.02: warm DNS/TLS to the video host while the page loads, so the
+     guest gallery check + video stream start sooner on weak Wi-Fi. -->
+<link rel="preconnect" href="https://bilz-booth-backup.ibrahimbiliamin02.workers.dev" crossorigin>
+<link rel="dns-prefetch" href="https://bilz-booth-backup.ibrahimbiliamin02.workers.dev">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -2509,10 +2513,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.01</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.02</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v3.01 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v3.02 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -4076,6 +4080,7 @@ function workerFetch(path, opts) {
   }
   return fetch(url, opts);
 }
+var publishedTokens = {}; /* v3.02: event already published this session — skip the extra round-trip before upload */
 async function publishEvent(ev) {
   if (!state.workerUrl) return;
   var res = await workerFetch('/api/events', {
@@ -4085,6 +4090,21 @@ async function publishEvent(ev) {
     body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), music: ev.music || 'none', musicFileName: ev.musicFileName || '', assetRev: ev.assetRev || {}, createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
+  publishedTokens[ev.token] = 1;
+}
+function uploadFormXHR(path, fd, onProg) {
+  return new Promise(function (resolve, reject) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', state.workerUrl.replace(/\/$/, '') + path, true);
+    xhr.timeout = 600000; /* slow-but-alive uploads still finish */
+    if (xhr.upload && onProg) xhr.upload.onprogress = function (e) {
+      if (e.lengthComputable && e.total) onProg(Math.min(100, Math.round(e.loaded / e.total * 100)));
+    };
+    xhr.onload = function () { resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status }); };
+    xhr.onerror = function () { reject(new Error('upload network error')); };
+    xhr.ontimeout = function () { reject(new Error('upload timeout')); };
+    xhr.send(fd);
+  });
 }
 async function uploadVideoRecord(v, opts) {
   if (!state.workerUrl) return false;
@@ -4100,7 +4120,7 @@ async function uploadVideoRecord(v, opts) {
   /* v2.1: the Worker rejects uploads for an event it has never seen (403 'unknown event
      token'). Events created before the backup was connected were never published, so
      publish best-effort first — a failure here must not block the upload attempt. */
-  if (!(opts && opts.skipPublish)) { try { await publishEvent(ev); } catch (e) {} }
+  if (!(opts && opts.skipPublish) && !publishedTokens[ev.token]) { try { await publishEvent(ev); } catch (e) {} }
   var fd = new FormData();
   fd.append('token', ev.token);
   fd.append('videoId', v.id);
@@ -4108,13 +4128,29 @@ async function uploadVideoRecord(v, opts) {
   fd.append('mode', v.mode || 'video');
   fd.append('speed', v.speed || 'normal');
   fd.append('file', v.blob, videoFileName(ev.name, v));
-  /* Generous cap only: stops a truly hung connection blocking the queue
-     forever; slow-but-alive uploads still finish. */
-  var res = await workerFetch('/api/upload', { method: 'POST', body: fd, timeoutMs: 600000 });
-  if (!res.ok) return false;
+  /* v3.02: XHR upload so Saved can show real % progress on weak Wi-Fi
+     (fetch cannot report upload progress). Same endpoint, same form,
+     same generous 10-minute cap. A 403 (event never published) now
+     publishes and retries once instead of failing the pass. */
+  var lastPct = -1;
+  function onProg(pct) {
+    if (pct < 100 && pct - lastPct < 5) return; lastPct = pct;
+    if (state.lastVideo && state.lastVideo.id === v.id && $('#scr-share').classList.contains('active')) {
+      $('#share-sub').textContent = '⏳ Uploading ' + pct + '% — QR link activates when done. Download/AirDrop works now.';
+    }
+  }
+  var up = await uploadFormXHR('/api/upload', fd, onProg);
+  if (up.status === 403) {
+    try { await publishEvent(ev); } catch (e) {}
+    up = await uploadFormXHR('/api/upload', fd, onProg);
+  }
+  if (!up.ok) return false;
   v.uploaded = 1;
   v.remoteUrl = state.workerUrl.replace(/\/$/, '') + '/v/' + ev.token + '/' + v.id + '.' + fileExt(v.mime || 'video/mp4');
   await DB.put('videos', v);
+  if (state.lastVideo && state.lastVideo.id === v.id && $('#scr-share').classList.contains('active')) {
+    $('#share-sub').textContent = '✓ Uploaded — QR link is live. Scan to save or follow.';
+  }
   return true;
 }
 /* v2.2: automatic backup retry — a failed sync (flaky venue WiFi) now retries on its
@@ -4492,14 +4528,19 @@ async function syncFromCloud() {
     return { ok: false, reason: 'net' };
   } finally { syncInFlight = false; }
 }
-async function fetchRemoteGallery(token) {
+async function fetchRemoteGallery(token, vid) {
   var base = (state.workerUrl || DEFAULT_WORKER_URL).replace(/\/$/, '');
   var gopts = { cache: 'no-store' }; /* v2.96: polling must never see a cached gallery */
   if (window.AbortController) {
     var gctl = new AbortController(); gopts.signal = gctl.signal;
-    setTimeout(function () { try { gctl.abort(); } catch (e) {} }, 15000);
+    /* v3.02: 8s cap — a hung check on weak Wi-Fi must not block the
+       next poll for 15s. */
+    setTimeout(function () { try { gctl.abort(); } catch (e) {} }, 8000);
   }
-  var res = await fetch(base + '/api/gallery?token=' + encodeURIComponent(token), gopts);
+  /* v3.02: ask for just this video (smaller reply on big events).
+     Older Workers ignore &v= and return the full list; the caller
+     still filters, so this is safe before the Worker is updated. */
+  var res = await fetch(base + '/api/gallery?token=' + encodeURIComponent(token) + (vid ? '&v=' + encodeURIComponent(vid) : ''), gopts);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('gallery http ' + res.status);
   return res.json();
@@ -5712,11 +5753,17 @@ async function finishRecording(blob) {
   }
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
-    makeSlowMo(blob, slowmoModeOf(ev)).then(function (slow) {
+    /* v3.02: song is mixed DURING the slow-mo pass (same live graph),
+       so upload no longer waits for a second full-length mux pass.
+       If the live level check fails, withMusic falls back to the
+       old post-record mux exactly as before. */
+    makeSlowMo(blob, slowmoModeOf(ev), hasMusic ? ev : null).then(function (r) {
       state.lastSlowmoReady = true;
       if (vidObj) vidObj.speed = 'slow';
-      /* Music goes on the FINAL slow-mo length, looped to its end. */
-      withMusic(slow, rampOutputSeconds(clipSecs, slowmoModeOf(ev)), '🐢 Speed-ramp slow-mo ready.', true);
+      var songOk = hasMusic && r.peak > 0.01;
+      diagSet('livePeak', Math.max(recordedPeak, r.peak));
+      withMusic(r.blob, rampOutputSeconds(clipSecs, slowmoModeOf(ev)),
+        '🐢 Speed-ramp slow-mo ready.', hasMusic && !songOk);
     }).catch(function () {
       withMusic(blob, clipSecs, 'Slow-mo was not available on this device — saved at normal speed.', recordedPeak <= 0.01);
     });
@@ -5974,7 +6021,7 @@ function applyProcessedBlob(vidObj, blob, noteText) {
   }
   if (vidObj) flushQueue({ priorityId: vidObj.id, force: true }).catch(function () {});
 }
-function makeSlowMo(srcBlob, mode) {
+function makeSlowMo(srcBlob, mode, musicEv) {
   return new Promise(function (res, rej) {
     var src = srcBlob || state.lastBlob;
     if (!src) { rej(new Error('no clip')); return; }
@@ -6003,6 +6050,38 @@ function makeSlowMo(srcBlob, mode) {
       if (!cx || !c.captureStream) { finish(false); return; }
       cx.imageSmoothingQuality = 'high';
       var stream = c.captureStream(30);
+      /* v3.02: attach the song live, identical graph to the mux path
+         (src -> gain 0.5 -> MediaStreamDestination, analyser is a
+         parallel tap only). Any failure here leaves a video-only
+         slow-mo and the caller falls back to the old mux. */
+      var songSrc = null, songPeak = -1, peakTimer = null;
+      if (musicEv) {
+        try {
+          var buf = musicBufferFor(musicEv);
+          var ac = Music.ctx;
+          if (buf && ac && ac.state === 'running') {
+            var dest = ac.createMediaStreamDestination();
+            songSrc = ac.createBufferSource(); songSrc.buffer = buf; songSrc.loop = true;
+            var off = musicLeadOffset(buf);
+            songSrc.loopStart = off; songSrc.loopEnd = buf.duration;
+            var g = ac.createGain(); g.gain.value = 0.5;
+            var analyser = null;
+            try { analyser = ac.createAnalyser(); analyser.fftSize = 2048; } catch (e) {}
+            songSrc.connect(g); g.connect(dest);
+            if (analyser) { try { g.connect(analyser); } catch (e) {} }
+            var at = dest.stream.getAudioTracks()[0];
+            if (at) {
+              stream.addTrack(at); songPeak = 0;
+              peakTimer = setInterval(function () {
+                if (!analyser) return;
+                try { var a = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(a);
+                  for (var i = 0; i < a.length; i++) songPeak = Math.max(songPeak, Math.abs(a[i] - 128) / 128);
+                } catch (e) {}
+              }, 200);
+            } else songSrc = null;
+          }
+        } catch (e) { songSrc = null; songPeak = -1; }
+      }
       var mime = pickMime();
       var rec;
       try {
@@ -6011,9 +6090,11 @@ function makeSlowMo(srcBlob, mode) {
       var chunks = [];
       rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = function () {
+        if (peakTimer) clearInterval(peakTimer);
+        if (songSrc) { try { songSrc.stop(); } catch (e) {} }
         var total = 0; chunks.forEach(function (c) { total += c.size; });
         if (!total) { finish(false); return; } // empty re-encode — fall back to the original clip
-        finish(true, new Blob(chunks, { type: rec.mimeType || 'video/mp4' }));
+        finish(true, { blob: new Blob(chunks, { type: rec.mimeType || 'video/mp4' }), peak: songPeak });
       };
       var outDur = rampOutputSeconds(dur, mode);
       var t0 = null, iv = null, stopped = false, seeking = false, started = false;
@@ -6043,6 +6124,7 @@ function makeSlowMo(srcBlob, mode) {
         if (started) return; started = true;
         drawCurrent();
         try { rec.start(250); } catch (e) { finish(false); return; }
+        if (songSrc) { try { songSrc.start(0, musicLeadOffset(songSrc.buffer)); } catch (e) {} } /* song from second 0 */
         t0 = Date.now();
         iv = setInterval(tick, 33);
         setTimeout(function () { if (!done) stopRec(); }, (outDur + 30) * 1000); // safety net
@@ -6865,7 +6947,7 @@ function guestShowLoading(token, vid) {
   if (guestPoll.token === token && guestPoll.vid === vid && guestPoll.tick) { guestRenderLoading(); return; }
   guestStopLoading();
   guestPoll.token = token; guestPoll.vid = vid; guestPoll.started = Date.now();
-  guestPoll.delay = 5; guestPoll.left = 5;
+  guestPoll.delay = 2; guestPoll.left = 2; /* v3.02: first recheck in 2s, not 5s */
   $('#guest-grid').innerHTML = '';
   $('#guest-missing').classList.add('hidden');
   $('#guest-empty').classList.add('hidden');
@@ -6890,7 +6972,7 @@ async function guestCheckNow(manual) {
   guestRenderLoading();
   var token = guestPoll.token, vid = guestPoll.vid, ready = false;
   try {
-    var data = await fetchRemoteGallery(token);
+    var data = await fetchRemoteGallery(token, vid);
     if (data && data.event) {
       var list = data.videos || [];
       ready = vid ? list.some(function (item) { return item.id === vid; }) : list.length > 0;
@@ -6905,11 +6987,15 @@ async function guestCheckNow(manual) {
     handleDeepLink(); /* renders the video on this same page */
     return;
   }
-  guestPoll.delay = manual ? 5 : Math.min(15, guestPoll.delay + 5); /* 5s > 10s > 15s backoff */
+  guestPoll.delay = manual ? 2 : Math.min(12, guestPoll.delay * 2); /* v3.02: 2s > 4s > 8s > 12s (was 5>10>15) */
   guestPoll.left = guestPoll.delay;
   guestRenderLoading();
 }
 $('#btn-guest-refresh').addEventListener('click', function () { guestCheckNow(true); });
+/* v3.02: guest returns to the tab — check at once, do not wait out the countdown. */
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && guestPoll.token && guestPoll.tick) guestCheckNow(false);
+});
 function guestShowMissing(msg) {
   guestStopLoading();
   $('#guest-grid').innerHTML = '';
@@ -6935,7 +7021,12 @@ function guestCard(item, evName, instant) {
   var fname = 'bilz-' + (item.id || 'video') + '.' + ext;
   var readyFile = null, prepFailed = false;
   var dlBtn = card.querySelector('.dl');
-  dlBtn.textContent = 'Preparing…';
+  /* v3.02: on a weak/save-data connection, do not auto-download the
+     whole file for Save while it is still streaming — that second
+     download is what makes playback stutter. Tap Save to start it. */
+  var _conn = navigator.connection || {};
+  var weakNet = !!(_conn.saveData || _conn.effectiveType === 'slow-2g' || _conn.effectiveType === '2g');
+  dlBtn.textContent = weakNet ? '⬇ Save to Photos' : 'Preparing…';
   /* Clean mime only: stored type can carry ;codecs=… which iOS
      canShare rejects, silently killing Save. */
   var cleanMime = photo ? 'image/jpeg' : (ext === 'webm' ? 'video/webm' : 'video/mp4');
@@ -6972,12 +7063,16 @@ function guestCard(item, evName, instant) {
     });
   }
   if (instant) {
-    /* v2.89: don't let the Save-file download fight the video stream —
-       prep only after playback is rolling (or 4s fallback). */
+    /* v2.89/v3.02: don't let the Save-file download fight the video
+       stream — prep only once enough is buffered to play through
+       (canplaythrough / ended), 15s fallback, never on weakNet. */
     var prepQueued = false;
-    function queuePrep() { if (prepQueued) return; prepQueued = true; setTimeout(startPrep, 600); }
-    if (gv) { gv.addEventListener('canplay', queuePrep, { once: true }); setTimeout(queuePrep, 4000); }
-    else queuePrep();
+    function queuePrep() { if (prepQueued || weakNet) return; prepQueued = true; setTimeout(startPrep, 600); }
+    if (gv) {
+      gv.addEventListener('canplaythrough', queuePrep, { once: true });
+      gv.addEventListener('ended', queuePrep, { once: true });
+      setTimeout(queuePrep, 15000);
+    } else queuePrep();
   } else if ('IntersectionObserver' in window) {
     var gio = new IntersectionObserver(function (en) {
       if (en[0].isIntersecting) { gio.disconnect(); startPrep(); }
@@ -7021,7 +7116,7 @@ async function handleDeepLink() {
   if (token) {
     var data = null;
     try {
-      data = await fetchRemoteGallery(token);
+      data = await fetchRemoteGallery(token, vid);
     } catch (e) { hostedErr = 'net'; }
     if (data && data.event) {
       $('#guest-title').textContent = data.event.name;

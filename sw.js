@@ -5,7 +5,7 @@
    one never got picked up. Other assets stay cache-first for offline use.
    If the network is down, the cached shell is still served, so the booth
    keeps working offline at events. */
-var CACHE = 'bilz-booth-v113';
+var CACHE = 'bilz-booth-v114';
 var ASSETS = [
   './', 'index.html', 'manifest.json', 'qr.js', 'sw.js',
   'logo.png', 'bilz-logo-hq.jpg', 'icon-192.png', 'icon-512.png',
@@ -41,6 +41,28 @@ self.addEventListener('fetch', function (e) {
   // App shell: network first, so a reload after a deploy picks up the new
   // version; fall back to the cached shell when offline.
   if (isAppShell(e.request)) {
+    /* v3.02: guest QR links (?g=) serve the cached shell instantly and
+       refresh it in the background — a rescan/refresh on weak venue
+       Wi-Fi must not wait for the whole page to download again. Video
+       data is still fetched live (/api/ bypass above). The operator
+       app stays network-first so deploys land immediately. */
+    var reqUrl = new URL(e.request.url);
+    if (e.request.mode === 'navigate' && reqUrl.searchParams.has('g')) {
+      e.respondWith(
+        caches.match('index.html').then(function (hit) {
+          var net = fetch(e.request).then(function (res) {
+            if (res && res.ok) {
+              var copy = res.clone();
+              caches.open(CACHE).then(function (c) { c.put('index.html', copy); });
+            }
+            return res;
+          });
+          if (hit) { net.catch(function () {}); return hit; }
+          return net;
+        }).catch(function () { return caches.match('index.html'); })
+      );
+      return;
+    }
     e.respondWith(
       fetch(e.request).then(function (res) {
         if (res && res.ok) {
