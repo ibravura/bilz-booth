@@ -2509,10 +2509,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.98</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.99</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.98 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.99 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -3980,13 +3980,30 @@ function buildAudioTrack() {
     var offset = musicLeadOffset(buf);
     src.loopStart = offset; src.loopEnd = buf.duration;
     var g = ac.createGain(); g.gain.value = 0.85;
-    src.connect(g); g.connect(dest);
+    var analyser = null;
+    try { analyser = ac.createAnalyser(); analyser.fftSize = 2048; } catch (e) {}
+    src.connect(g);
+    if (analyser) { g.connect(analyser); analyser.connect(dest); } else g.connect(dest);
+    /* v2.99 iOS: a MediaStreamDestination-only graph can render silence
+       on Safari. Pull it through a zero-gain path to the real destination
+       so the graph is rendered, without playing the song aloud. */
+    try { var pull = ac.createGain(); pull.gain.value = 0; g.connect(pull); pull.connect(ac.destination); } catch (e) {}
     Music._src = src;
     var track = dest.stream.getAudioTracks()[0] || null;
     if (!track) return null;
     var started = false;
     return {
       track: track,
+      level: function () {
+        if (!analyser) return -1;
+        try {
+          var a = new Uint8Array(analyser.fftSize);
+          analyser.getByteTimeDomainData(a);
+          var peak = 0;
+          for (var i = 0; i < a.length; i++) peak = Math.max(peak, Math.abs(a[i] - 128) / 128);
+          return peak;
+        } catch (e) { return -1; }
+      },
       start: function () {
         if (started) return; started = true;
         try { src.start(0, offset); } catch (e) {}
@@ -5544,6 +5561,8 @@ async function startRecording() {
     toast('Could not start recording');
   }
   state._rec = rec;
+  state._audioPeak = audio ? 0 : -1;
+  state._audioTimer = audio ? setInterval(function () { try { state._audioPeak = Math.max(state._audioPeak || 0, audio.level()); } catch (e) {} }, 200) : null;
 }
 /* v2.0 — play the finish-screen preview WITH sound. The video element
    used to be muted, so the owner heard nothing even when the file had
@@ -5568,6 +5587,8 @@ $('#previewVideo').addEventListener('click', function () {
 });
 async function finishRecording(blob) {
   state.recording = false;
+  if (state._audioTimer) { clearInterval(state._audioTimer); state._audioTimer = null; }
+  var recordedPeak = (typeof state._audioPeak === 'number') ? state._audioPeak : -1;
   Music.stopSrc();
   clearInterval(state.recTimer);
   $('#recBadge').classList.remove('show');
@@ -5648,10 +5669,13 @@ async function finishRecording(blob) {
       /* Music goes on the FINAL slow-mo length, looped to its end. */
       withMusic(slow, rampOutputSeconds(clipSecs, slowmoModeOf(ev)), '🐢 Speed-ramp slow-mo ready.', true);
     }).catch(function () {
-      withMusic(blob, clipSecs, 'Slow-mo was not available on this device — saved at normal speed.');
+      withMusic(blob, clipSecs, 'Slow-mo was not available on this device — saved at normal speed.', recordedPeak <= 0.01);
     });
   } else if (hasMusic) {
-    withMusic(blob, clipSecs, '');
+    /* v2.99: only trust the live mix if real level was seen. Silent or
+       missing live audio goes through the post-record mux / tap retry
+       instead of being labelled Song added. */
+    withMusic(blob, clipSecs, '', recordedPeak <= 0.01);
   }
 }
 
@@ -5818,7 +5842,17 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
           var offset = musicLeadOffset(buf);
           src.loopStart = offset; src.loopEnd = buf.duration;
           var g = ac.createGain(); g.gain.value = 0.85;
-          src.connect(g); g.connect(dest);
+          var analyser = null;
+          try { analyser = ac.createAnalyser(); analyser.fftSize = 2048; } catch (e) {}
+          src.connect(g);
+          if (analyser) { g.connect(analyser); analyser.connect(dest); } else g.connect(dest);
+          try { var pull = ac.createGain(); pull.gain.value = 0; g.connect(pull); pull.connect(ac.destination); } catch (e) {}
+          var peak = 0, peakTimer = setInterval(function () {
+            if (!analyser) return;
+            try { var a = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(a);
+              for (var i = 0; i < a.length; i++) peak = Math.max(peak, Math.abs(a[i] - 128) / 128);
+            } catch (e) {}
+          }, 200);
           var at = dest.stream.getAudioTracks()[0];
           if (!at) { finish(null); return; }
           stream.addTrack(at);
@@ -5830,8 +5864,10 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
         var chunks = [];
         rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
         rec.onstop = function () {
+          clearInterval(peakTimer);
           var total = 0; chunks.forEach(function (ch) { total += ch.size; });
-          finish(total ? new Blob(chunks, { type: rec.mimeType || 'video/mp4' }) : null);
+          /* v2.99: a silent track is failure, not success. */
+          finish(total && peak > 0.01 ? new Blob(chunks, { type: rec.mimeType || 'video/mp4' }) : null);
         };
         function draw() {
           var vw = v.videoWidth, vh = v.videoHeight;
@@ -7058,6 +7094,15 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
     /* v2.0: ask the browser to check for a new service worker on every
        load, so a deploy is picked up without waiting for the next visit. */
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      /* v2.99: a deploy must not leave the phone running the old page.
+         Reload once when a NEW worker takes over (not first install,
+         not mid-recording). */
+      if (!hadController || state.recording || sessionStorage.getItem('bilzSwReloaded')) return;
+      sessionStorage.setItem('bilzSwReloaded', '1');
+      location.reload();
+    });
     navigator.serviceWorker.register('sw.js').then(function (reg) {
       try { reg.update(); } catch (e) {}
     }).catch(function () {});
