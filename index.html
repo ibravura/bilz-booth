@@ -43,6 +43,9 @@
   .vidmodal .prow.icons .sharebtn svg{width:30px;height:30px;flex:none}
   .vidmodal .prow.icons .sharebtn.dl,.vidmodal .prow.icons .sharebtn.copy{background:#fff;color:var(--navy)}
 
+  /* v3.00 song diagnostic — plain text Billy can screenshot */
+  #songDiag{display:block!important;width:100%;max-width:520px;margin:4px auto 0;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font:600 10px/1.4 ui-monospace,Menlo,monospace;text-align:left;white-space:pre-wrap;word-break:break-word;flex:none}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{flex:1 1 auto;min-height:0}
 </style>
 <style>
   :root{
@@ -2161,6 +2164,9 @@
     #scr-share .sharepop .sharebtn{width:54px;height:54px;min-width:54px}
     #scr-share .sharepop .sharebtn svg{width:25px;height:25px}
   }
+  /* v3.00 diagnostic layout: preview shrinks, QR/Next never overlapped */
+  #scr-share .sharepreview{min-height:0!important}
+  #scr-share .sharepreview video,#scr-share .sharepreview img{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:calc(100% - 146px)!important}
 </style>
 </head>
 <body>
@@ -2509,10 +2515,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.99</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.00</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.99 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v3.00 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2574,6 +2580,7 @@
         <video id="previewVideo" playsinline loop autoplay></video>
         <img id="shareImg" class="hidden" alt="Your photo strip">
         <div class="speednote" id="speedNote"></div>
+        <div id="songDiag">Song check: record a clip</div>
         <button id="btn-add-song" class="hidden" type="button" style="margin:6px auto;padding:10px 18px;border:0;border-radius:999px;background:#00c86f;color:#fff;font-weight:800;font-size:15px">🎵 Tap to add song</button>
       </div>
       <div class="sharebottom">
@@ -3461,6 +3468,7 @@ var CustomMusic = {
     var g = ac.createGain(); g.gain.value = 0.8;
     src.connect(g); g.connect(ac.destination);
     src.start();
+    try { diagSet('preview', 'PLAYED OK (' + ac.state + ')'); diagSet('filePeak', bufferPeak(buf)); var r0 = CustomMusic.cache[id]; if (r0) diagSet('file', Math.round((r0.blob ? r0.blob.size : r0.size || 0)/1024) + ' KB ' + ((r0.blob && r0.blob.type) || 'no-type') + ' in IndexedDB'); } catch (e) {}
     this._pv = src; this._pvId = id;
     var self = this;
     src.onended = function () { if (self._pvId === id) { self._pv = null; self._pvId = null; renderMusicList(); } };
@@ -3522,7 +3530,7 @@ function renderMusicList() {
       '<button class="mini go" data-a="play">' + (playing ? '⏸ Stop' : '▶ Play') + '</button>' +
       '<button class="mini danger" data-a="del">Delete</button>';
     row.querySelector('[data-a="play"]').addEventListener('click', function () {
-      CustomMusic.playPreview(id).catch(function () { toast('Could not play that track'); });
+      CustomMusic.playPreview(id).catch(function (e) { try { diagSet('preview', 'FAILED: ' + (e && e.message || e)); } catch (x) {} toast('Could not play that track'); });
     });
     row.querySelector('[data-a="del"]').addEventListener('click', function () { deleteTrack(id); });
     box.appendChild(row);
@@ -3956,6 +3964,38 @@ function musicLeadOffset(buf) {
   if (_musicLeadCache) _musicLeadCache.set(buf, offset);
   return offset;
 }
+/* v3.00 — song diagnostic. Every recording fills this in; the Saved
+   screen shows it as plain text so one screenshot tells us exactly
+   where the song died: no song picked, song file silent, context
+   suspended, live level zero, recorder dropped the track, or mux. */
+var songDiag = {};
+function diagSet(k, v) { songDiag[k] = v; renderSongDiag(); }
+function bufferPeak(buf) {
+  if (!buf) return -1;
+  try {
+    var peak = 0;
+    for (var ch = 0; ch < buf.numberOfChannels; ch++) {
+      var d = buf.getChannelData(ch);
+      for (var i = 0; i < d.length; i += 32) { var a = Math.abs(d[i]); if (a > peak) peak = a; }
+    }
+    return peak;
+  } catch (e) { return -1; }
+}
+function fmtPeak(v) { return (typeof v === 'number' && v >= 0) ? v.toFixed(3) : 'n/a'; }
+function renderSongDiag() {
+  var el = document.getElementById('songDiag'); if (!el) return;
+  var d = songDiag;
+  el.textContent =
+    'SONG CHECK v3.00\n' +
+    'Song: ' + (d.song || '?') + ' | peak ' + fmtPeak(d.filePeak) + ' | ' + (d.songDur || '?') + '\n' +
+    'File: ' + (d.file || '?') + ' | setup preview: ' + (d.preview || 'not tested') + '\n' +
+    'Audio: ' + (d.ctxStart || '?') + ' -> ' + (d.ctxEnd || '?') + ' | live peak ' + fmtPeak(d.livePeak) + '\n' +
+    'Rec: ' + (d.mime || '?') + ' | audio tracks ' + (d.audioTracks == null ? '?' : d.audioTracks) +
+      ' | slow-mo ' + (d.slowmo || '?') + '\n' +
+    'Mux: ' + (d.mux || 'not needed') + '\n' +
+    'Final: ' + (d.final || 'waiting') + (d.finalSize ? ' | ' + d.finalSize : '') +
+      (d.finalMarker ? ' | audio track in file: ' + d.finalMarker : '');
+}
 function preloadEventMusic() {
   var ev = state.activeEvent;
   if (ev && ev.music && ev.music.indexOf('track:') === 0 &&
@@ -3971,7 +4011,13 @@ function buildAudioTrack() {
   if (music === 'file') buf = Music.fileBuffer;
   else if (music && music.indexOf('track:') === 0) buf = CustomMusic.buffers[music.slice(6)];
   // Any other value (e.g. a legacy built-in loop name) plays no music.
-  if (!buf) return null; // no song — silent clip
+  var ev0 = state.activeEvent;
+  diagSet('song', ev0 ? (musicLabel(ev0.music, ev0.musicFileName) + ' [' + (ev0.music || 'none') + ']') : 'no event');
+  diagSet('filePeak', buf ? bufferPeak(buf) : -1);
+  diagSet('songDur', buf ? (buf.duration.toFixed(1) + 's decoded') : 'NOT loaded');
+  var row0 = (music && music.indexOf('track:') === 0) ? CustomMusic.cache[music.slice(6)] : null;
+  diagSet('file', row0 ? ((row0.blob ? Math.round(row0.blob.size/1024) + ' KB ' + (row0.blob.type || 'no-type') : 'NO BLOB in storage') + ' in IndexedDB') : (music === 'none' || !music ? 'none picked for this event' : 'track row MISSING on this phone'));
+  if (!buf) { diagSet('mux', 'no song buffer at record time'); return null; }
   var ac = Music.ac();
   if (!ac) return null;
   try {
@@ -3979,15 +4025,13 @@ function buildAudioTrack() {
     var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
     var offset = musicLeadOffset(buf);
     src.loopStart = offset; src.loopEnd = buf.duration;
-    var g = ac.createGain(); g.gain.value = 0.85;
+    /* v3.00: exact v2.95 working graph src -> gain(0.5) -> dest.
+       Analyser is a parallel tap only (not in series, no zero-gain pull). */
+    var g = ac.createGain(); g.gain.value = 0.5;
     var analyser = null;
     try { analyser = ac.createAnalyser(); analyser.fftSize = 2048; } catch (e) {}
-    src.connect(g);
-    if (analyser) { g.connect(analyser); analyser.connect(dest); } else g.connect(dest);
-    /* v2.99 iOS: a MediaStreamDestination-only graph can render silence
-       on Safari. Pull it through a zero-gain path to the real destination
-       so the graph is rendered, without playing the song aloud. */
-    try { var pull = ac.createGain(); pull.gain.value = 0; g.connect(pull); pull.connect(ac.destination); } catch (e) {}
+    src.connect(g); g.connect(dest);
+    if (analyser) { try { g.connect(analyser); } catch (e) {} }
     Music._src = src;
     var track = dest.stream.getAudioTracks()[0] || null;
     if (!track) return null;
@@ -5011,8 +5055,9 @@ $('#trackFile').addEventListener('change', async function () {
     state.music = 'track:' + id;
     updateMusicNote();
     renderMusicList(); renderMusicSeg();
-    toast('Track saved ✓ — selected for this event');
-  } catch (e) { toast('Could not read that audio file'); }
+    try { diagSet('song', name + ' [track:' + id + ']'); diagSet('file', Math.round(f.size/1024) + ' KB ' + (f.type || 'no-type') + ' saved IndexedDB'); diagSet('filePeak', bufferPeak(buf)); diagSet('songDur', buf.duration.toFixed(1) + 's decoded'); diagSet('preview', 'uploaded, tap ▶ in Saved tracks'); } catch (e) {}
+    toast('Track saved ✓ — selected, now Save event');
+  } catch (e) { try { diagSet('preview', 'UPLOAD FAILED: ' + (e && e.message || e)); diagSet('file', Math.round(f.size/1024) + ' KB ' + (f.type || 'no-type')); } catch (x) {} toast('Could not read that audio file'); }
 });
 /* Fill the event form from an event object (edit). */
 function applyEventToForm(ev) {
@@ -5509,7 +5554,9 @@ async function startRecording() {
   }
   var dur = clipSeconds() * 1000;
   var stream;
+  var _prevPreview = songDiag.preview; songDiag = {}; if (_prevPreview) songDiag.preview = _prevPreview; diagSet('slowmo', slowmoModeOf(ev)); diagSet('final', 'recording');
   var audio = buildAudioTrack(); // v2.33 — track in stream now, source starts with recorder
+  diagSet('ctxStart', Music.ctx ? Music.ctx.state : 'none');
   if (state.overlayBaked) {
     stream = stageCanvas.captureStream(30);
   } else {
@@ -5519,11 +5566,15 @@ async function startRecording() {
     stream = new MediaStream(vt ? [vt] : []);
   }
   if (audio && audio.track) stream.addTrack(audio.track);
+  diagSet('audioTracks', stream.getAudioTracks().length +
+    (audio && audio.track ? ' (enabled ' + audio.track.enabled + ', muted ' + audio.track.muted + ', ' + audio.track.readyState + ')' : ' (NO song track)'));
   var mime = pickMime();
+  diagSet('mime', mime || 'browser default');
   var rec;
   try {
     rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 });
-  } catch (e) { Music.stopSrc(); toast('Recording is not supported on this device'); return; }
+    diagSet('mime', rec.mimeType || mime || 'browser default');
+  } catch (e) { diagSet('final', 'recorder failed: ' + e.message); Music.stopSrc(); toast('Recording is not supported on this device'); return; }
   var chunks = [];
   rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
   /* v2.68 watchdog: if the timer is throttled (low power / background)
@@ -5589,6 +5640,8 @@ async function finishRecording(blob) {
   state.recording = false;
   if (state._audioTimer) { clearInterval(state._audioTimer); state._audioTimer = null; }
   var recordedPeak = (typeof state._audioPeak === 'number') ? state._audioPeak : -1;
+  diagSet('livePeak', recordedPeak);
+  diagSet('ctxEnd', Music.ctx ? Music.ctx.state : 'none');
   Music.stopSrc();
   clearInterval(state.recTimer);
   $('#recBadge').classList.remove('show');
@@ -5631,14 +5684,15 @@ async function finishRecording(blob) {
   var clipSecs = clipSeconds();
   function withMusic(finalBlob, seconds, noteReady, needsMux) {
     wireAddSongButton(); showAddSongButton(false); _pendingSong = null;
-    if (!hasMusic) { applyProcessedBlob(vidObj, finalBlob, noteReady); return; }
+    if (!hasMusic) { diagSet('mux', 'not needed — event has NO song picked'); applyProcessedBlob(vidObj, finalBlob, noteReady); return; }
     /* v2.98 RESTORE old working path: at normal speed the song was mixed
        LIVE into the recorder (buildAudioTrack), exactly as before v2.96.
        Do NOT re-encode that clip — the iPhone canvas re-encode is what
        produced silent guest videos, and a track-marker scan cannot tell
        a silent track from a sounding one. Only slow-mo (video-only
        re-encode) needs the song muxed on afterwards. */
-    if (!needsMux) { applyProcessedBlob(vidObj, finalBlob, '🎵 Song added ✓'); return; }
+    if (!needsMux) { diagSet('mux', 'not needed — live song level OK'); applyProcessedBlob(vidObj, finalBlob, '🎵 Song added ✓'); return; }
+    diagSet('mux', 'running (live peak ' + fmtPeak(recordedPeak) + ')');
     if (state.lastVideo === vidObj && $('#scr-share').classList.contains('active')) {
       $('#speedNote').textContent = '🎵 Adding your song…';
     }
@@ -5646,9 +5700,11 @@ async function finishRecording(blob) {
       var withSong = null;
       try { withSong = await addMusicAfterRecording(finalBlob, ev, seconds); } catch (e) {}
       if (withSong && await blobHasAudioTrack(withSong)) {
+        diagSet('mux', 'done (' + (songDiag.mux || '') + ')');
         applyProcessedBlob(vidObj, withSong, '🎵 Song added ✓');
         return;
       }
+      diagSet('mux', 'FAILED — tap button shown');
       /* Mux failed / came out silent (usually iOS suspended audio with
          no gesture): hold upload, show a tap button — that tap unlocks
          audio and retries. Visible status, never a silent upload. */
@@ -5793,7 +5849,7 @@ function wireAddSongButton() {
     var out = null;
     try { out = await addMusicAfterRecording(job.blob, job.ev, job.seconds); } catch (e) {}
     if (out && await blobHasAudioTrack(out)) {
-      applyProcessedBlob(job.vidObj, out, '🎵 Song added ✓');
+      diagSet('mux', 'tap retry done (' + (songDiag.mux || '') + ')'); applyProcessedBlob(job.vidObj, out, '🎵 Song added ✓');
     } else {
       /* Visible failure, never silent: keep best clip, release upload. */
       applyProcessedBlob(job.vidObj, job.blob, '⚠️ Song could not be added on this phone — video saved without it. Tap the video for sound check.');
@@ -5805,14 +5861,16 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
   return new Promise(function (resolve) {
     (async function () {
       var buf = await ensureMusicBuffer(ev);
-      if (!buf || !srcBlob) { resolve(null); return; }
+      if (!buf || !srcBlob) { diagSet('mux', 'failed: song buffer not loaded'); resolve(null); return; }
+      diagSet('filePeak', bufferPeak(buf));
       var ac = Music.ac();
-      if (!ac) { resolve(null); return; }
+      if (!ac) { diagSet('mux', 'failed: no AudioContext'); resolve(null); return; }
       try {
         if (ac.state !== 'running') await Promise.race([ac.resume(),
           new Promise(function (r) { setTimeout(r, 1500); })]);
       } catch (e) {}
-      if (ac.state !== 'running') { resolve(null); return; } /* never bake silence */
+      diagSet('ctxEnd', ac.state);
+      if (ac.state !== 'running') { diagSet('mux', 'failed: audio ' + ac.state + ' (needs tap)'); resolve(null); return; }
       var v = document.createElement('video');
       v.muted = true; v.playsInline = true; v.preload = 'auto';
       v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;';
@@ -5841,12 +5899,11 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
           src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
           var offset = musicLeadOffset(buf);
           src.loopStart = offset; src.loopEnd = buf.duration;
-          var g = ac.createGain(); g.gain.value = 0.85;
+          var g = ac.createGain(); g.gain.value = 0.5;
           var analyser = null;
           try { analyser = ac.createAnalyser(); analyser.fftSize = 2048; } catch (e) {}
-          src.connect(g);
-          if (analyser) { g.connect(analyser); analyser.connect(dest); } else g.connect(dest);
-          try { var pull = ac.createGain(); pull.gain.value = 0; g.connect(pull); pull.connect(ac.destination); } catch (e) {}
+          src.connect(g); g.connect(dest);
+          if (analyser) { try { g.connect(analyser); } catch (e) {} }
           var peak = 0, peakTimer = setInterval(function () {
             if (!analyser) return;
             try { var a = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(a);
@@ -5867,6 +5924,7 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
           clearInterval(peakTimer);
           var total = 0; chunks.forEach(function (ch) { total += ch.size; });
           /* v2.99: a silent track is failure, not success. */
+          diagSet('mux', 'peak ' + peak.toFixed(3) + ', mime ' + (rec.mimeType || '?') + ', ' + total + ' bytes' + (peak > 0.01 ? '' : ' — SILENT, rejected'));
           finish(total && peak > 0.01 ? new Blob(chunks, { type: rec.mimeType || 'video/mp4' }) : null);
         };
         function draw() {
@@ -5894,7 +5952,7 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
         setTimeout(stopAll, dur * 1000 + 250);
         setTimeout(function () { if (!done) stopAll(); }, dur * 1000 + 15000); /* safety */
       };
-      v.onerror = function () { finish(null); };
+      v.onerror = function () { diagSet('mux', 'failed: video would not load for mux'); finish(null); };
       setTimeout(function () { if (!done && !v.videoWidth) finish(null); }, 8000);
     })().catch(function () { resolve(null); });
   });
@@ -5902,6 +5960,9 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
 /* v2.96: swap in a processed (slow-mo and/or music) blob, release the
    held upload, and refresh the Saved preview if still on it. */
 function applyProcessedBlob(vidObj, blob, noteText) {
+  diagSet('final', (blob.type || 'video') + ' ' + Math.round(blob.size / 1024) + ' KB');
+  blobHasAudioTrack(blob).then(function (has) { diagSet('finalMarker', has ? 'YES' : 'NO'); }).catch(function () {});
+  renderSongDiag();
   if (vidObj) {
     delete musicPendingIds[vidObj.id];
     if (!vidObj.uploaded) {
@@ -7099,8 +7160,12 @@ if ('serviceWorker' in navigator) {
       /* v2.99: a deploy must not leave the phone running the old page.
          Reload once when a NEW worker takes over (not first install,
          not mid-recording). */
-      if (!hadController || state.recording || sessionStorage.getItem('bilzSwReloaded')) return;
-      sessionStorage.setItem('bilzSwReloaded', '1');
+      /* v3.00: old once-per-session flag meant a second deploy in the
+         same session (v2.98 then v2.99) never reloaded — phone kept
+         running the old page. Throttle to 15s instead. */
+      var last = +(sessionStorage.getItem('bilzSwReloadedAt') || 0);
+      if (!hadController || state.recording || Date.now() - last < 15000) return;
+      sessionStorage.setItem('bilzSwReloadedAt', String(Date.now()));
       location.reload();
     });
     navigator.serviceWorker.register('sw.js').then(function (reg) {
