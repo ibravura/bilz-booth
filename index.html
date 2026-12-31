@@ -2509,10 +2509,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.96</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v2.97</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v2.96 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v2.97 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2574,6 +2574,7 @@
         <video id="previewVideo" playsinline loop autoplay></video>
         <img id="shareImg" class="hidden" alt="Your photo strip">
         <div class="speednote" id="speedNote"></div>
+        <button id="btn-add-song" class="hidden" type="button" style="margin:6px auto;padding:10px 18px;border:0;border-radius:999px;background:#00c86f;color:#fff;font-weight:800;font-size:15px">🎵 Tap to add song</button>
       </div>
       <div class="sharebottom">
         <div class="qrcap">Scan to save or follow</div>
@@ -3888,10 +3889,25 @@ var Music = {
   warm: function () {
     allowSoundInSilentMode();
     var ac = this.ac();
-    if (ac && ac.state === 'suspended') {
+    if (ac) {
+      /* v2.97 iOS: resume() alone outside/after a gesture often leaves the
+         context 'suspended'/'interrupted'. Starting a 1-sample silent
+         buffer INSIDE the tap is the unlock iOS actually honours. */
       try { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      try {
+        var b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource();
+        src.buffer = b; src.connect(ac.destination); src.start(0);
+      } catch (e) {}
     }
     return ac;
+  },
+  unlock: async function () {
+    this.warm();
+    var ac = this.ctx;
+    if (ac && ac.state !== 'running') {
+      try { await Promise.race([ac.resume(), new Promise(function (r) { setTimeout(r, 1500); })]); } catch (e) {}
+    }
+    return !!(ac && ac.state === 'running');
   },
   stopSrc: function () { if (this._src) { try { this._src.stop(); } catch (e) {} this._src = null; } }
 };
@@ -3909,6 +3925,12 @@ function allowSoundInSilentMode() {
 /* Re-assert on every playback start (preview, gallery video, track
    preview): cheap, and it covers videos built later as HTML strings. */
 document.addEventListener('play', function () { allowSoundInSilentMode(); }, true);
+/* v2.97: any tap re-unlocks audio if iOS interrupted it (camera start,
+   silent switch, backgrounding) — the post-record song mux needs a
+   running context and it runs with no gesture of its own. */
+document.addEventListener('pointerdown', function () {
+  if (Music.ctx && Music.ctx.state !== 'running') Music.warm();
+}, true);
 /* v2.33 — music from second 0. A test clip had 10.5s of exact silence
    before the song: the source started before the recorder, and/or the
    MP3 itself opens with a silent intro. Fixes: preload during the
@@ -3957,7 +3979,7 @@ function buildAudioTrack() {
     var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
     var offset = musicLeadOffset(buf);
     src.loopStart = offset; src.loopEnd = buf.duration;
-    var g = ac.createGain(); g.gain.value = 0.5;
+    var g = ac.createGain(); g.gain.value = 0.85;
     src.connect(g); g.connect(dest);
     Music._src = src;
     var track = dest.stream.getAudioTracks()[0] || null;
@@ -5587,15 +5609,36 @@ async function finishRecording(blob) {
   $('#speedNote').textContent = '';
   var clipSecs = clipSeconds();
   function withMusic(finalBlob, seconds, noteReady) {
+    wireAddSongButton(); showAddSongButton(false); _pendingSong = null;
     if (!hasMusic) { applyProcessedBlob(vidObj, finalBlob, noteReady); return; }
     if (state.lastVideo === vidObj && $('#scr-share').classList.contains('active')) {
       $('#speedNote').textContent = '🎵 Adding your song…';
     }
-    addMusicAfterRecording(finalBlob, ev, seconds).then(function (withSong) {
-      /* Song from 0, looped to the end. Failure keeps the original clip. */
-      applyProcessedBlob(vidObj, withSong || finalBlob,
-        withSong ? '🎵 Song added ✓' : noteReady);
-    }).catch(function () { applyProcessedBlob(vidObj, finalBlob, noteReady); });
+    (async function () {
+      /* v2.97: if the clip already carries the live song track (normal
+         speed, no slow-mo re-encode), KEEP it — re-encoding on iPhone
+         is what dropped the sound. Only mux when audio is missing. */
+      if (await blobHasAudioTrack(finalBlob)) {
+        applyProcessedBlob(vidObj, finalBlob, '🎵 Song added ✓');
+        return;
+      }
+      var withSong = null;
+      try { withSong = await addMusicAfterRecording(finalBlob, ev, seconds); } catch (e) {}
+      if (withSong && await blobHasAudioTrack(withSong)) {
+        applyProcessedBlob(vidObj, withSong, '🎵 Song added ✓');
+        return;
+      }
+      /* Mux failed / came out silent (usually iOS suspended audio with
+         no gesture): hold upload, show a tap button — that tap unlocks
+         audio and retries. Visible status, never a silent upload. */
+      _pendingSong = { vidObj: vidObj, blob: finalBlob, ev: ev, seconds: seconds, noteReady: noteReady };
+      if (state.lastVideo === vidObj && $('#scr-share').classList.contains('active')) {
+        $('#speedNote').textContent = '🎵 Song needs one tap to add:';
+        showAddSongButton(true);
+      } else {
+        applyProcessedBlob(vidObj, finalBlob, '⚠️ Song could not be added — video saved without it.');
+      }
+    })();
   }
   if (ev && ev.slowmo && ev.clip === 'video') {
     $('#speedNote').textContent = '🐢 Making your slow-mo in the background…';
@@ -5689,6 +5732,51 @@ async function ensureMusicBuffer(ev) {
   }
   return null;
 }
+/* v2.97 — verify a finished file really carries an audio track before
+   it replaces the original or uploads. v2.96 re-encoded every clip and
+   swapped in the result unchecked: on iPhone the canvas re-encode can
+   drop the WebAudio track, replacing a good clip with a silent one.
+   Scan container bytes for the audio codec markers (mp4: mp4a/soun,
+   webm: A_OPUS/A_VORBIS). */
+async function blobHasAudioTrack(blob) {
+  if (!blob || !blob.size) return false;
+  try {
+    var buf = new Uint8Array(await blob.arrayBuffer());
+    var marks = ['mp4a', 'soun', 'A_OPUS', 'A_VORBIS'];
+    for (var m = 0; m < marks.length; m++) {
+      var pat = marks[m], ok = true;
+      outer: for (var i = 0; i + pat.length <= buf.length; i++) {
+        for (var j = 0; j < pat.length; j++) if (buf[i + j] !== pat.charCodeAt(j)) continue outer;
+        return true;
+      }
+    }
+  } catch (e) {}
+  return false;
+}
+var _pendingSong = null; /* {vidObj, blob, ev, seconds, noteReady} awaiting a tap */
+function showAddSongButton(show) {
+  var b = $('#btn-add-song'); if (b) b.classList.toggle('hidden', !show);
+}
+document.addEventListener('DOMContentLoaded', function () {});
+function wireAddSongButton() {
+  var b = $('#btn-add-song');
+  if (!b || b._wired) return; b._wired = true;
+  b.addEventListener('click', async function () {
+    var job = _pendingSong; if (!job) { showAddSongButton(false); return; }
+    _pendingSong = null; showAddSongButton(false);
+    $('#speedNote').textContent = '🎵 Adding your song…';
+    await Music.unlock(); /* this tap is the iOS gesture */
+    var out = null;
+    try { out = await addMusicAfterRecording(job.blob, job.ev, job.seconds); } catch (e) {}
+    if (out && await blobHasAudioTrack(out)) {
+      applyProcessedBlob(job.vidObj, out, '🎵 Song added ✓');
+    } else {
+      /* Visible failure, never silent: keep best clip, release upload. */
+      applyProcessedBlob(job.vidObj, job.blob, '⚠️ Song could not be added on this phone — video saved without it. Tap the video for sound check.');
+      toast('Song could not be added');
+    }
+  });
+}
 function addMusicAfterRecording(srcBlob, ev, seconds) {
   return new Promise(function (resolve) {
     (async function () {
@@ -5729,7 +5817,7 @@ function addMusicAfterRecording(srcBlob, ev, seconds) {
           src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
           var offset = musicLeadOffset(buf);
           src.loopStart = offset; src.loopEnd = buf.duration;
-          var g = ac.createGain(); g.gain.value = 0.5;
+          var g = ac.createGain(); g.gain.value = 0.85;
           src.connect(g); g.connect(dest);
           var at = dest.stream.getAudioTracks()[0];
           if (!at) { finish(null); return; }
@@ -6328,6 +6416,16 @@ async function downloadVideo(a, b, opts) {
 /* Next guest: back to the SAME running event, camera loop restarted (see note
    on Next guest) so the stage is live and ready to record again. */
 $('#btn-next-guest').addEventListener('click', function () {
+  /* v2.97: this tap is a gesture — if a song mux is waiting on iOS audio
+     unlock, retry it in the background so upload is never stranded. */
+  if (_pendingSong) {
+    var job = _pendingSong; _pendingSong = null; showAddSongButton(false);
+    Music.unlock().then(function () { return addMusicAfterRecording(job.blob, job.ev, job.seconds); })
+      .then(async function (out) {
+        if (out && await blobHasAudioTrack(out)) applyProcessedBlob(job.vidObj, out, '');
+        else applyProcessedBlob(job.vidObj, job.blob, '');
+      }).catch(function () { applyProcessedBlob(job.vidObj, job.blob, ''); });
+  }
   state.lastBlob = null; state.lastVideo = null;
   startCaptureScreen();
 });
