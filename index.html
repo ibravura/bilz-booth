@@ -2165,7 +2165,7 @@
     #scr-share .sharepop .sharebtn{width:54px;height:54px;min-width:54px}
     #scr-share .sharepop .sharebtn svg{width:25px;height:25px}
   }
-  /* v3.07 guest full video, TJ mockup: height controls width, contain, one screen */
+  /* v3.08 guest full video, TJ mockup: height controls width, contain, one screen */
   #scr-guest .custcard{display:flex;flex-direction:column;align-items:center}
   #scr-guest .custcard video,#scr-guest .custcard img{width:auto;height:min(62dvh,calc((100vw - 36px)*1.777));max-height:62dvh;max-width:calc(100% - 24px);aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:18px;margin:10px auto 0}
   #scr-guest .custcard .cmeta,#scr-guest .custcard .cacts{width:100%;box-sizing:border-box}
@@ -2519,10 +2519,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.07</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.08</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v3.07 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v3.08 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -4495,6 +4495,9 @@ async function syncFromCloud() {
       if (gal && gal.videos) {
         var existing = {};
         try { (await DB.listVideos(local.id)).forEach(function (v) { existing[v.id] = true; }); } catch (e) {}
+        var galIds={}; gal.videos.forEach(function(x){galIds[x.id]=true;});
+        var localVids=[]; try{localVids=await DB.listVideos(local.id);}catch(e){}
+        for (var lv=0; lv<localVids.length; lv++) { if (localVids[lv].uploaded && !galIds[localVids[lv].id]) await DB.del('videos', localVids[lv].id); }
         for (var j = 0; j < gal.videos.length; j++) {
           var gv = gal.videos[j];
           if (!gv || !gv.id || existing[gv.id]) continue;
@@ -6652,7 +6655,10 @@ async function renderGallery() {
     });
     card.querySelector('.dl2').addEventListener('click', function () { downloadVideo(ev, v); $('#stat-shares').textContent = bumpStat(ev.id, 'shares').shares; });
     card.querySelector('.del').addEventListener('click', async function () {
-      if (!confirm(photo ? 'Delete these photos?' : 'Delete this video?')) return;
+      if (!confirm(photo ? 'Delete permanently from phone and cloud?' : 'Delete permanently from phone and cloud?')) return;
+      if (state.workerUrl && state.adminKey && ev.token) {
+        try { var dr = await workerFetch('/api/delete-video', { method:'POST', headers:{'Content-Type':'application/json','X-Admin-Key':state.adminKey}, body: JSON.stringify({token:ev.token, videoId:v.id}), timeoutMs:15000 }); if (!dr.ok) { toast('Cloud delete failed — video kept'); return; } } catch(e) { toast('Cloud delete failed — check connection'); return; }
+      }
       await DB.del('videos', v.id);
       if (!v.remoteUrl) URL.revokeObjectURL(url);
       renderGallery();
