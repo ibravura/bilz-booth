@@ -2438,7 +2438,7 @@
             </div>
             <p class="musicnote" id="musicNote">No music — upload your own MP3 to add a song to the video.</p>
             <p class="musicnote" id="trkUploadNote">MP3, ~30 sec ideal. Syncs with the event when backup is on.</p>
-            <div class="collapse" id="col-trklib">
+            <label>Tip Bilz on guest page</label><div class="seg" id="seg-tip"><button class="sel green" data-tip="yes">Yes, show tip</button><button data-tip="no">No tip</button></div><p class="musicnote">Guest QR loading + video page. Turn off for corporate/formal.</p><div class="collapse" id="col-trklib">
               <button class="collapsebtn" type="button">Saved tracks <span class="sum" id="col-trklib-sum"></span><span class="chev">▾</span></button>
               <div class="collapsebody"><div id="trk-list"></div></div>
             </div>
@@ -2513,10 +2513,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.04</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.05</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v3.04 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v3.05 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2726,7 +2726,7 @@ var state = {
   adminUnlocked: false, pinTarget: 'admin', pinBuf: '',
   pinAfter: null, pinReturn: '#scr-home',
   events: [], eventsLoaded: false, activeEvent: null,
-  overlay: 'bloom', clip: 'video', length: 15, slowmo: false, slowmoMode: 'off', music: 'none', animation: 'none',
+  overlay: 'bloom', clip: 'video', length: 15, slowmo: false, slowmoMode: 'off', music: 'none', animation: 'none', tipEnabled: true,
   boothMode: 'video', photoTemplate: 'strip', photoDesign: 'classic', guestMode: 'video', photoBusy: false,
   appUnlocked: false, wizStep: 1, evMode: 'create',
   editEventId: null,
@@ -2813,12 +2813,12 @@ function videoFileName(evName, v) {
   var base = (evName || 'bilz').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   return 'bilz-' + base + '-' + v.id + '.' + fileExt(v.mime || 'video/mp4');
 }
-function galleryLink(ev) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token); }
+function galleryLink(ev) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token) + (ev && ev.tipEnabled===false ? '&tip=0' : ''); }
 function videoLink(v) { return location.origin + location.pathname + '?v=' + encodeURIComponent(v.id); }
 /* v2.19 — per-video link: gallery token + this video's id. The guest page
    shows just this video, never the whole gallery. (~77 bytes: fits the
    v5 QR encoder; the gallery link alone is ~61 bytes.) */
-function singleVideoLink(ev, v) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token) + '&v=' + encodeURIComponent(v.id); }
+function singleVideoLink(ev, v) { return location.origin + location.pathname.replace(/\/index\.html$/, '/') + '?g=' + encodeURIComponent(ev.token) + '&v=' + encodeURIComponent(v.id) + (ev && ev.tipEnabled===false ? '&tip=0' : ''); }
 function clipSeconds() { return state.activeEvent && state.activeEvent.clip === 'loop' ? 3 : (state.activeEvent ? state.activeEvent.length : 15); }
 function modeBadgeText(ev) {
   var m = boothModeOf(ev);
@@ -4087,7 +4087,7 @@ async function publishEvent(ev) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Admin-Key': state.adminKey },
     timeoutMs: 15000,
-    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), music: ev.music || 'none', musicFileName: ev.musicFileName || '', assetRev: ev.assetRev || {}, createdAt: ev.createdAt } })
+    body: JSON.stringify({ event: { id: ev.id, token: ev.token, name: ev.name, date: ev.date, customer: ev.customer, overlay: ev.overlay, length: ev.length, slowmo: ev.slowmo, slowmoMode: slowmoModeOf(ev), clip: ev.clip, animation: ev.animation || 'none', boothMode: boothModeOf(ev), photoTemplate: ev.photoTemplate || 'strip', photoDesign: photoDesignOf(ev), music: ev.music || 'none', musicFileName: ev.musicFileName || '', tipEnabled: tipOn(ev), assetRev: ev.assetRev || {}, createdAt: ev.createdAt } })
   });
   if (!res.ok) throw new Error('publish failed: ' + res.status);
   publishedTokens[ev.token] = 1;
@@ -5093,6 +5093,9 @@ $('#trackFile').addEventListener('change', async function () {
     toast('Track saved ✓ — selected, now Save event');
   } catch (e) { try { diagSet('preview', 'UPLOAD FAILED: ' + (e && e.message || e)); diagSet('file', Math.round(f.size/1024) + ' KB ' + (f.type || 'no-type')); } catch (x) {} toast('Could not read that audio file'); }
 });
+function tipOn(ev){return !ev||ev.tipEnabled!==false;}
+function renderTipSeg(){$$('#seg-tip button').forEach(function(x){x.classList.toggle('sel',x.dataset.tip===(state.tipEnabled?'yes':'no'));x.classList.toggle('green',x.dataset.tip===(state.tipEnabled?'yes':'no'));});}
+document.addEventListener('click',function(e){var b=e.target.closest?e.target.closest('#seg-tip button'):null;if(b){state.tipEnabled=b.dataset.tip==='yes';renderTipSeg();}});
 /* Fill the event form from an event object (edit). */
 function applyEventToForm(ev) {
   $('#evName').value = ev.name;
@@ -5106,7 +5109,7 @@ function applyEventToForm(ev) {
   state.length = ev.length || 15;
   state.slowmoMode = slowmoModeOf(ev);
   state.slowmo = state.slowmoMode !== 'off';
-  state.music = (ev.music === 'file') ? 'none' : (ev.music || 'none');
+  state.music = (ev.music === 'file') ? 'none' : (ev.music || 'none'); state.tipEnabled = tipOn(ev); renderTipSeg();
   if (state.music !== 'none' && state.music.indexOf('track:') !== 0) state.music = 'none'; // legacy built-in loop — plays silent now
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === state.overlay); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === state.animation); });
@@ -5146,7 +5149,7 @@ function clearEventForm() {
   $('#ev-form-title').textContent = 'New event';
   $('#evName').value = '';
   $('#evDate').value = todayISO();
-  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none'; state.boothMode = 'video'; state.photoTemplate = 'strip'; state.photoDesign = 'classic';
+  state.overlay = 'bloom'; state.clip = 'video'; state.length = 15; state.slowmo = false; state.slowmoMode = 'off'; state.music = 'none'; state.animation = 'none'; state.tipEnabled = true; renderTipSeg(); state.boothMode = 'video'; state.photoTemplate = 'strip'; state.photoDesign = 'classic';
   $$('#ovpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.ov === 'bloom'); });
   $$('#animpick .ov').forEach(function (x) { x.classList.toggle('sel', x.dataset.anim === 'none'); });
   $$('#seg-clip button').forEach(function (x) { x.classList.toggle('sel', x.dataset.clip === 'video'); });
@@ -5182,14 +5185,14 @@ $('#btn-ev-save').addEventListener('click', async function () {
     ev.name = name; ev.date = $('#evDate').value || todayISO(); ev.customer = ev.customer || ''; /* v2.40: field removed, keep old value */
     ev.overlay = state.overlay; ev.clip = state.clip; ev.length = state.length;
     ev.slowmo = state.slowmoMode !== 'off'; ev.slowmoMode = state.slowmoMode; ev.music = music; ev.animation = state.animation;
-    ev.boothMode = state.boothMode; ev.photoTemplate = state.photoTemplate; ev.photoDesign = state.photoDesign;
+    ev.boothMode = state.boothMode; ev.photoTemplate = state.photoTemplate; ev.photoDesign = state.photoDesign; ev.tipEnabled = state.tipEnabled;
     ev.musicFileName = music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '';
   } else {
     ev = {
       id: uid(), token: genToken(), name: name, date: $('#evDate').value || todayISO(),
       customer: '', overlay: state.overlay, clip: state.clip,
       length: state.length, slowmo: state.slowmoMode !== 'off', slowmoMode: state.slowmoMode, music: music, animation: state.animation,
-      boothMode: state.boothMode, photoTemplate: state.photoTemplate, photoDesign: state.photoDesign,
+      boothMode: state.boothMode, photoTemplate: state.photoTemplate, photoDesign: state.photoDesign, tipEnabled: state.tipEnabled,
       musicFileName: music.indexOf('track:') === 0 ? ((CustomMusic.cache[music.slice(6)] || {}).name || '') : '',
       status: 'upcoming', createdAt: Date.now()
     };
@@ -6414,7 +6417,7 @@ function shortShareText(label, link, uploaded, eventName) {
   /* v2.96: link on its OWN line with blank lines around it, so mail apps
      auto-highlight the whole URL (mailto is plain text only — no HTML
      button is possible; a clean own-line https link is what highlights). */
-  var t = '🎉 ' + label + (name ? ' from ' + name : '') + ':\n\n' + link + '\n\n❤️ Tip Bilz: https://square.link/u/6pmTeV37\nFollow @bilz_entertainments';
+  var t = '🎉 ' + label + (name ? ' from ' + name : '') + ':\n\n' + link + (tipOn(state.activeEvent)?'\n\n❤️ Tip Bilz: https://square.link/u/6pmTeV37':'')+'\nFollow @bilz_entertainments';
   if (uploaded === false) t += '\n(Still uploading — the link opens once it finishes)';
   return t;
 }
@@ -6966,7 +6969,7 @@ function guestShowMissing(msg) {
   $('#guest-missing').classList.remove('hidden');
   if (msg) $('#guest-missing-text').textContent = msg;
 }
-function guestCard(item, evName, instant) {
+function guestCard(item, evName, instant, showTip) {
   var card = document.createElement('div');
   card.className = 'custcard';
   var src = item.url || item.blobUrl;
@@ -6976,7 +6979,7 @@ function guestCard(item, evName, instant) {
     '<div class="cmeta"><b>' + (photo ? '📸 Photos' : (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video')) + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
     '<div class="cacts"><button class="dl">⬇ Save to Photos</button>' +
-    '<a class="tipbilz" href="https://square.link/u/6pmTeV37" target="_blank" rel="noopener">❤️ Tip Bilz</a>' +
+    (showTip===false?'':'<a class="tipbilz" href="https://square.link/u/6pmTeV37" target="_blank" rel="noopener">❤️ Tip Bilz</a>') +
     '<a class="igfollow" href="https://www.instagram.com/bilz_entertainments" target="_blank" rel="noopener">Follow @bilz_entertainments</a></div>';
   /* v2.66: prefetch the file when the card appears. iOS Safari only
      allows the share sheet directly inside the tap — fetching after
@@ -7064,7 +7067,7 @@ function guestCard(item, evName, instant) {
 async function handleDeepLink() {
   var q = new URLSearchParams(location.search);
   var token = q.get('g');
-  var vid = q.get('v');
+  var vid = q.get('v'); var tipOff = q.get('tip')==='0'; var _gt0=document.querySelector('.guesttip'); if(_gt0) _gt0.style.display=tipOff?'none':'';
   if (!token && !vid) return false;
   guestStopLoading(); /* v2.96: fresh entry; guestCheckNow stops before re-entry */
   show('#scr-guest');
@@ -7083,7 +7086,7 @@ async function handleDeepLink() {
       data = await fetchRemoteGallery(token, vid);
     } catch (e) { hostedErr = 'net'; }
     if (data && data.event) {
-      $('#guest-title').textContent = data.event.name;
+      $('#guest-title').textContent = data.event.name; var _gt=document.querySelector('.guesttip'); if(_gt) _gt.style.display=(tipOff||data.event.tipEnabled===false)?'none':'';
       $('#guest-sub').textContent = fmtDate(data.event.date) + ' • Bilz Entertainments';
       var grid = $('#guest-grid');
       var list = data.videos || [];
@@ -7097,7 +7100,7 @@ async function handleDeepLink() {
         $('#guest-title').textContent = (list[0].mode === 'photo') ? 'Your photos' : 'Your 360 video';
       }
       if (!list.length) { $('#guest-empty').classList.remove('hidden'); return true; }
-      list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name, list.length === 1)); });
+      list.forEach(function (item) { grid.appendChild(guestCard(item, data.event.name, list.length === 1, tipOff?false:data.event.tipEnabled)); });
       grid.classList.toggle('single', list.length === 1);
       return true;
     }
@@ -7132,7 +7135,7 @@ async function handleDeepLink() {
       var grid2 = $('#guest-grid');
       vs.forEach(function (v) {
         v.blobUrl = URL.createObjectURL(v.blob);
-        grid2.appendChild(guestCard(v, ev.name, vs.length === 1));
+        grid2.appendChild(guestCard(v, ev.name, vs.length === 1, ev.tipEnabled));
         grid2.classList.toggle('single', vs.length === 1);
       });
       return true;
