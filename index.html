@@ -2165,6 +2165,12 @@
     #scr-share .sharepop .sharebtn{width:54px;height:54px;min-width:54px}
     #scr-share .sharepop .sharebtn svg{width:25px;height:25px}
   }
+  /* v3.06 guest full video, TJ mockup: height controls width, contain, one screen */
+  #scr-guest .custcard{display:flex;flex-direction:column;align-items:center}
+  #scr-guest .custcard video,#scr-guest .custcard img{width:auto;height:min(56dvh,calc((100vw - 48px)*1.777));max-height:56dvh;max-width:calc(100% - 24px);aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:18px;margin:10px auto 0}
+  #scr-guest .custcard .cmeta,#scr-guest .custcard .cacts{width:100%;box-sizing:border-box}
+  #scr-guest .custhead{padding:6px 14px}
+  @media (max-height:700px){#scr-guest .custcard video,#scr-guest .custcard img{height:min(48dvh,calc((100vw - 48px)*1.777));max-height:48dvh}}
 </style>
 </head>
 <body>
@@ -2513,10 +2519,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.05</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.06</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v3.05 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v3.06 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
