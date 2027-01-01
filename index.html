@@ -546,7 +546,7 @@
   .custcard video,.custcard img{height:42vh;max-height:42vh}
   .custcard .cmeta{padding:6px 12px}
   .custcard .cacts{gap:8px;padding:6px 12px 12px}
-  .custcard .cacts{flex-wrap:wrap}.custcard .cacts .dl{flex:1 1 100%}.custcard .cacts .tipbilz{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 0;border-radius:999px;font-weight:900;font-size:16px;color:#fff;text-decoration:none;background:#16a34a}.custcard .cacts .igfollow{flex:1 1 100%;text-align:center;padding:2px 0;font-weight:700;font-size:13px;color:#5b6b7d;text-decoration:none;background:none}.guesttip{display:block;margin:12px auto 0;max-width:420px;padding:14px;border-radius:999px;background:#16a34a;color:#fff;font-weight:900;text-decoration:none;text-align:center}
+  .custcard .cacts{flex-wrap:wrap}.custcard .cacts .dl{flex:1 1 100%}.custcard .cacts .tipbilz{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 0;border-radius:999px;font-weight:900;font-size:16px;color:#fff;text-decoration:none;background:#16a34a}.custcard .cacts .igfollow{flex:1 1 100%;text-align:center;padding:2px 0;font-weight:700;font-size:13px;color:#5b6b7d;text-decoration:none;background:none}.custcard .cacts .enjoyed{flex:1 1 100%;text-align:center;font-weight:700;font-size:13px;color:#5b6b7d;padding-top:2px}
   /* ---- v2.25 O: guest page scrolls, Save button always reachable ---- */
   #scr-guest{overflow-y:auto;overflow-x:hidden}
   #scr-guest .wrap{flex:none;min-height:100%}
@@ -2519,10 +2519,10 @@
           </div>
         </div>
         <div class="collapse" id="col-about">
-          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.08</span><span class="chev">▾</span></button>
+          <button class="collapsebtn" type="button">About <span class="sum" id="col-about-sum">Bilz Booth v3.09</span><span class="chev">▾</span></button>
           <div class="collapsebody">
             <p class="sub" style="margin-bottom:8px"><b>Designed and built in-house by Biliaminu Ibrahim, CEO &amp; Software Developer — Bilz Entertainments.</b></p>
-            <p class="sub" style="margin-bottom:0">Bilz Booth v3.08 • Bilz Entertainments • 360 Photo Booth<br>
+            <p class="sub" style="margin-bottom:0">Bilz Booth v3.09 • Bilz Entertainments • 360 Photo Booth<br>
             Videos are stored on this device (IndexedDB) and, when backup is set up, also in your Cloudflare R2 bucket. Gallery links use unguessable tokens and can be revoked from Jobs &amp; Backup. No guest names or emails are collected unless a guest types them to share a video.</p>
           </div>
         </div>
@@ -2667,7 +2667,7 @@
           <div class="glstep" id="gl-s3"><i>✓</i>Ready</div>
         </div>
         <p class="glcount" id="gl-count">Checking again in 5s…</p>
-        <button class="glrefresh" id="btn-guest-refresh" type="button">↻ Refresh now</button><a class="guesttip" href="https://square.link/u/6pmTeV37" target="_blank" rel="noopener">❤️ Tip Bilz</a>
+        <button class="glrefresh" id="btn-guest-refresh" type="button">↻ Refresh now</button>
       </div>
       <div class="empty hidden" id="guest-missing">
         <b>This gallery is not available here</b>
@@ -6990,8 +6990,8 @@ function guestCard(item, evName, instant, showTip) {
     (photo ? '<img ' + (instant ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"') + ' src="' + esc(src) + '" alt="Your photos">' : '<video src="' + esc(src) + (instant ? '#t=0.1' : '') + '" playsinline controls loop ' + (instant ? 'autoplay muted preload="auto"' : 'preload="metadata"') + '></video>') +
     '<div class="cmeta"><b>' + (photo ? '📸 Photos' : (item.mode === 'loop' ? '🔁 Loop' : '📹 360 video')) + (item.speed === 'slow' ? ' 🐢 Slow-mo' : '') + '</b>' +
     '<small>' + esc(evName) + ' • ' + fmtTime(item.createdAt) + '</small></div>' +
-    '<div class="cacts"><button class="dl">⬇ Save to Photos</button>' +
-    (showTip===false?'':'<a class="tipbilz" href="https://square.link/u/6pmTeV37" target="_blank" rel="noopener">❤️ Tip Bilz</a>') +
+    '<div class="cacts"><button class="dl">⬇ ' + (photo ? 'Save Photos' : 'Save Video') + '</button>' +
+    (showTip===false?'':'<div class="enjoyed">Enjoyed it?</div><a class="tipbilz" href="https://square.link/u/6pmTeV37" target="_blank" rel="noopener">💵 Tip Bilz $2 • $5 • $10</a>') +
     '<a class="igfollow" href="https://www.instagram.com/bilz_entertainments" target="_blank" rel="noopener">Follow @bilz_entertainments</a></div>';
   /* v2.66: prefetch the file when the card appears. iOS Safari only
      allows the share sheet directly inside the tap — fetching after
@@ -7005,7 +7005,7 @@ function guestCard(item, evName, instant, showTip) {
      download is what makes playback stutter. Tap Save to start it. */
   var _conn = navigator.connection || {};
   var weakNet = !!(_conn.saveData || _conn.effectiveType === 'slow-2g' || _conn.effectiveType === '2g');
-  dlBtn.textContent = weakNet ? '⬇ Save to Photos' : 'Preparing…';
+  dlBtn.textContent = weakNet ? ('⬇ ' + (photo ? 'Save Photos' : 'Save Video')) : 'Preparing…';
   /* Clean mime only: stored type can carry ;codecs=… which iOS
      canShare rejects, silently killing Save. */
   var cleanMime = photo ? 'image/jpeg' : (ext === 'webm' ? 'video/webm' : 'video/mp4');
@@ -7016,8 +7016,8 @@ function guestCard(item, evName, instant, showTip) {
     if (prepStarted) return; prepStarted = true;
     fetch(src).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (blob) {
       readyFile = new File([blob], fname, { type: cleanMime });
-      dlBtn.textContent = '⬇ Save to Photos';
-    }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ Save to Photos'; });
+      dlBtn.textContent = '⬇ ' + (photo ? 'Save Photos' : 'Save Video');
+    }).catch(function () { prepFailed = true; dlBtn.textContent = '⬇ ' + (photo ? 'Save Photos' : 'Save Video'); });
   }
   var gv = card.querySelector('video');
   if (instant && gv) {
